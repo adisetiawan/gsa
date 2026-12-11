@@ -16,7 +16,7 @@ Every task is done only when:
   - Files: `package.json`, `tsconfig*.json`, `biome.json`, `.github/workflows/ci.yml`, `.env.example`
   - Note: once T7 exists, add a job on `main` that builds the Docker image and pushes it to GHCR.
 
-- [ ] **T2: Database layer and test harness** (PLT-6)
+- [x] **T2: Database layer and test harness** (PLT-6)
   - Acceptance:
     - `bun:sqlite` connection with WAL, `foreign_keys=ON` and `busy_timeout`.
     - Drizzle config, migration runner, and `db:generate`, `db:migrate` and `db:seed` scripts.
@@ -24,6 +24,7 @@ Every task is done only when:
     - Injectable `clock`.
   - Verify: an integration test creates a table row in a fresh test DB; migrations run on startup.
   - Files: `apps/api/src/platform/db.ts`, `clock.ts`, `test-utils.ts`, `drizzle.config.ts`
+  - Done: the first migration creates the `settings` table (key/value JSON), which T3 builds on. CI fails if the schema changes without a generated migration.
 
 - [ ] **T3: Settings and time helpers** (PLT-2, PLT-6)
   - Acceptance:

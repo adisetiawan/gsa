@@ -21,3 +21,8 @@ jobs:
       - run: bun run lint
       - run: bun run typecheck
       - run: bun run test
+      - name: Migrations match schema
+        run: |
+          bun run db:generate
+          git diff --exit-code -- apps/api/drizzle
+          test -z "$(git ls-files --others --exclude-standard apps/api/drizzle)"

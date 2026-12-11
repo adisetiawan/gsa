@@ -11,7 +11,11 @@
     "lint": "biome check .",
     "format": "biome format --write .",
     "typecheck": "tsc -b",
-    "test": "bun run --filter '*' test"
+    "test": "bun run --filter '*' test",
+    "dev": "bun run --cwd apps/api dev",
+    "db:generate": "bun run --cwd apps/api db:generate",
+    "db:migrate": "bun run --cwd apps/api db:migrate",
+    "db:seed": "bun run --cwd apps/api db:seed"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
