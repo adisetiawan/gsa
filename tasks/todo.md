@@ -39,7 +39,7 @@ Every task is done only when:
     - Settings service: defaults, validation, and a public read at `GET /api/settings/public`.
     - The owner-only full read and update routes are added in **T4** as operations, gated as owner-only once T10 provides accounts.
 
-- [ ] **T4: Operation registry, authorization hook and audit log** (IDN-9, PLT-4, MCP-3)
+- [x] **T4: Operation registry, authorization hook and audit log** (IDN-9, PLT-4, MCP-3)
   - Acceptance:
     - `defineOperation({name, method, path, roles, destructive, input, response, handler})` adds the operation to an MCP tool registry (no transport yet).
     - The same definition is mounted on the module's Elysia plugin as a statically chained route, so `App` keeps full Eden types. A web test with `expectTypeOf` proves a sample operation's types reach the client.
@@ -50,6 +50,12 @@ Every task is done only when:
     - Parity test: every admin operation is in both registries.
   - Verify: a sample operation is reachable over REST; the parity test passes; the audit row is written.
   - Files: `platform/operations.ts`, `platform/audit.ts`, `platform/authz.ts`, tests
+  - Notes:
+    - Operations take their input from the JSON body, or from the query for GET. There are no path params yet: ids go in the input. Add params support when a module first needs `/:id` paths.
+    - `ops.route(op)` registers the operation (registry, MCP tool, `can()` rule) and returns `[handler, hook]` for `.get(op.path, ...)` and the like. The parity test checks that every operation is mounted at its declared method and path, that every `/api/admin` route is an operation, and that every destructive tool requires `confirm`.
+    - Until T10 there is no actor resolver, so every operation answers 401. `buildApp` takes `resolveActor`; T10 replaces the default.
+    - Audit rows: every REST mutation (including denied attempts and failures) and every MCP call, with secret-looking keys redacted. Not yet atomic with the mutation; revisit if a handler can fail after writing.
+    - Errors are `{ code, message, details? }`. Elysia's own validation errors use the same shape (422).
 
 - [ ] **T5: Job runner and event bus** (PLT-3)
   - Acceptance:

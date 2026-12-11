@@ -1,4 +1,4 @@
-import type { PublicSettings } from '@gsa/shared'
+import type { PublicSettings, Settings } from '@gsa/shared'
 import { describe, expect, expectTypeOf, test } from 'vitest'
 import { createApiClient } from './client'
 
@@ -34,6 +34,28 @@ describe('api client (Eden Treaty)', () => {
 
     expectTypeOf(data).toEqualTypeOf<PublicSettings | null>()
     expect(data?.currency).toBe('IDR')
+  })
+
+  test('operation routes carry input, data and error types to the client', async () => {
+    const fetcher = (async () =>
+      Response.json(
+        { code: 'forbidden', message: 'No' },
+        { status: 403 },
+      )) as unknown as typeof fetch
+    const client = createApiClient('http://api.test', { fetcher })
+
+    const { data, error } = await client.api.admin.settings.patch({ billingDay: 5 })
+
+    expectTypeOf(data).toEqualTypeOf<Settings | null>()
+    expectTypeOf<NonNullable<typeof error>['status']>().toEqualTypeOf<
+      400 | 401 | 403 | 404 | 409 | 422
+    >()
+    expect(data).toBeNull()
+    expect(error?.status).toBe(403)
+    if (error?.status === 403) expect(error.value.code).toBe('forbidden')
+
+    // @ts-expect-error -- billingDay is a number in the shared settings schema
+    void client.api.admin.settings.patch({ billingDay: 'soon' })
   })
 
   test('unknown routes do not compile', () => {

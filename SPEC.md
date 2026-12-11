@@ -384,16 +384,22 @@ tasks/                      # plan.md, todo.md
 - Web code reads `{ data, error }` from the Eden client and narrows on `error.status`. It never casts responses.
 
 ```ts
-// apps/api/src/modules/scheduling/operations.ts
-export const cancelSession = defineOperation({
-  name: 'scheduling.cancelSession',
-  method: 'POST',
-  path: '/api/admin/sessions/:id/cancel',
-  roles: ['owner', 'staff'],
-  destructive: true,
-  input: t.Object({ id: t.String(), reason: t.Optional(t.String()) }),
-  handler: ({ actor, input }) => schedulingService.cancel(actor, input),
-})
+// apps/api/src/modules/scheduling/routes.ts
+export const cancelSession = (service: SchedulingService) =>
+  defineOperation({
+    name: 'scheduling.cancelSession',
+    description: 'Cancel a session and notify its Members.',
+    method: 'POST',
+    path: '/admin/sessions/cancel', // relative to the /api prefix
+    roles: ['owner', 'staff'],
+    destructive: true,
+    input: t.Object({ id: t.String(), reason: t.Optional(t.String()) }),
+    response: SessionSchema,
+    handler: ({ actor, input, audit }) => service.cancel(actor, input, audit),
+  })
+
+// Mounted with a statically chained call, so Eden keeps the route's types:
+new Elysia().post(op.path, ...ops.route(op))
 ```
 
 ## Testing strategy

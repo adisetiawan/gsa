@@ -1,27 +1,56 @@
 import { Elysia, t } from 'elysia'
+import { createAuditLog } from './platform/audit'
+import { createAuthz } from './platform/authz'
 import type { Clock } from './platform/clock'
 import type { Db } from './platform/db'
+import { AppError } from './platform/errors'
+import { type ActorResolver, createOperations } from './platform/operations'
 import { createSettingsService } from './platform/settings'
 import { settingsRoutes } from './platform/settings.routes'
 
 export type AppDeps = {
   db: Db
   clock: Clock
+  /**
+   * Who is calling. Until sign-in exists (T10) nobody is, so every operation
+   * answers 401. Tests inject their own resolver.
+   */
+  resolveActor?: ActorResolver
 }
 
 /**
- * Builds the HTTP app. The exported `App` type is the contract the web client
+ * Builds the HTTP app and its operation registry. The registry also feeds the
+ * MCP server (T35). The exported `App` type is the contract the web client
  * consumes through Eden Treaty, so every route must declare its input and
  * response schemas, and routes must stay statically chained.
  */
-export const createApp = ({ db, clock }: AppDeps) => {
+export const buildApp = ({ db, clock, resolveActor = () => null }: AppDeps) => {
+  const authz = createAuthz()
+  const audit = createAuditLog(db, clock)
+  const operations = createOperations({ authz, audit, resolveActor })
   const settings = createSettingsService(db, clock)
 
-  return new Elysia({ prefix: '/api' })
+  const app = new Elysia({ prefix: '/api' })
+    .onError(({ code, error, set }) => {
+      // Elysia's own request validation: answer in the same shape as AppError.
+      if (code === 'VALIDATION') {
+        set.status = 422
+        return new AppError(422, 'validation_failed', 'Invalid request', [
+          ...error.all.map((e) => ({
+            path: 'path' in e ? e.path || '/' : '/',
+            message: e.summary ?? e.message ?? 'Invalid value',
+          })),
+        ]).toBody()
+      }
+    })
     .get('/health', () => ({ status: 'ok' as const }), {
       response: t.Object({ status: t.Literal('ok') }),
     })
-    .use(settingsRoutes(settings))
+    .use(settingsRoutes(settings, operations))
+
+  return { app, operations, authz, audit }
 }
+
+export const createApp = (deps: AppDeps) => buildApp(deps).app
 
 export type App = ReturnType<typeof createApp>

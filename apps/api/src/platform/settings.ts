@@ -10,13 +10,19 @@ import {
 import { Value } from '@sinclair/typebox/value'
 import type { Clock } from './clock'
 import type { Db } from './db'
+import { AppError, type ErrorIssue } from './errors'
 import { settings } from './settings.schema'
 
-export type SettingsIssue = { path: string; message: string }
+export type SettingsIssue = ErrorIssue
 
-export class SettingsValidationError extends Error {
+export class SettingsValidationError extends AppError {
   constructor(readonly issues: SettingsIssue[]) {
-    super(`Invalid settings: ${issues.map((i) => `${i.path} ${i.message}`).join('; ')}`)
+    super(
+      422,
+      'validation_failed',
+      `Invalid settings: ${issues.map((i) => `${i.path} ${i.message}`).join('; ')}`,
+      issues,
+    )
     this.name = 'SettingsValidationError'
   }
 }
@@ -39,7 +45,7 @@ function validate(candidate: Record<string, unknown>): SettingsIssue[] {
  * other key reads as its default. A stored value that no longer validates
  * (e.g. edited by hand) also reads as the default rather than breaking reads.
  *
- * Authorization (owner-only updates) is enforced by the operation layer (T4).
+ * Owner-only access is enforced by the operations in settings.routes.ts.
  */
 export function createSettingsService(db: Db, clock: Clock) {
   function getAll(): Settings {

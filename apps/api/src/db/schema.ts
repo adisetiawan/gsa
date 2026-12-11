@@ -3,4 +3,6 @@
  * generate migrations, and the typed `Db` is built from it. Each module adds
  * its own `schema.ts` and re-exports it here.
  */
+
+export * from '../platform/audit.schema'
 export * from '../platform/settings.schema'

@@ -1,0 +1,58 @@
+import { desc } from 'drizzle-orm'
+import { auditLog } from './audit.schema'
+import type { Clock } from './clock'
+import type { Db } from './db'
+
+export type AuditSource = 'rest' | 'mcp' | 'system'
+export type AuditStatus = 'ok' | 'denied' | 'error'
+
+export type AuditEntry = {
+  actorAccountId: string | null
+  source: AuditSource
+  action: string
+  entityType?: string
+  entityId?: string
+  status: AuditStatus
+  errorCode?: string
+  summary?: Record<string, unknown>
+}
+
+const SECRET_KEY = /pin|otp|token|secret|password|^code$/i
+const REDACTED = '[redacted]'
+
+/** Deep-copies a value with secret-looking keys replaced, so PINs, OTPs and tokens never reach the log. */
+export function redact(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(redact)
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, SECRET_KEY.test(k) ? REDACTED : redact(v)]),
+    )
+  }
+  return value
+}
+
+export function createAuditLog(db: Db, clock: Clock) {
+  return {
+    record(entry: AuditEntry) {
+      db.insert(auditLog)
+        .values({
+          at: clock.now().toISOString(),
+          actorAccountId: entry.actorAccountId,
+          source: entry.source,
+          action: entry.action,
+          entityType: entry.entityType ?? null,
+          entityId: entry.entityId ?? null,
+          status: entry.status,
+          errorCode: entry.errorCode ?? null,
+          summary: entry.summary ? redact(entry.summary) : null,
+        })
+        .run()
+    },
+    /** Newest first. The owner-facing list operation and pagination arrive with the audit UI. */
+    recent(limit = 50) {
+      return db.select().from(auditLog).orderBy(desc(auditLog.id)).limit(limit).all()
+    },
+  }
+}
+
+export type AuditLog = ReturnType<typeof createAuditLog>
