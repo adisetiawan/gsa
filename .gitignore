@@ -1,0 +1,18 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+# runtime data
+data/
+uploads/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+# tooling
+playwright-report/
+test-results/
+.DS_Store

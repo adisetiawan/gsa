@@ -1,0 +1,464 @@
+# Spec: GSA — Gymnastics Club Management
+
+> Source of truth for _what_ to build. The _why_ behind each decision lives in [docs/adr/](docs/adr/README.md); terms are defined in [docs/GLOSSARY.md](docs/GLOSSARY.md). If this spec and an ADR disagree, the ADR wins: fix this spec.
+
+## Implementation decisions (beyond the ADRs; agreed 2026-12-11)
+
+1. **Tooling:**
+   - Biome for lint and format.
+   - `bun test` for API unit and integration tests.
+   - Vitest with @vue/test-utils for web components.
+   - Playwright for a small end-to-end smoke suite.
+2. **Web stack:**
+   - Vue 3 with `<script setup>` and TypeScript, Vue Router and Pinia.
+   - **PrimeVue** (unstyled/pass-through mode with the Tailwind preset) supplies the components: DataTable, DatePicker, Dialog and form inputs.
+   - **Tailwind CSS** handles layout and theming.
+3. **API contract — end-to-end type safety with Eden Treaty:**
+   - Every route declares its input and `response` schemas with TypeBox (Elysia's `t`). Shared enums and schemas live in `packages/shared`.
+   - `apps/api` exports `type App` (from `src/app.ts`).
+   - `apps/web` calls the API only through `treaty<App>` in `apps/web/src/api/client.ts`. Requests, responses and errors are inferred from the server, so a breaking route change fails `bun run typecheck` in the web app.
+   - Routes must stay _statically chained_ on Elysia instances. Each module exports an Elysia plugin and `app.ts` composes them with `.use()`. Routes added in a loop or at runtime would erase the types Eden relies on.
+   - Errors are returned with `status(code, body)`, and their body schemas are declared per status code, so the client can narrow on `error.status`.
+4. **Locale:**
+   - The UI ships in **Bahasa Indonesia (default) and English**, through `vue-i18n`. Each user can switch language, and their choice is stored on the Account.
+   - WhatsApp templates are in **Bahasa Indonesia**.
+   - Currency is **IDR**, with no decimal places. Number and date formatting use `id-ID`. The default phone prefix is **+62**, so a local `08…` number is normalized to `+628…`.
+   - Currency and locale remain club settings.
+5. **Branding:** the club name, logo, primary colour and PWA icons are owner settings. They are uploaded through the settings page and stored on the `uploads` volume, with neutral placeholders until set, so real branding needs no code change.
+6. **CI:** GitHub Actions.
+   - On every pull request: lint, typecheck, unit and integration tests, and E2E tests.
+   - On `main`: also build the Docker image and push it to GHCR.
+7. **Target load:** about 500 Members, 20 coaches and 150 sessions a week, all on a single VPS (2 vCPU, 2 GB RAM).
+
+## Objective
+
+A self-hosted web app for one gymnastics club. It replaces spreadsheets and manual WhatsApp messages for:
+
+- managing members and memberships
+- weekly class schedules and attendance
+- invoicing, with payments recorded by hand
+- coach hours and pay reports
+- tracking each member's skill progress
+
+**Users:**
+
+| Role         | Who                                                                                     | Primary device  |
+| ------------ | --------------------------------------------------------------------------------------- | --------------- |
+| Holder       | A parent managing kid Members, and/or an adult managing their own Member                | Phone           |
+| Coach        | Admin-created. Sees own schedule, marks attendance, updates skills, sends leave notices | Phone           |
+| Staff        | Day-to-day admin                                                                        | Desktop + phone |
+| Owner        | Staff powers + settings, pricing, coach rates, admin accounts                           | Desktop         |
+| AI assistant | Acts as an admin through MCP, using that admin's API token                              | —               |
+
+**Success:**
+
+- Each week, admins build the next week's schedule by cloning sessions.
+- Coaches mark attendance on their phones.
+- Period invoices generate themselves on the billing day.
+- Holders and coaches receive WhatsApp reminders without staff sending anything by hand.
+
+## Capability map
+
+| Module id     | Responsibility                                                                                                                   | Depends on            | ADR              |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ---------------- |
+| `platform`    | Repo scaffold, DB and migrations, settings, job runner, audit log, HTTP app shell, SPA shell, compose deployment                 | —                     | 0001, 0010       |
+| `messaging`   | `WhatsAppSender`, WAHA adapter, outbox and worker, gateway health/QR                                                             | platform              | 0008             |
+| `identity`    | Accounts, roles, PIN login, sessions, OTP / forgot-PIN / set-PIN flows, admin-account management                                 | platform, messaging   | 0002             |
+| `members`     | Self-registration, Member profiles, pending queue, avatars, holder views of profile                                              | identity              | 0003, 0010       |
+| `catalog`     | Class types, classes, membership types, levels, skill categories, skills                                                         | platform              | 0004, 0005, 0007 |
+| `memberships` | Assigning Memberships to Members, start/end, activation of pending Members                                                       | members, catalog      | 0003, 0004       |
+| `scheduling`  | Sessions, week grid, clone, member/coach assignment, attendance, cancel, leave notices, needs-cover                              | memberships, identity | 0005, 0006       |
+| `billing`     | Invoices, payments, billing-day job, proration, sibling discount, pack invoices, credit ledger, payment reminders                | scheduling            | 0004             |
+| `coach-pay`   | Rates, pay rows on completion, weekly report + CSV, weekly WhatsApp summary                                                      | scheduling            | 0006             |
+| `progress`    | Member Level, skill status + history, holder progress view                                                                       | members, catalog      | 0007             |
+| `dashboard`   | Admin overview: pending registrations, needs-cover, unpaid/overdue, attended-without-membership, failed messages, gateway health | all above             | —                |
+| `mcp`         | `/mcp` endpoint, API tokens, tool registry with admin parity, confirm guard, audit                                               | all admin services    | 0009             |
+
+Build order: `platform` → `messaging` → `identity` → `members`, `catalog` → `memberships`, `progress` → `scheduling` → `billing`, `coach-pay` → `dashboard` → `mcp` (the MCP registration pattern is set up early; see plan).
+
+Session reminders and cancellation notices belong to `scheduling`. Invoice notices and reminders belong to `billing`. The weekly coach summary belongs to `coach-pay`. Each module sends through `messaging`.
+
+## Functional requirements
+
+Each requirement has an ID (`MOD-n`) that tasks refer to.
+
+### platform
+
+- PLT-1: `GET /api/health` returns database status, migration version and gateway status.
+- PLT-2: The `settings` table holds:
+  - `club_name`, `logo`, `primary_color` (branding; placeholders until set)
+  - `timezone` (IANA)
+  - `billing_day` (1–28)
+  - `invoice_due_days`
+  - `sibling_discount_pct`
+  - `currency`
+  - `locale`
+  - `session_reminder_hours`
+  - `payment_reminder_days_before`
+  - `overdue_reminder_every_days`
+
+  Only the owner can change them.
+- PLT-3: The job runner runs registered jobs on a cron-like schedule, evaluated in the club timezone. Each job records its last successful run and is idempotent.
+- PLT-4: Every mutation made by an admin (REST or MCP) is written to `audit_log` (actor, source, action, entity, before/after summary).
+- PLT-5: `docker compose up -d` brings up these services:
+  - `app`
+  - `litestream`
+  - `wa-gateway` (WAHA)
+  - `caddy`
+
+  The `data` and `uploads` volumes are persistent. A restore runbook exists in `docs/runbook.md`.
+- PLT-6: All timestamps are stored in UTC. The UI shows them in the club timezone, and date inputs are read in the club timezone.
+
+### messaging
+
+- MSG-1: Every outbound message is first written to `outbound_messages` with status `queued`.
+- MSG-2: A worker sends queued messages one at a time, waiting a random 2–4 seconds between sends. On failure it retries with exponential backoff, up to 5 attempts, then marks the message `failed`.
+- MSG-3: `priority = otp` messages bypass the delay and are sent immediately.
+- MSG-4: `WhatsAppSender` is an interface. The WAHA adapter is the only implementation. In tests, a fake sender records what would have been sent.
+- MSG-5: The owner has a WhatsApp page showing the session status, the QR code to pair the number (proxied from WAHA), and a logout button.
+- MSG-6: Message templates are plain text with `{placeholders}`, kept in one module. A missing placeholder makes rendering fail with an error.
+
+### identity
+
+- IDN-1: The phone number is normalized to E.164 and unique per Account. An Account holds any of the roles `owner | staff | coach | holder`.
+- IDN-2: Login takes a phone number and a 4-digit PIN. On success the server creates an opaque token, stores only its hash, and sets it in an HttpOnly, Secure, SameSite=Lax cookie. The session expires 30 days after last use.
+- IDN-3: After 5 consecutive failed logins the Account is locked for 15 minutes. Requests are also rate-limited per IP. A locked Account gets the same error response as a wrong PIN.
+- IDN-4: OTP codes are 6 digits, stored hashed, valid for 5 minutes, and allow at most 5 attempts. A phone number can request at most 3 per hour. Codes have a purpose: `register`, `reset_pin` or `set_pin`.
+- IDN-5: Forgot-PIN flow:
+  1. The user enters their phone number and receives a code.
+  2. The user verifies the code and sets a new PIN.
+  3. All of the Account's sessions are revoked.
+- IDN-6: When an admin creates an Account (coach, staff, holder), a `set_pin` invite link and code are sent by WhatsApp. Admins never see or set PINs.
+- IDN-7: The owner can trigger a PIN reset for any Account. The owner manages admin Accounts and their roles. Staff cannot grant the `owner` role.
+- IDN-8: Changing an Account's phone number is admin-only and requires an OTP sent to the new number.
+- IDN-9: All authorization runs in the service layer through `can(actor, action, resource)`. REST and MCP handlers never check roles themselves.
+
+### members
+
+- MEM-1: Self-registration has 4 steps:
+  1. The user enters a phone number and receives an OTP.
+  2. The user verifies the OTP.
+  3. The user sets a PIN. An Account is created with the `holder` role.
+  4. The user adds one or more Members.
+- MEM-2: A Member has:
+  - a generated `member_no` (`GSA-0001`)
+  - name
+  - date of birth
+  - gender
+  - `is_kid`
+  - medical notes
+  - emergency contact name and phone
+  - status: `pending | active | inactive`
+  - an avatar (optional)
+- MEM-3: New self-registered Members are `pending`. They are not invoiced and cannot be assigned to sessions.
+- MEM-4: Admins can create Accounts and Members directly. Members created this way are also `pending` until a Membership is assigned.
+- MEM-5: A holder can view and edit their own Members' profiles and avatars. A holder can never see another Account's Members.
+- MEM-6: Avatar upload:
+  - Accepts JPEG, PNG or WebP, up to 5 MB.
+  - The image is resized to 256 px WebP and saved under a random name on the `uploads` volume.
+  - It is served only to users allowed to see that Member.
+- MEM-7: Admins can search and filter Members by name, member number, phone, status and Membership type.
+
+### catalog
+
+- CAT-1: Class types are seeded with these defaults, which staff can create, edit and archive:
+
+  | Class type     | Default capacity | Billable |
+  | -------------- | ---------------- | -------- |
+  | Group          | 12               | yes      |
+  | Private 1-on-1 | 1                | yes      |
+  | Trial          | 6                | no       |
+  | Free           | 20               | no       |
+
+- CAT-2: A class has:
+  - a name
+  - a class type
+  - a default duration
+  - a default capacity
+  - default coaches (one or more)
+  - a level (optional)
+- CAT-3: A membership type (managed by the owner) has:
+  - name and `kind` (`period | pack`)
+  - price
+  - allowed class types
+  - for `period` types: period (monthly in v1) and a weekly cap (optional)
+  - for `pack` types: `credits`, `valid_days` and `absent_consumes_credit`
+
+  A membership type can be archived but not deleted once it has been used.
+- CAT-4: Staff manage ordered Levels, Skill categories, and Skills. Each Skill belongs to a category and can be tied to a Level (optional).
+
+### memberships
+
+- MSH-1: Staff assign a Membership to a Member: the type, a start date, and an end date (optional). A Member can hold several.
+- MSH-2: When a pending Member gets their first Membership, they become `active`. When a Member has no current Membership, a nightly job sets them `inactive`.
+- MSH-3: Ending a Membership (setting its end date) stops future period invoices. Past invoices are not changed.
+- MSH-4: Assigning a `pack` Membership creates its invoice and its credit grant. Both are handled by `billing` (BIL-6), triggered by an event emitted when the Membership is assigned.
+
+### scheduling
+
+- SCH-1: A session has:
+  - date, start and end time (stored in UTC)
+  - a class
+  - a capacity
+  - coaches (one or more)
+  - Members (zero or more)
+  - status: `scheduled | cancelled | completed`
+- SCH-2: The week grid shows Monday–Sunday in the club timezone. Staff can create, edit and delete sessions in it. Deleting is allowed only for a `scheduled` session with no attendance.
+- SCH-3: Clone copies selected sessions (time, class, coaches, Members) to a list of target dates, or to the same weekday every week up to an end date. It shows a preview with conflict warnings, and staff confirm before anything is created.
+
+  The conflict warnings are:
+  - a coach is double-booked
+  - a Member is double-booked
+  - a coach is on leave
+  - the session is over capacity
+- SCH-4: When staff assign or remove Members on a session:
+  - pending Members are blocked
+  - going over capacity gives a warning
+  - a Member with no Membership covering that class type gives a warning
+  - a Private class type session holds at most 1 Member (hard limit)
+- SCH-5: Coaches see their own upcoming sessions. Holders see their Members' upcoming sessions.
+- SCH-6: Attendance:
+  - An assigned coach or staff marks each Member `present | absent`, with an optional remark (the "review").
+  - Submitting attendance sets the session to `completed` and emits `session.completed`.
+  - Staff can edit attendance later. Every edit is audited and emits `attendance.changed`.
+- SCH-7: Cancelling a session sends a WhatsApp notice to its coaches and to its Members' holders. Cancelled sessions are excluded from pay and credits.
+- SCH-8: A leave notice covers either a single day, a range of days, or an hour range on one day, plus a reason. It takes effect immediately. Staff are alerted by WhatsApp, and each overlapping assigned session is flagged `needs_cover`.
+  - The flag clears when the coach is unassigned or the session is cancelled.
+  - The coach can withdraw a future leave notice, which clears its flags.
+- SCH-9: A session reminder job sends a WhatsApp message `session_reminder_hours` before each `scheduled` session, to its coaches and to its Members' holders. Each holder gets one message per session, even with several Members in it.
+
+### billing
+
+- BIL-1: An invoice belongs to an Account and has:
+  - a number: `INV-YYYY-NNNN`, sequential per year
+  - lines (each with an optional Member and Membership)
+  - status: `draft | issued | paid | void`
+  - issue date and due date
+  - total, amount paid and balance
+- BIL-2: Payments record amount, date, method (free text) and who recorded them. Partial payments are allowed. When the balance reaches 0 the invoice becomes `paid`. A `void` invoice is excluded from all totals.
+- BIL-3: The period billing job runs daily and acts only on `billing_day`. For each Account it creates one invoice for the coming period, with one line per current period Membership, and issues it with `due = billing_day + invoice_due_days`. It runs at most once per Account per period.
+- BIL-4: Proration: a period Membership that starts mid-period gets an invoice when it is assigned. Its line is prorated by days remaining: `price × remaining_days / days_in_period`, rounded to a whole currency unit.
+- BIL-5: Sibling discount, per invoice:
+  1. Take the kid Members with period lines.
+  2. Rank them by their period subtotal, highest first.
+  3. For every kid after the first, add a discount line of `-sibling_discount_pct%` of their period subtotal.
+
+  Adults and pack lines are never discounted.
+- BIL-6: Assigning a pack creates an issued invoice for it, and a credit grant of `credits`, valid until `start + valid_days`.
+- BIL-7: The credit ledger (`credit_entries`) records grants, consumptions and reversals.
+
+  On `session.completed` or `attendance.changed`, a credit is consumed for each `present` Member. A credit is also consumed for an `absent` Member if `absent_consumes_credit` is set. The credit comes from an eligible pack with credits left: one that allows the class type and is still valid. If several qualify, the one expiring soonest is used.
+
+  Changing attendance reverses the consumption. If no eligible pack or period Membership covers the session, the attendance is flagged `attended_without_membership`.
+- BIL-8: Staff can create manual invoices and lines, edit `draft` and `issued` invoices, void invoices, and record payments.
+- BIL-9: Holders see their Account's invoices, lines and balances, and their pack credits remaining.
+- BIL-10: Invoice messages:
+  - An "invoice issued" WhatsApp message is sent when an invoice is issued.
+  - A due reminder is sent `payment_reminder_days_before` days before the due date, and on the due date.
+  - An overdue reminder is sent every `overdue_reminder_every_days` days while the invoice is unpaid.
+
+### coach-pay
+
+- PAY-1: The owner sets a default hourly rate per class type. The owner can also set a rate for one coach and one class type, which overrides the default.
+- PAY-2: On `session.completed`, one `coach_session_pay` row is written for each assigned coach: hours, rate used, and amount. No row is written for a coach whose leave overlaps the session. If the session is edited or reopened, its rows are recalculated.
+- PAY-3: The weekly report (Monday–Sunday, club timezone) shows hours and earnings for each coach, broken down by class type. It is shown on screen and can be exported as CSV.
+- PAY-4: Every Monday at 08:00 club time, each coach receives a WhatsApp summary of the previous week.
+
+### progress
+
+- PRG-1: Coaches and staff set a Member's current Level. Each change is stored in history.
+- PRG-2: Coaches and staff set a Member's status on any Skill: `not_started | learning | achieved`, with an optional note. Each change is appended to `member_skill_history`.
+- PRG-3: The holder's progress view shows:
+  - the current Level
+  - the skills for that Level, grouped by category, with their statuses
+  - a timeline of achievements
+  - attendance history with remarks
+
+### dashboard
+
+- DSH-1: The admin home page shows counts and links for:
+  - pending registrations
+  - sessions that need cover, this week and next
+  - unpaid and overdue invoices, with totals
+  - attendances without a valid membership
+  - failed messages
+  - WhatsApp gateway status
+  - this week's coach hours
+  - active Members by type
+
+### mcp
+
+- MCP-1: The app serves MCP over Streamable HTTP at `/mcp`. Requests are authenticated with `Authorization: Bearer <api token>`.
+- MCP-2: Admins create, list and revoke their own API tokens. A token is shown once and stored hashed, and has an optional expiry. A token acts as its Account, with that Account's roles.
+- MCP-3: Every admin service operation is exposed both as a REST route and as an MCP tool. Both are registered from one definition (`defineOperation`), so they cannot get out of sync. A test checks that every admin operation has both.
+- MCP-4: Destructive operations require `confirm: true`. These include:
+  - voiding an invoice
+  - deleting a session
+  - unassigning a Member
+  - changing a rate
+  - ending a Membership
+  - deleting reference data
+- MCP-5: Every MCP call is audited (PLT-4, source = `mcp`). List tools are paginated with `cursor` and `limit`, default limit 50.
+
+## Non-functional requirements
+
+- **Performance:** at the target load in Implementation decision 7, the API answers in under 200 ms at p95, measured on the target VPS. The week grid loads in under 1 s on a 4G connection.
+- **Security:**
+  - PINs, OTPs, session tokens and API tokens are all stored hashed.
+  - Every endpoint has an authorization test that a holder cannot reach another Account's data.
+  - No secrets are committed to the repository. Secrets come from `.env`, which is git-ignored, and `.env.example` is kept up to date.
+- **Accessibility:** WCAG 2.1 AA. Forms are usable on a phone, and the PIN and OTP inputs support autofill (`autocomplete="one-time-code"`).
+- **Reliability:**
+  - All jobs are idempotent.
+  - Restarting the `app` container never causes a duplicate invoice or a duplicate WhatsApp message.
+  - Litestream lag stays under 10 seconds under normal conditions.
+
+## Tech stack
+
+- Bun ≥ 1.2, ElysiaJS ≥ 1.2, TypeScript (strict mode)
+- Drizzle ORM, with `bun:sqlite` and `drizzle-kit` migrations. SQLite runs in WAL mode with `foreign_keys=ON`.
+- `@modelcontextprotocol/sdk` for the MCP server
+- `sharp` for resizing avatars
+- Vue 3, Vite, Vue Router, Pinia, PrimeVue 4 (unstyled + Tailwind preset), Tailwind CSS, vue-i18n (`id`, `en`), and Eden Treaty
+- GitHub Actions; images published to GHCR
+- WAHA (Docker image `devlikeapro/waha`), Litestream, and Caddy
+
+## Commands
+
+```
+Install:      bun install
+Dev:          bun run dev            # api (watch) + vite, proxied on :5173
+Test (all):   bun run test           # api: bun test; web: vitest run
+Test (api):   bun test --cwd apps/api
+Test (web):   bun run --cwd apps/web test
+E2E:          bun run e2e            # playwright against docker compose -f compose.test.yml
+Lint:         bun run lint           # biome check .
+Format:       bun run format         # biome format --write .
+Typecheck:    bun run typecheck      # tsc -b
+DB generate:  bun run db:generate    # drizzle-kit generate
+DB migrate:   bun run db:migrate
+Seed (dev):   bun run db:seed
+Build:        bun run build          # vite build → apps/api/public, then bun build api
+Deploy:       docker compose up -d --build
+```
+
+## Project structure
+
+```
+apps/
+  api/
+    src/
+      app.ts                # Elysia app composition
+      platform/             # db, settings, jobs, audit, events, http helpers
+      modules/<module-id>/  # one folder per capability-map module:
+        schema.ts           #   drizzle tables
+        service.ts          #   business rules + can() checks
+        operations.ts       #   defineOperation() → REST route + MCP tool
+        jobs.ts             #   scheduled jobs (if any)
+        *.test.ts           #   colocated tests
+      mcp/                  # MCP server wiring over operation registry
+    drizzle/                # generated migrations
+  web/
+    src/
+      routes/{holder,coach,admin,auth}/
+      components/
+      stores/
+      api/                  # eden treaty client
+      i18n/
+packages/
+  shared/                   # TypeBox schemas, enums, money/time helpers
+deploy/
+  compose.yml, compose.test.yml, Caddyfile, litestream.yml
+docs/
+  adr/, GLOSSARY.md, runbook.md
+e2e/                        # playwright smoke suite
+tasks/                      # plan.md, todo.md
+```
+
+## Code style
+
+- TypeScript strict mode, formatted by Biome (2-space indent, single quotes, no semicolons).
+- File names are kebab-case. Database tables and columns are snake_case. TypeScript identifiers are camelCase.
+- Money is stored as integer minor units (`amount_minor`). Times are ISO strings in UTC at the API boundary.
+- Handlers contain no logic. Each module owns its own tables, and other modules call its service; they never query its tables directly.
+- Web code reads `{ data, error }` from the Eden client and narrows on `error.status`. It never casts responses.
+
+```ts
+// apps/api/src/modules/scheduling/operations.ts
+export const cancelSession = defineOperation({
+  name: 'scheduling.cancelSession',
+  method: 'POST',
+  path: '/api/admin/sessions/:id/cancel',
+  roles: ['owner', 'staff'],
+  destructive: true,
+  input: t.Object({ id: t.String(), reason: t.Optional(t.String()) }),
+  handler: ({ actor, input }) => schedulingService.cancel(actor, input),
+})
+```
+
+## Testing strategy
+
+- **Unit tests** (`bun test`): pure rules.
+  - proration
+  - sibling discount
+  - credit selection
+  - pay calculation
+  - leave overlap
+  - clone conflict detection
+  - timezone and week boundaries
+  - OTP and lockout
+- **Integration tests** (`bun test`): service and operation tests against a real SQLite database in memory, migrated fresh for each test file. A fake `WhatsAppSender` and a fake clock are injected. Every operation gets:
+  - an authorization test (forbidden role; a holder reaching another Account)
+  - a happy-path test
+- **Parity test:** every operation with an admin role is registered as both a REST route and an MCP tool, and destructive operations reject calls without `confirm`.
+- **Job tests:** each job runs twice at the same fake time, and the test checks that the second run creates no new records or messages.
+- **Web tests** (Vitest): components with logic, such as the PIN/OTP inputs, week grid, clone preview and attendance sheet.
+- **E2E tests** (Playwright, about 6 flows):
+  - register and get approved
+  - log in, forgot PIN
+  - build a week and clone it
+  - coach marks attendance
+  - billing run and mark paid
+  - holder views progress
+- **Coverage:** at least 85% line coverage on `modules/*/service.ts`. No threshold elsewhere.
+
+## Boundaries
+
+- **Always:**
+  - Put rules in services and call `can()` there.
+  - Register each admin operation through `defineOperation`.
+  - Add a migration for every schema change.
+  - Write tests with every change.
+  - Run `lint`, `typecheck` and `test` before committing.
+  - Store money as integer minor units and times in UTC.
+  - Send WhatsApp messages only through the outbox.
+  - Declare `response` schemas on every route, and call the API from the web app only through the Eden client.
+- **Ask first:**
+  - adding a dependency
+  - changing a decision recorded in an ADR (that needs a new ADR)
+  - changing the auth or lockout parameters
+  - adding a message type
+  - changing the order of the module capability map
+- **Never:**
+  - Store PINs, OTPs or tokens in plain text, or write them to logs.
+  - Call WAHA directly from outside `messaging`.
+  - Query another module's tables.
+  - Commit `.env` or the WAHA session data.
+  - Remove a failing test, or lower its threshold, to get a green build.
+  - Use hand-written `fetch` calls or `as` casts on API responses in `apps/web`.
+  - Register routes dynamically in a way that loses the `App` type.
+
+## Success criteria
+
+1. A new parent registers by WhatsApp OTP and adds 2 kids. Staff assign a period Membership to each. On the next billing day, one invoice is issued to the Account, with the sibling discount on the cheaper kid.
+2. Staff build a week of sessions and clone it for 4 weeks. The preview flags a coach who is on leave. After confirming, all 4 weeks exist.
+3. A coach marks attendance on a phone. A pack Member's credits go down by 1. Pay rows are written for each coach. The holder sees the remark.
+4. On Monday the weekly report and the WhatsApp summaries match the completed sessions × rates. Changing a rate afterwards does not change past rows.
+5. A coach submits a leave notice. Affected sessions show as "needs cover" on the dashboard until a coach is reassigned.
+6. Through MCP, using a staff token, an AI assistant lists unpaid invoices and records a payment. It cannot change rates (owner-only). Every call appears in the audit log.
+7. After `docker compose down -v` on a fresh host, following `docs/runbook.md` restores all data except avatars, and the app works.
+8. The parity test, the authorization tests and the job idempotency tests all pass in CI.
+
+## Open questions
+
+None. The four earlier questions were resolved on 2026-12-11; see Implementation decisions 2, 4, 5 and 6.

@@ -1,0 +1,21 @@
+# Glossary
+
+- **Account** — a login identity: one phone number (unique, E.164) + 4-digit PIN + one or more roles. Not a person in the club.
+- **Member** — a person who trains. Owned by exactly one Account. Has a generated Member ID (e.g. `GSA-0001`), never the phone number.
+- **Account holder** — the Account that owns Members: a parent (owns kid Members) and/or an adult (owns their own Member profile). One Account can own both.
+- **Siblings** — two or more _kid_ Members owned by the same Account.
+- **Role** — `owner`, `staff` (both "admin"), `coach`, `holder`. An Account can hold several.
+- **Class type** — admin-managed category of class (e.g. Group, Private 1-on-1, Trial, Free).
+- **Class** — a named offering of a class type (e.g. "Beginner Kids Group").
+- **Session** — one dated occurrence of a Class: date, start/end time, coaches, members. Every session is a concrete row.
+- **Attendance** — per Member per Session: `present` | `absent`, plus a **remark** visible to the Account holder (this is the "session review").
+- **Membership type** — what the club sells: a **period** type (price per period) or a **pack** type (N session credits, validity in days).
+- **Membership** — a Member's subscription to a Membership type, with start date and optional end date. A Member can hold several.
+- **Credit** — one session allowance from a pack Membership, used when attendance is marked.
+- **Invoice** — a bill to an Account (not a Member), with lines per Member/Membership and discount lines. Paid status is set manually.
+- **Billing day** — club-wide day of the period on which period invoices are generated.
+- **Leave notice** — a coach's notice of absence for a day, day range or hour range. No approval step.
+- **Needs cover** — flag on a Session whose assigned coach has an overlapping Leave notice.
+- **Level** — ordered progress stage (e.g. Level 1..N). Each Member has a current Level.
+- **Skill / Skill category** — admin-defined skills, grouped by category, optionally tied to a Level. Each Member skill has status `not_started` | `learning` | `achieved`.
+- **Club timezone** — the IANA timezone set by the owner; all times are stored in UTC and shown in this zone.

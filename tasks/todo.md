@@ -1,0 +1,365 @@
+# Task List
+
+The ordering and checkpoints are in [plan.md](plan.md). Requirement IDs refer to [SPEC.md](../SPEC.md).
+
+Every task is done only when:
+
+- `bun run lint`, `bun run typecheck` and `bun run test` pass.
+- Each new operation has an authorization test and a happy-path test.
+- Each new job has a run-twice idempotency test.
+
+## Phase 0 — Platform
+
+- [x] **T1: Monorepo scaffold**
+  - Acceptance: Bun workspaces (`apps/api`, `apps/web`, `packages/shared`); strict TypeScript project refs; Biome; root scripts from the SPEC Commands section; `.env.example`; `.gitignore`; GitHub Actions workflow running lint, typecheck and test on every pull request.
+  - Verify: `bun install && bun run lint && bun run typecheck && bun run test` passes on an empty test.
+  - Files: `package.json`, `tsconfig*.json`, `biome.json`, `.github/workflows/ci.yml`, `.env.example`
+  - Note: once T7 exists, add a job on `main` that builds the Docker image and pushes it to GHCR.
+
+- [ ] **T2: Database layer and test harness** (PLT-6)
+  - Acceptance:
+    - `bun:sqlite` connection with WAL, `foreign_keys=ON` and `busy_timeout`.
+    - Drizzle config, migration runner, and `db:generate`, `db:migrate` and `db:seed` scripts.
+    - `createTestDb()` returns a migrated in-memory database.
+    - Injectable `clock`.
+  - Verify: an integration test creates a table row in a fresh test DB; migrations run on startup.
+  - Files: `apps/api/src/platform/db.ts`, `clock.ts`, `test-utils.ts`, `drizzle.config.ts`
+
+- [ ] **T3: Settings and time helpers** (PLT-2, PLT-6)
+  - Acceptance:
+    - `settings` table with defaults, and an owner-only `settings.get` / `settings.update`.
+    - Branding settings: `club_name`, `logo`, `primary_color`, with placeholder defaults.
+    - `packages/shared/time.ts` provides: `weekRange(date, tz)`, `billingPeriod(date, billingDay, tz)`, `toUtc` / `fromUtc`, `daysInPeriod`.
+    - `money.ts` handles minor units and formatting. IDR has no decimal places and is formatted as `Rp 1.250.000` (`id-ID`).
+    - `phone.ts`: `08…` → `+628…`; `+62` is the default country code.
+  - Verify: table-driven unit tests, including week boundaries, billing day at month end, and a DST zone.
+  - Files: `platform/settings.ts`, `packages/shared/{time,money,phone}.ts`, tests
+
+- [ ] **T4: Operation registry, authorization hook and audit log** (IDN-9, PLT-4, MCP-3)
+  - Acceptance:
+    - `defineOperation({name, method, path, roles, destructive, input, response, handler})` adds the operation to an MCP tool registry (no transport yet).
+    - The same definition is mounted on the module's Elysia plugin as a statically chained route, so `App` keeps full Eden types. A web test with `expectTypeOf` proves a sample operation's types reach the client.
+    - Destructive operations require `confirm: true` when called through MCP.
+    - Admin mutations are written to `audit_log`.
+    - `can()` helper.
+    - Parity test: every admin operation is in both registries.
+  - Verify: a sample operation is reachable over REST; the parity test passes; the audit row is written.
+  - Files: `platform/operations.ts`, `platform/audit.ts`, `platform/authz.ts`, tests
+
+- [ ] **T5: Job runner and event bus** (PLT-3)
+  - Acceptance:
+    - `registerJob(name, schedule, fn)` evaluated in the club timezone, with a `job_runs` table.
+    - Missed runs execute once at startup.
+    - In-process typed event bus (`emit` / `on`), with handlers running in the caller's transaction or after commit, as configured.
+  - Verify: tests with the fake clock check that a job fires once and that running it twice does nothing.
+  - Files: `platform/jobs.ts`, `platform/events.ts`, tests
+
+- [ ] **T6: SPA shell**
+  - Acceptance:
+    - Vue 3, Vite, Router, Pinia, PrimeVue (unstyled + Tailwind preset) and Tailwind. The Eden client (`src/api/client.ts`) is already in place.
+    - vue-i18n with `id` (default) and `en`; a language switcher saves the choice to the Account.
+    - Theme takes the primary colour, logo and club name from settings, with neutral placeholders until they are set.
+    - Layouts and route guards for `auth`, `holder`, `coach` and `admin` (desktop sidebar, mobile bottom nav).
+    - PWA manifest, using the club name and icons from branding settings.
+    - Elysia serves the built assets with SPA fallback.
+  - Verify: `bun run dev` shows the shell in both languages; a Vitest test checks a route-guard redirect.
+  - Files: `apps/web/src/{main.ts,router.ts,theme.ts,layouts/*,i18n/{id,en}.json}`, `apps/api/src/app.ts`
+
+- [ ] **T7: Deployment** (PLT-1, PLT-5)
+  - Acceptance:
+    - Multi-stage Dockerfile on a Debian-slim base, with a `sharp` smoke check.
+    - `deploy/compose.yml` with `app`, `litestream`, `wa-gateway` and `caddy`, and volumes `data`, `uploads` and `waha`.
+    - `litestream.yml` driven by environment variables.
+    - `GET /api/health`.
+    - First draft of `docs/runbook.md`.
+    - GitHub Actions job on `main` that builds the image and pushes it to GHCR; the compose file pulls the image from GHCR.
+  - Verify: `docker compose up -d --build`; `/api/health` is OK over Caddy; `litestream snapshots` lists a replica.
+  - Files: `Dockerfile`, `deploy/*`, `docs/runbook.md`, `platform/health.ts`, `.github/workflows/release.yml`
+
+**▶ Checkpoint A**
+
+## Phase 1 — Messaging and identity
+
+- [ ] **T8: Outbox and sender** (MSG-1…4, MSG-6)
+  - Acceptance:
+    - `outbound_messages` table, with a dedupe key unique on (type, target, occurrence).
+    - `WhatsAppSender` interface and `FakeSender`.
+    - Worker with 2–4 s jitter, backoff, 5 attempts, and an OTP fast-lane.
+    - Template module with strict placeholders; templates written in Bahasa Indonesia.
+  - Verify: tests cover the retry→failed path, the OTP bypassing the queue, dedupe, and a missing placeholder throwing.
+  - Files: `modules/messaging/{schema,service,worker,templates}.ts`, tests
+
+- [ ] **T9: WAHA adapter and owner WhatsApp page** (MSG-5)
+  - Acceptance:
+    - HTTP adapter (send, status, QR, logout) configured through environment variables.
+    - Owner-only page showing status and QR, with a logout button.
+    - Gateway status included in `/api/health`.
+  - Verify: manually pair a test number and send a test message; the adapter is unit-tested against a mocked fetch.
+  - Files: `modules/messaging/waha.ts`, `operations.ts`, `apps/web/src/routes/admin/whatsapp.vue`
+
+- [ ] **T10: Accounts, PIN login and sessions** (IDN-1…3)
+  - Acceptance:
+    - `accounts`, `account_roles` and `sessions` tables.
+    - E164 normalization.
+    - argon2id PIN hashing.
+    - Login and logout.
+    - Cookie session with 30-day sliding expiry.
+    - Lockout after 5 failures for 15 minutes, plus a per-IP rate limit.
+    - `bun run create-owner <phone>` CLI for bootstrap.
+  - Verify: tests check that a locked account gives the same error as a wrong PIN, and that the session expires.
+  - Files: `modules/identity/{schema,service,operations}.ts`, `scripts/create-owner.ts`, tests
+
+- [ ] **T11: OTP service and forgot-PIN** (IDN-4, IDN-5)
+  - Acceptance:
+    - `otp_codes` table, with codes hashed and tagged with a purpose.
+    - 5-minute expiry, at most 5 attempts per code, at most 3 requests per phone per hour.
+    - Forgot-PIN API: request code → verify → set PIN; this revokes all of the Account's sessions.
+  - Verify: tests cover expiry, too many attempts, rate limiting and session revocation, using the fake clock and FakeSender.
+  - Files: `modules/identity/otp.ts`, `operations.ts`, tests
+
+- [ ] **T12: Auth UI**
+  - Acceptance:
+    - Login, forgot-PIN and set-PIN screens.
+    - 4-box PIN input, and an OTP input with `autocomplete="one-time-code"`.
+    - Each role is sent to its own home page after login.
+  - Verify: Vitest tests of the PIN/OTP components; manual run on a phone-sized viewport.
+  - Files: `apps/web/src/routes/auth/*`, `components/PinInput.vue`, `OtpInput.vue`
+
+- [ ] **T13: Admin account management** (IDN-6…8)
+  - Acceptance:
+    - Owner manages admin Accounts and roles; staff cannot grant `owner`.
+    - Creating an Account sends a set-PIN invite.
+    - Owner can trigger a PIN reset for any Account.
+    - Phone change requires an OTP sent to the new number.
+    - Admin UI list and forms.
+  - Verify: authorization tests for owner vs staff; the invite message is recorded in the outbox.
+  - Files: `modules/identity/admin-service.ts`, `operations.ts`, `apps/web/src/routes/admin/accounts/*`
+
+**▶ Checkpoint B**
+
+## Phase 2 — Members and catalog (two parallel tracks)
+
+- [ ] **T14: Self-registration** (MEM-1…3)
+  - Acceptance:
+    - Registration wizard: phone → OTP → PIN → add Members (kid or self).
+    - New Members get `member_no` and status `pending`.
+  - Verify: an integration test of the full flow; the duplicate-phone path routes the user to login.
+  - Files: `modules/members/{schema,service,operations}.ts`, `apps/web/src/routes/auth/register/*`
+
+- [ ] **T15: Admin member management** (MEM-4, MEM-7)
+  - Acceptance:
+    - Admins create an Account + Member directly.
+    - Member list with search and filters.
+    - Member detail page.
+    - Pending-registrations list.
+  - Verify: tests of search and filters, and that a holder is forbidden.
+  - Files: `modules/members/*`, `apps/web/src/routes/admin/members/*`
+
+- [ ] **T16: Holder member views and avatars** (MEM-5, MEM-6)
+  - Acceptance:
+    - Holder home lists their Members; holders edit their Members' profiles.
+    - Avatar upload: up to 5 MB, resized by `sharp` to 256 px WebP, random file name.
+    - Authorization-checked avatar route.
+  - Verify: a test that a holder cannot read another Account's Member or avatar; the resize produces a 256 px WebP.
+  - Files: `modules/members/avatar.ts`, `apps/web/src/routes/holder/*`
+
+- [ ] **T17: Class types and classes** (CAT-1, CAT-2)
+  - Acceptance:
+    - Seeded class types: Group, Private, Trial, Free.
+    - Create, edit and archive class types and classes.
+    - Classes have default coaches (one or more).
+    - Admin UI.
+  - Verify: integration tests; archived types are hidden from pickers.
+  - Files: `modules/catalog/{schema,service,operations}.ts`, `apps/web/src/routes/admin/catalog/classes*`
+
+- [ ] **T18: Membership types** (CAT-3)
+  - Acceptance:
+    - Owner-only create, edit and archive.
+    - `period` and `pack` fields validated by kind.
+    - Allowed class types.
+    - Delete is blocked once the type is in use.
+  - Verify: tests that staff are forbidden and that validation applies per kind.
+  - Files: `modules/catalog/membership-types.ts`, admin UI
+
+- [ ] **T19: Levels, skill categories and skills** (CAT-4)
+  - Acceptance:
+    - Ordered Levels with reordering.
+    - Skill categories.
+    - Skills, each in a category and optionally linked to a Level.
+    - Admin UI.
+  - Verify: integration tests.
+  - Files: `modules/catalog/skills.ts`, admin UI
+
+## Phase 3 — Memberships and progress
+
+- [ ] **T20: Membership assignment** (MSH-1…4)
+  - Acceptance:
+    - Staff assign, edit and end Memberships.
+    - The first assignment activates a pending Member.
+    - Assigning emits `membership.assigned`.
+    - Nightly job sets Members with no current Membership to `inactive`.
+    - Member detail UI shows Memberships.
+  - Verify: tests cover activation, the inactive job (run twice) and the emitted event.
+  - Files: `modules/memberships/*`, `apps/web/src/routes/admin/members/[id]/memberships.vue`
+
+- [ ] **T21: Progress** (PRG-1…3)
+  - Acceptance:
+    - Coach and staff set a Member's Level and skill statuses with a note, with history appended.
+    - Coach UI shows a Member's skill sheet.
+    - Holder progress view shows the current Level, skills grouped by category, and a timeline. The attendance section is added in T25.
+  - Verify: tests that holders have read-only access and that history is appended.
+  - Files: `modules/progress/*`, `apps/web/src/routes/{coach,holder}/progress*`
+
+**▶ Checkpoint C**
+
+## Phase 4 — Scheduling
+
+- [ ] **T22: Sessions and week grid** (SCH-1, SCH-2)
+  - Acceptance:
+    - Session CRUD with coaches (one or more).
+    - Week grid (Mon–Sun, club timezone) with previous/next week navigation.
+    - Create a session from a class with its defaults applied.
+    - Delete only when the session is `scheduled` and has no attendance.
+  - Verify: tests that times are stored in UTC and that the week query respects timezone boundaries; Vitest test of the grid.
+  - Files: `modules/scheduling/{schema,service,operations}.ts`, `apps/web/src/routes/admin/schedule/*`
+
+- [ ] **T23: Member assignment and coach/holder schedule views** (SCH-4, SCH-5)
+  - Acceptance:
+    - Assign and unassign Members.
+    - Pending Members blocked; Private sessions limited to 1 Member.
+    - Warnings for over capacity and for no covering Membership.
+    - Coach "my sessions" view and holder "upcoming" view.
+  - Verify: tests for each rule; authorization tests (a coach sees only their own sessions).
+  - Files: `modules/scheduling/assignment.ts`, `apps/web/src/routes/{coach,holder}/schedule.vue`
+
+- [ ] **T24: Clone with preview** (SCH-3)
+  - Acceptance:
+    - Select sessions, then choose dates or "weekly until X".
+    - The preview lists conflicts: coach or Member double-booked, coach on leave, over capacity.
+    - Confirming creates independent copies in one transaction.
+  - Verify: unit tests of conflict detection; integration test that the copies are independent.
+  - Files: `modules/scheduling/clone.ts`, `apps/web/src/routes/admin/schedule/CloneDialog.vue`
+
+- [ ] **T25: Attendance** (SCH-6, PRG-3 attendance part)
+  - Acceptance:
+    - Mobile attendance sheet for coaches (and staff): present/absent with a remark.
+    - Submit sets the session to `completed` and emits `session.completed`.
+    - Staff can edit later, with an audit entry and `attendance.changed`.
+    - Holder views show remarks.
+  - Verify: tests that only an assigned coach or staff can submit, and that events are emitted; Vitest test of the sheet.
+  - Files: `modules/scheduling/attendance.ts`, `apps/web/src/routes/coach/attendance/*`
+
+- [ ] **T26: Cancel and session reminders** (SCH-7, SCH-9)
+  - Acceptance:
+    - Cancel sends notices to coaches and holders (one per holder).
+    - Reminder job runs `session_reminder_hours` ahead, with dedupe per session per recipient.
+  - Verify: job run-twice test; a holder with 2 kids in the session gets 1 message.
+  - Files: `modules/scheduling/{cancel,jobs}.ts`, templates
+
+- [ ] **T27: Leave notices and needs-cover** (SCH-8)
+  - Acceptance:
+    - Coach submits a single-day, day-range or hour-range notice, and can withdraw a future one.
+    - Staff get a WhatsApp alert.
+    - Overlapping sessions are flagged; the flag clears when the coach is unassigned or the session is cancelled.
+    - Flag visible in the week grid.
+  - Verify: unit tests of the overlap matrix for the three range kinds; integration tests that flags set and clear.
+  - Files: `modules/scheduling/leave.ts`, `apps/web/src/routes/coach/leave.vue`
+
+**▶ Checkpoint D**
+
+## Phase 5 — Billing and coach pay (two parallel tracks)
+
+- [ ] **T28: Invoices and payments** (BIL-1, BIL-2, BIL-8)
+  - Acceptance:
+    - Invoice and line tables, with `INV-YYYY-NNNN` sequence numbers.
+    - Manual invoice create and edit.
+    - Issue, void, and record payment (partial payments allowed).
+    - Status and balance derived from payments.
+    - Admin invoice list (filters: status, overdue) and detail page.
+  - Verify: tests for numbering across a year boundary, partial→paid, and that void is excluded from totals.
+  - Files: `modules/billing/{schema,invoices,payments,operations}.ts`, `apps/web/src/routes/admin/invoices/*`
+
+- [ ] **T29: Billing-day run** (BIL-3, BIL-4, BIL-5)
+  - Acceptance:
+    - Daily job, active only on `billing_day`.
+    - One invoice per Account per period (unique constraint).
+    - Prorated invoice when a mid-period Membership is assigned.
+    - Sibling discount lines.
+  - Verify: table-driven unit tests for proration and the sibling discount (1, 2 and 3 kids; adult plus kids; kid with a pack); job run-twice test.
+  - Files: `modules/billing/{billing-run,proration,sibling-discount}.ts`, tests
+
+- [ ] **T30: Packs and credit ledger** (BIL-6, BIL-7)
+  - Acceptance:
+    - On `membership.assigned` for a pack: issued invoice plus credit grant.
+    - On `session.completed` / `attendance.changed`: consume a credit, or reverse one, from the soonest-expiring eligible pack.
+    - `absent_consumes_credit` honoured.
+    - Flag `attended_without_membership`.
+  - Verify: tests for the selection rule, correction producing a reversal, expiry, class-type eligibility, and the flag.
+  - Files: `modules/billing/credits.ts`, tests
+
+- [ ] **T31: Holder billing view and invoice reminders** (BIL-9, BIL-10)
+  - Acceptance:
+    - Holder sees invoices, lines, balance and pack credits remaining.
+    - "Invoice issued" message.
+    - Due-before, due-day and overdue-every-N reminder job.
+  - Verify: test that a holder sees only their own invoices; job run-twice test; paid invoices get no reminders.
+  - Files: `modules/billing/jobs.ts`, `apps/web/src/routes/holder/invoices*`
+
+- [ ] **T32: Coach rates and pay rows** (PAY-1, PAY-2)
+  - Acceptance:
+    - Owner-only default rate per class type, plus per-coach overrides.
+    - On `session.completed`, write pay rows with a rate snapshot.
+    - Skip coaches whose leave overlaps.
+    - Recalculate when a session is edited or reopened.
+  - Verify: tests that a rate change leaves past rows unchanged, the leave skip, recalculation, and that staff cannot set rates.
+  - Files: `modules/coach-pay/{schema,rates,pay}.ts`, admin rates UI
+
+- [ ] **T33: Weekly report and coach summary** (PAY-3, PAY-4)
+  - Acceptance:
+    - Report for any week: per coach, per class type, hours and earnings.
+    - CSV export.
+    - Monday 08:00 WhatsApp summary job.
+  - Verify: test that the report equals the sum of pay rows; CSV snapshot test; job run-twice test.
+  - Files: `modules/coach-pay/{report,jobs}.ts`, `apps/web/src/routes/admin/reports/coach-hours.vue`
+
+**▶ Checkpoint E**
+
+## Phase 6 — Dashboard, MCP and hardening
+
+- [ ] **T34: Admin dashboard** (DSH-1)
+  - Acceptance: every DSH-1 card, each with a count and a link to the filtered list.
+  - Verify: integration test of the overview query; manual check against seed data.
+  - Files: `modules/dashboard/*`, `apps/web/src/routes/admin/index.vue`
+
+- [ ] **T35: MCP transport and API tokens** (MCP-1, MCP-2, MCP-4, MCP-5)
+  - Acceptance:
+    - `/mcp` Streamable HTTP endpoint serving the T4 registry.
+    - Bearer API tokens, hashed, with expiry and revoke, plus a token UI.
+    - `confirm` guard on destructive tools.
+    - Audit entries with `source = mcp`.
+    - Paginated list tools.
+  - Verify:
+    - Tested with the MCP Inspector: a staff token can list invoices and record a payment, but is denied rate changes.
+    - Integration tests confirm the parity test still passes.
+  - Files: `apps/api/src/mcp/*`, `modules/identity/api-tokens.ts`, `apps/web/src/routes/admin/tokens.vue`
+
+- [ ] **T36: E2E smoke suite**
+  - Acceptance: Playwright flows from the SPEC Testing strategy, run against `compose.test.yml` with the fake sender enabled.
+  - Verify: `bun run e2e` passes locally and in CI.
+  - Files: `e2e/*`, `deploy/compose.test.yml`
+
+- [ ] **T37: Security and performance pass**
+  - Acceptance:
+    - Every operation has an authorization test (checked by a script).
+    - No secrets or PINs appear in logs.
+    - `bun audit` / dependency review.
+    - Load test at target volume: p95 under 200 ms; week grid under 1 s.
+  - Verify: script output and load-test report saved to `docs/perf.md`.
+  - Files: `scripts/check-authz-coverage.ts`, `docs/perf.md`
+
+- [ ] **T38: Restore drill and runbook**
+  - Acceptance: on a fresh host, the runbook steps restore the database from Litestream and re-pair WhatsApp; everything except avatars is intact.
+  - Verify: the drill is done once, and the date is recorded in `docs/runbook.md`.
+  - Files: `docs/runbook.md`
+
+**▶ Checkpoint F:** all SPEC success criteria pass.
