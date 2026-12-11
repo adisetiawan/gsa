@@ -11,6 +11,7 @@ export type ServerConfig = {
 export function bootstrap(config: ServerConfig) {
   const handle = openDatabase(config.databasePath)
   runMigrations(handle.db)
-  const app = createApp()
-  return { app, ...handle, clock: config.clock ?? systemClock }
+  const clock = config.clock ?? systemClock
+  const app = createApp({ db: handle.db, clock })
+  return { app, ...handle, clock }
 }

@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "lint": "biome check .",
-    "format": "biome format --write .",
+    "format": "biome check --write .",
     "typecheck": "tsc -b",
     "test": "bun run --filter '*' test",
     "dev": "bun run --cwd apps/api dev",

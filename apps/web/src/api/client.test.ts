@@ -1,3 +1,4 @@
+import type { PublicSettings } from '@gsa/shared'
 import { describe, expect, expectTypeOf, test } from 'vitest'
 import { createApiClient } from './client'
 
@@ -17,6 +18,22 @@ describe('api client (Eden Treaty)', () => {
     expect(data).toEqual({ status: 'ok' })
     expect(calls[0]?.url).toBe('http://api.test/api/health')
     expect(calls[0]?.init?.credentials).toBe('include')
+  })
+
+  test('public settings are typed from the shared schema', async () => {
+    const fetcher = (async () =>
+      Response.json({
+        clubName: 'Garuda Gym',
+        logo: null,
+        primaryColor: '#4f46e5',
+        timezone: 'Asia/Jakarta',
+        currency: 'IDR',
+        locale: 'id-ID',
+      })) as unknown as typeof fetch
+    const { data } = await createApiClient('http://api.test', { fetcher }).api.settings.public.get()
+
+    expectTypeOf(data).toEqualTypeOf<PublicSettings | null>()
+    expect(data?.currency).toBe('IDR')
   })
 
   test('unknown routes do not compile', () => {

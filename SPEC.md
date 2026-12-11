@@ -333,7 +333,7 @@ Test (api):   bun test --cwd apps/api
 Test (web):   bun run --cwd apps/web test
 E2E:          bun run e2e            # playwright against docker compose -f compose.test.yml
 Lint:         bun run lint           # biome check .
-Format:       bun run format         # biome format --write .
+Format:       bun run format         # biome check --write . (format + sort imports + safe fixes)
 Typecheck:    bun run typecheck      # tsc -b
 DB generate:  bun run db:generate    # drizzle-kit generate
 DB migrate:   bun run db:migrate

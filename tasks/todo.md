@@ -26,7 +26,7 @@ Every task is done only when:
   - Files: `apps/api/src/platform/db.ts`, `clock.ts`, `test-utils.ts`, `drizzle.config.ts`
   - Done: the first migration creates the `settings` table (key/value JSON), which T3 builds on. CI fails if the schema changes without a generated migration.
 
-- [ ] **T3: Settings and time helpers** (PLT-2, PLT-6)
+- [x] **T3: Settings and time helpers** (PLT-2, PLT-6)
   - Acceptance:
     - `settings` table with defaults, and an owner-only `settings.get` / `settings.update`.
     - Branding settings: `club_name`, `logo`, `primary_color`, with placeholder defaults.
@@ -35,6 +35,9 @@ Every task is done only when:
     - `phone.ts`: `08…` → `+628…`; `+62` is the default country code.
   - Verify: table-driven unit tests, including week boundaries, billing day at month end, and a DST zone.
   - Files: `platform/settings.ts`, `packages/shared/{time,money,phone}.ts`, tests
+  - Done:
+    - Settings service: defaults, validation, and a public read at `GET /api/settings/public`.
+    - The owner-only full read and update routes are added in **T4** as operations, gated as owner-only once T10 provides accounts.
 
 - [ ] **T4: Operation registry, authorization hook and audit log** (IDN-9, PLT-4, MCP-3)
   - Acceptance:
@@ -42,6 +45,7 @@ Every task is done only when:
     - The same definition is mounted on the module's Elysia plugin as a statically chained route, so `App` keeps full Eden types. A web test with `expectTypeOf` proves a sample operation's types reach the client.
     - Destructive operations require `confirm: true` when called through MCP.
     - Admin mutations are written to `audit_log`.
+    - Owner-only `settings.get` / `settings.update` operations built on the T3 settings service.
     - `can()` helper.
     - Parity test: every admin operation is in both registries.
   - Verify: a sample operation is reachable over REST; the parity test passes; the audit row is written.
