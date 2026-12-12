@@ -4,6 +4,8 @@ import { createAuthz } from './platform/authz'
 import type { Clock } from './platform/clock'
 import type { Db } from './platform/db'
 import { AppError } from './platform/errors'
+import { createEventBus } from './platform/events'
+import { createJobRunner } from './platform/jobs'
 import { type ActorResolver, createOperations } from './platform/operations'
 import { createSettingsService } from './platform/settings'
 import { settingsRoutes } from './platform/settings.routes'
@@ -29,6 +31,9 @@ export const buildApp = ({ db, clock, resolveActor = () => null }: AppDeps) => {
   const audit = createAuditLog(db, clock)
   const operations = createOperations({ authz, audit, resolveActor })
   const settings = createSettingsService(db, clock)
+  const events = createEventBus(db)
+  // Modules register their jobs here; `start()` is called by the server entry only.
+  const jobs = createJobRunner({ db, clock, timezone: () => settings.getAll().timezone })
 
   const app = new Elysia({ prefix: '/api' })
     .onError(({ code, error, set }) => {
@@ -48,7 +53,7 @@ export const buildApp = ({ db, clock, resolveActor = () => null }: AppDeps) => {
     })
     .use(settingsRoutes(settings, operations))
 
-  return { app, operations, authz, audit }
+  return { app, operations, authz, audit, events, jobs }
 }
 
 export const createApp = (deps: AppDeps) => buildApp(deps).app

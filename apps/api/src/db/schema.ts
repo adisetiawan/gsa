@@ -5,4 +5,5 @@
  */
 
 export * from '../platform/audit.schema'
+export * from '../platform/jobs.schema'
 export * from '../platform/settings.schema'

@@ -15,6 +15,13 @@
       "when": 1797031232033,
       "tag": "0001_audit_log",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797032865186,
+      "tag": "0002_job_runs",
+      "breakpoints": true
     }
   ]
 }

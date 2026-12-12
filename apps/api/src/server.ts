@@ -1,4 +1,4 @@
-import { createApp } from './app'
+import { buildApp } from './app'
 import { type Clock, systemClock } from './platform/clock'
 import { openDatabase, runMigrations } from './platform/db'
 
@@ -12,6 +12,6 @@ export function bootstrap(config: ServerConfig) {
   const handle = openDatabase(config.databasePath)
   runMigrations(handle.db)
   const clock = config.clock ?? systemClock
-  const app = createApp({ db: handle.db, clock })
-  return { app, ...handle, clock }
+  const { app, jobs, events } = buildApp({ db: handle.db, clock })
+  return { app, jobs, events, ...handle, clock }
 }

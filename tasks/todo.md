@@ -57,13 +57,18 @@ Every task is done only when:
     - Audit rows: every REST mutation (including denied attempts and failures) and every MCP call, with secret-looking keys redacted. Not yet atomic with the mutation; revisit if a handler can fail after writing.
     - Errors are `{ code, message, details? }`. Elysia's own validation errors use the same shape (422).
 
-- [ ] **T5: Job runner and event bus** (PLT-3)
+- [x] **T5: Job runner and event bus** (PLT-3)
   - Acceptance:
     - `registerJob(name, schedule, fn)` evaluated in the club timezone, with a `job_runs` table.
     - Missed runs execute once at startup.
     - In-process typed event bus (`emit` / `on`), with handlers running in the caller's transaction or after commit, as configured.
   - Verify: tests with the fake clock check that a job fires once and that running it twice does nothing.
   - Files: `platform/jobs.ts`, `platform/events.ts`, tests
+  - Notes:
+    - Schedules are `{ every: minutes }`, `{ daily: 'HH:mm' }` or `{ weekly: { weekday, at } }`, all in the club timezone, which is read from settings on every tick. There is no cron syntax, so no new dependency.
+    - `job_runs` has one row per job per slot. A slot that succeeded never runs again. A failed slot retries on later ticks, up to 3 attempts. After downtime only the latest missed slot runs, and the job gets `lastSuccess` so it can catch up (for example, billing when the billing day was missed).
+    - The server ticks at startup and then every 30 s. Tests call `tick()` with a fake clock and never start the timer.
+    - Events: modules declare theirs by adding to `EventMap`. Emit inside `bus.transaction(...)`: `inTransaction` handlers share the caller's transaction and can roll it back; `afterCommit` handlers (the default) run only after a commit, and their errors are logged, not thrown.
 
 - [ ] **T6: SPA shell**
   - Acceptance:
