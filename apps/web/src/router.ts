@@ -1,6 +1,7 @@
 import { isAdmin, type Role } from '@gsa/shared'
 import {
   createRouter,
+  type RouteComponent,
   type RouteLocationRaw,
   type RouteRecordRaw,
   type RouterHistory,
@@ -24,6 +25,11 @@ const AppLayout = () => import('@/layouts/AppLayout.vue')
 const AuthLayout = () => import('@/layouts/AuthLayout.vue')
 const Placeholder = () => import('@/views/PlaceholderView.vue')
 
+/** Built pages by route name; every other nav item shows the placeholder until its task lands. */
+const views: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = {
+  'admin.whatsapp': () => import('@/views/admin/WhatsAppView.vue'),
+}
+
 const area = (path: string, roles: Role[], nav: NavItem[]): RouteRecordRaw => ({
   path,
   component: AppLayout,
@@ -31,8 +37,8 @@ const area = (path: string, roles: Role[], nav: NavItem[]): RouteRecordRaw => ({
   children: nav.map((item) => ({
     path: item.to === path ? '' : item.to.slice(path === '/' ? 1 : path.length + 1),
     name: item.name,
-    component: Placeholder,
-    meta: { title: item.label },
+    component: views[item.name] ?? Placeholder,
+    meta: { title: item.label, ...(item.roles ? { roles: item.roles } : {}) },
   })),
 })
 
@@ -61,7 +67,8 @@ export function homeFor(roles: readonly Role[]): RouteLocationRaw {
 }
 
 /**
- * Route guard. Pages with `roles` need a signed-in Account with one of them:
+ * Route guard. Pages with `roles` need a signed-in Account with one of them,
+ * at every level (an owner-only page inside the admin area needs both):
  * signed-out users go to login (and come back after), others to their own home.
  * The API checks access again on every call; this only keeps people out of
  * screens they cannot use.
@@ -70,14 +77,14 @@ export function guard(
   to: { fullPath: string; matched: { meta: { roles?: Role[]; guest?: boolean } }[] },
   roles: readonly Role[] | null,
 ): true | RouteLocationRaw {
-  const required = to.matched.find((r) => r.meta.roles)?.meta.roles
+  const required = to.matched.flatMap((r) => (r.meta.roles ? [r.meta.roles] : []))
   const guestOnly = to.matched.some((r) => r.meta.guest)
 
   if (roles === null) {
-    return required ? { name: 'login', query: { redirect: to.fullPath } } : true
+    return required.length > 0 ? { name: 'login', query: { redirect: to.fullPath } } : true
   }
   if (guestOnly) return homeFor(roles)
-  if (required && !required.some((r) => roles.includes(r))) return homeFor(roles)
+  if (!required.every((allowed) => allowed.some((r) => roles.includes(r)))) return homeFor(roles)
   return true
 }
 

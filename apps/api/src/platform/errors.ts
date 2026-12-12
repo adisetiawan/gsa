@@ -3,7 +3,7 @@ import { t } from 'elysia'
 export type ErrorIssue = { path: string; message: string }
 
 /** HTTP statuses an operation can fail with. Each one is declared in every operation's response schema. */
-export const ERROR_STATUSES = [400, 401, 403, 404, 409, 422] as const
+export const ERROR_STATUSES = [400, 401, 403, 404, 409, 422, 502] as const
 export type ErrorStatus = (typeof ERROR_STATUSES)[number]
 
 /**

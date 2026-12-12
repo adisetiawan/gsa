@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { Elysia } from 'elysia'
 import { buildApp } from './app'
+import { createWahaClient, type WahaConfig } from './modules/messaging/waha'
 import { type Clock, systemClock } from './platform/clock'
 import { openDatabase, runMigrations } from './platform/db'
 import { spaRoutes } from './spa'
@@ -10,6 +11,8 @@ export type ServerConfig = {
   /** Built SPA directory. Defaults to apps/api/public. */
   publicDir?: string
   clock?: Clock
+  /** WhatsApp gateway. Without it nothing is sent and the WhatsApp page says not configured. */
+  waha?: WahaConfig
 }
 
 /** Opens the database, applies migrations, then builds the app. */
@@ -17,7 +20,20 @@ export function bootstrap(config: ServerConfig) {
   const handle = openDatabase(config.databasePath)
   runMigrations(handle.db)
   const clock = config.clock ?? systemClock
-  const { app: api, jobs, events, settings, messaging, outbox } = buildApp({ db: handle.db, clock })
+  const waha = config.waha ? createWahaClient(config.waha) : undefined
+  const {
+    app: api,
+    jobs,
+    events,
+    settings,
+    messaging,
+    outbox,
+  } = buildApp({
+    db: handle.db,
+    clock,
+    gateway: waha,
+    sender: waha,
+  })
   const app = new Elysia().use(api).use(
     spaRoutes({
       publicDir: config.publicDir ?? join(import.meta.dir, '../public'),

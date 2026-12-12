@@ -5,11 +5,17 @@ import { useRoute } from 'vue-router'
 import ClubMark from '@/components/ClubMark.vue'
 import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import NavIcon from '@/components/NavIcon.vue'
+import { visibleNav } from '@/layouts/nav'
+import { useSessionStore } from '@/stores/session'
 
 const { t } = useI18n()
 const route = useRoute()
-// The area's nav comes from the matched parent route (holder, coach or admin).
-const nav = computed(() => route.matched.find((r) => r.meta.nav)?.meta.nav ?? [])
+const session = useSessionStore()
+// The area's nav comes from the matched parent route (holder, coach or admin),
+// minus pages the Account's roles cannot open (e.g. owner-only ones for staff).
+const nav = computed(() =>
+  visibleNav(route.matched.find((r) => r.meta.nav)?.meta.nav ?? [], session.roles),
+)
 </script>
 
 <template>

@@ -115,7 +115,7 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
 - MSG-2: A worker sends queued messages one at a time, waiting a random 2–4 seconds between sends. On failure it retries with exponential backoff, up to 5 attempts, then marks the message `failed`.
 - MSG-3: `priority = otp` messages bypass the delay and are sent immediately. Messages that carry a secret (OTP codes, the set-PIN invite link and code) always take this lane: their outbox row stores the text with the secret masked, so a failed send is not retried and the user asks for a new code.
 - MSG-4: `WhatsAppSender` is an interface. The WAHA adapter is the only implementation. In tests, a fake sender records what would have been sent.
-- MSG-5: The owner has a WhatsApp page showing the session status, the QR code to pair the number (proxied from WAHA), and a logout button.
+- MSG-5: The owner has a WhatsApp page showing the session status, the QR code to pair the number (proxied from WAHA), and a logout button. Staff do not see it. Before sending, the adapter asks WAHA whether the number is on WhatsApp; a number that is not fails permanently instead of being retried. If the gateway does not answer, the page says so, and actions on it fail with HTTP 502 `gateway_unavailable`. `/api/health` reports the gateway as `ok` only while the session is connected.
 - MSG-6: Message templates are plain text with `{placeholders}`, kept in one module. A missing placeholder, or a value with no placeholder, makes rendering fail with an error. Each template lists which placeholders are secret.
 
 ### identity

@@ -1,5 +1,8 @@
 {
-  "app": { "loading": "Memuat…", "comingSoon": "Segera hadir" },
+  "app": {
+    "loading": "Memuat…",
+    "comingSoon": "Segera hadir"
+  },
   "auth": {
     "title": "Masuk",
     "subtitle": "Masuk dengan nomor WhatsApp dan PIN Anda.",
@@ -20,8 +23,48 @@
     "members": "Anggota",
     "billing": "Tagihan",
     "coaches": "Pelatih",
+    "whatsapp": "WhatsApp",
     "settings": "Pengaturan"
   },
-  "locale": { "label": "Bahasa", "id": "Bahasa Indonesia", "en": "English" },
-  "notFound": { "title": "Halaman tidak ditemukan", "back": "Kembali ke beranda" }
+  "locale": {
+    "label": "Bahasa",
+    "id": "Bahasa Indonesia",
+    "en": "English"
+  },
+  "notFound": {
+    "title": "Halaman tidak ditemukan",
+    "back": "Kembali ke beranda"
+  },
+  "whatsapp": {
+    "intro": "Nomor klub yang mengirim kode masuk, pengingat, dan tagihan.",
+    "status": "Status",
+    "number": "Nomor",
+    "name": "Nama",
+    "state": {
+      "working": "Terhubung",
+      "scan_qr": "Menunggu pindai QR",
+      "starting": "Menghubungkan",
+      "stopped": "Berhenti",
+      "failed": "Gagal",
+      "unreachable": "Gateway tidak merespons",
+      "not_configured": "Belum diatur"
+    },
+    "hint": {
+      "working": "Pesan dikirim dari nomor ini.",
+      "scan_qr": "Di ponsel klub, buka WhatsApp → Perangkat tertaut → Tautkan perangkat, lalu pindai kode ini.",
+      "starting": "Gateway sedang menghubungkan. Tunggu beberapa detik.",
+      "stopped": "Mulai sesi untuk menautkan nomor klub. Pesan tidak dikirim sampai terhubung.",
+      "failed": "Sesi berhenti karena galat. Mulai lagi; jika terus gagal, periksa log gateway.",
+      "unreachable": "Aplikasi tidak dapat menjangkau gateway WhatsApp. Pesan menunggu di antrean sampai gateway kembali.",
+      "not_configured": "Gateway WhatsApp belum diatur di server (WAHA_URL)."
+    },
+    "qrAlt": "Kode QR untuk menautkan nomor WhatsApp klub",
+    "start": "Mulai",
+    "retry": "Coba lagi",
+    "logout": "Putuskan nomor",
+    "logoutConfirm": "Putuskan nomor klub? Pesan tidak dikirim sampai nomor ditautkan lagi dengan kode QR.",
+    "logoutYes": "Putuskan",
+    "cancel": "Batal",
+    "actionFailed": "Gagal. Gateway mungkin sedang mati; coba lagi sebentar lagi."
+  }
 }

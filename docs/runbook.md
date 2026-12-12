@@ -52,12 +52,12 @@ Migrations run when the app starts. To roll back, set `APP_IMAGE` to an earlier 
 curl -s https://<domain>/api/health
 ```
 
-| Field       | Meaning                                                                                                                                               |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `status`    | `ok`, `degraded` (WhatsApp down or a migration pending) or `down` (database unusable, HTTP 503). Docker marks `app` unhealthy only when it is `down`. |
-| `db`        | `ok` or `error`.                                                                                                                                      |
-| `migration` | `applied` is the newest migration in the database; `pending` should be 0.                                                                             |
-| `gateway`   | `ok`, `down`, or `not_configured` (before the messaging module ships).                                                                                |
+| Field       | Meaning                                                                                                                                                   |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`    | `ok`, `degraded` (WhatsApp down or a migration pending) or `down` (database unusable, HTTP 503). Docker marks `app` unhealthy only when it is `down`.     |
+| `db`        | `ok` or `error`.                                                                                                                                          |
+| `migration` | `applied` is the newest migration in the database; `pending` should be 0.                                                                                 |
+| `gateway`   | `ok` while the WhatsApp number is connected; `down` if it is not paired, still starting, or WAHA is unreachable; `not_configured` if `WAHA_URL` is unset. |
 
 Other checks:
 
@@ -102,7 +102,15 @@ This procedure was rehearsed on the local trial stack (see below): the `data` vo
 
 ## WhatsApp
 
-The club's number is paired once, by QR code, from the owner's WhatsApp page in the app (arrives with the messaging module, T8–T9). Pair again after the `waha` volume is lost, or if the phone logs the session out. WAHA's own dashboard and Swagger UI are switched off. It is not published on any port, and every call needs `WAHA_API_KEY`.
+The club's number is paired once, by QR code, from **Admin → WhatsApp** (owner only). Pair again after the `waha` volume is lost, or if the phone unlinks the session.
+
+1. Open the page. If it says _Stopped_, press **Start**.
+2. When the QR code appears, on the club phone open WhatsApp → **Linked devices** → **Link a device**, and scan it. The code refreshes by itself.
+3. The page changes to _Connected_ and shows the number. `/api/health` now reports `gateway: ok`.
+
+While the number is not connected, reminders wait in the outbox and are sent once it is back. Sign-in codes are sent immediately or not at all, so users ask for a new code. **Unlink number** logs the session out; WAHA restarts it in pairing mode.
+
+WAHA's own dashboard and Swagger UI are switched off. WAHA is not published on any port, and every call needs `WAHA_API_KEY`.
 
 ## Local trial of the full stack
 

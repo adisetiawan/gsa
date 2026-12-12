@@ -3,7 +3,18 @@ import { bootstrap } from './server'
 const port = Number(process.env.PORT ?? 3000)
 const databasePath = process.env.DATABASE_PATH ?? './data/gsa.sqlite'
 
-const { app, jobs, outbox } = bootstrap({ databasePath, publicDir: process.env.PUBLIC_DIR })
+const wahaUrl = process.env.WAHA_URL
+const wahaKey = process.env.WAHA_API_KEY
+if (wahaUrl && !wahaKey) throw new Error('WAHA_API_KEY is required when WAHA_URL is set')
+
+const { app, jobs, outbox } = bootstrap({
+  databasePath,
+  publicDir: process.env.PUBLIC_DIR,
+  waha:
+    wahaUrl && wahaKey
+      ? { url: wahaUrl, apiKey: wahaKey, session: process.env.WAHA_SESSION || undefined }
+      : undefined,
+})
 app.listen(port)
 jobs.start()
 outbox?.start()

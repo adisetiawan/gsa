@@ -1,5 +1,8 @@
 {
-  "app": { "loading": "Loading…", "comingSoon": "Coming soon" },
+  "app": {
+    "loading": "Loading…",
+    "comingSoon": "Coming soon"
+  },
   "auth": {
     "title": "Sign in",
     "subtitle": "Sign in with your WhatsApp number and PIN.",
@@ -20,8 +23,48 @@
     "members": "Members",
     "billing": "Billing",
     "coaches": "Coaches",
+    "whatsapp": "WhatsApp",
     "settings": "Settings"
   },
-  "locale": { "label": "Language", "id": "Bahasa Indonesia", "en": "English" },
-  "notFound": { "title": "Page not found", "back": "Back to home" }
+  "locale": {
+    "label": "Language",
+    "id": "Bahasa Indonesia",
+    "en": "English"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "back": "Back to home"
+  },
+  "whatsapp": {
+    "intro": "The club number that sends sign-in codes, reminders and invoices.",
+    "status": "Status",
+    "number": "Number",
+    "name": "Name",
+    "state": {
+      "working": "Connected",
+      "scan_qr": "Waiting for QR scan",
+      "starting": "Connecting",
+      "stopped": "Stopped",
+      "failed": "Failed",
+      "unreachable": "Gateway not responding",
+      "not_configured": "Not set up"
+    },
+    "hint": {
+      "working": "Messages are being sent from this number.",
+      "scan_qr": "On the club phone, open WhatsApp → Linked devices → Link a device, and scan this code.",
+      "starting": "The gateway is connecting. This takes a few seconds.",
+      "stopped": "Start the session to pair the club number. No messages are sent until it is connected.",
+      "failed": "The session stopped with an error. Start it again; if it keeps failing, check the gateway logs.",
+      "unreachable": "The app cannot reach the WhatsApp gateway. Messages wait in the queue until it is back.",
+      "not_configured": "No WhatsApp gateway is configured on the server (WAHA_URL)."
+    },
+    "qrAlt": "QR code to pair the club WhatsApp number",
+    "start": "Start",
+    "retry": "Try again",
+    "logout": "Unlink number",
+    "logoutConfirm": "Unlink the club number? No messages go out until it is paired again by QR code.",
+    "logoutYes": "Unlink",
+    "cancel": "Cancel",
+    "actionFailed": "That did not work. The gateway may be down; try again shortly."
+  }
 }

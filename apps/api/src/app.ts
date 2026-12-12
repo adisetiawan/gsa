@@ -1,4 +1,6 @@
 import { Elysia, status } from 'elysia'
+import type { WhatsAppGateway } from './modules/messaging/gateway'
+import { whatsappRoutes } from './modules/messaging/operations'
 import type { WhatsAppSender } from './modules/messaging/sender'
 import { createMessagingService } from './modules/messaging/service'
 import { createOutboxWorker } from './modules/messaging/worker'
@@ -8,7 +10,7 @@ import type { Clock } from './platform/clock'
 import type { Db } from './platform/db'
 import { AppError } from './platform/errors'
 import { createEventBus } from './platform/events'
-import { createHealthCheck, type GatewayCheck, HealthSchema } from './platform/health'
+import { createHealthCheck, HealthSchema } from './platform/health'
 import { createJobRunner } from './platform/jobs'
 import { type ActorResolver, createOperations } from './platform/operations'
 import { createSettingsService } from './platform/settings'
@@ -22,9 +24,12 @@ export type AppDeps = {
    * answers 401. Tests inject their own resolver.
    */
   resolveActor?: ActorResolver
-  /** WhatsApp gateway probe for `/api/health`, supplied by messaging (T8). */
-  checkGateway?: GatewayCheck
-  /** WhatsApp sender (WAHA adapter, T9). Without one, messages stay queued. */
+  /**
+   * The WhatsApp session (WAHA adapter): the owner's WhatsApp page and the
+   * `gateway` field of `/api/health`. Without one, both report `not_configured`.
+   */
+  gateway?: WhatsAppGateway
+  /** WhatsApp sender (the same WAHA adapter in production). Without one, messages stay queued. */
   sender?: WhatsAppSender
 }
 
@@ -34,20 +39,17 @@ export type AppDeps = {
  * consumes through Eden Treaty, so every route must declare its input and
  * response schemas, and routes must stay statically chained.
  */
-export const buildApp = ({
-  db,
-  clock,
-  resolveActor = () => null,
-  checkGateway,
-  sender,
-}: AppDeps) => {
+export const buildApp = ({ db, clock, resolveActor = () => null, gateway, sender }: AppDeps) => {
   const authz = createAuthz()
   const audit = createAuditLog(db, clock)
   const operations = createOperations({ authz, audit, resolveActor })
   const settings = createSettingsService(db, clock)
   const events = createEventBus(db)
   // Modules register their jobs here; `start()` is called by the server entry only.
-  const health = createHealthCheck(db, checkGateway)
+  const health = createHealthCheck(
+    db,
+    gateway && (async () => ((await gateway.status()).state === 'working' ? 'ok' : 'down')),
+  )
   const messaging = createMessagingService({ db, clock, sender })
   // Started by the server entry only, like the job runner.
   const outbox = sender ? createOutboxWorker({ db, clock, sender }) : undefined
@@ -75,6 +77,7 @@ export const buildApp = ({
       { response: { 200: HealthSchema, 503: HealthSchema } },
     )
     .use(settingsRoutes(settings, operations))
+    .use(whatsappRoutes(gateway, operations))
 
   return { app, operations, authz, audit, events, jobs, settings, messaging, outbox }
 }

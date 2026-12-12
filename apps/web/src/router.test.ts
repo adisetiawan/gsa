@@ -34,8 +34,19 @@ describe('route guards', () => {
     ['staff', '/admin/members', 'admin.members'],
     ['coach', '/coach/leave', 'coach.leave'],
     ['holder', '/invoices', 'invoices'],
+    ['owner', '/admin/whatsapp', 'admin.whatsapp'],
   ] as const)('a %s may open %s', async (role, path, name) => {
     expect((await at(path, [role])).name).toBe(name)
+  })
+
+  test('an owner-only page inside the admin area keeps staff out', async () => {
+    expect((await at('/admin/whatsapp', ['staff'])).name).toBe('admin.dashboard')
+    expect((await at('/admin/whatsapp', ['staff', 'owner'])).name).toBe('admin.whatsapp')
+  })
+
+  test('the area roles still apply to a page with its own roles', async () => {
+    // A coach who is not an admin never reaches an admin page, even an owner-only one.
+    expect((await at('/admin/whatsapp', ['coach'])).name).toBe('coach.today')
   })
 
   test('an Account with several roles may use each area', async () => {

@@ -68,6 +68,8 @@ type Responses<R extends TSchema> = {
   404: ErrorSchema
   409: ErrorSchema
   422: ErrorSchema
+  /** An upstream service (the WhatsApp gateway) failed or is unreachable. */
+  502: ErrorSchema
 }
 type RouteHook<M extends HttpMethod, I extends TObject, R extends TSchema> = M extends 'GET'
   ? { query: I; response: Responses<R>; detail: { summary: string } }
@@ -200,6 +202,7 @@ export function createOperations({ authz, audit, resolveActor }: OperationsDeps)
         404: error,
         409: error,
         422: error,
+        502: error,
       },
       detail: { summary: op.description },
     } as unknown as RouteHook<M, I, R>

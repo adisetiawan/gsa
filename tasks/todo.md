@@ -133,13 +133,21 @@ Every task is done only when:
     - **Restarts:** a normal message caught mid-send is requeued (it may arrive twice); an OTP caught mid-send is marked failed.
     - **No sender until T9:** `buildApp` takes `sender`; without one, messages stay queued and the worker does not start.
 
-- [ ] **T9: WAHA adapter and owner WhatsApp page** (MSG-5)
+- [x] **T9: WAHA adapter and owner WhatsApp page** (MSG-5)
   - Acceptance:
     - HTTP adapter (send, status, QR, logout) configured through environment variables.
     - Owner-only page showing status and QR, with a logout button.
     - Gateway status included in `/api/health`.
   - Verify: manually pair a test number and send a test message; the adapter is unit-tested against a mocked fetch.
   - Files: `modules/messaging/waha.ts`, `operations.ts`, `apps/web/src/routes/admin/whatsapp.vue`
+  - Notes:
+    - **Checked against the real image.** The adapter's paths, status codes and bodies come from the OpenAPI spec and live responses of `devlikeapro/waha:2026.11.1`. A missing session is 404; calls made in the wrong session state are 422; logout restarts straight into QR mode.
+    - **Files:** `modules/messaging/{gateway,waha,operations}.ts` and `apps/web/src/views/admin/WhatsAppView.vue` (views/ is where pages live).
+    - **Sending:** the adapter checks the number first and sends to the chat id WAHA returns, which may be an `@lid`. Not on WhatsApp, or any other 4xx, fails permanently. Not connected (422), 5xx, timeouts and a rejected API key are retried. Link previews are off, so WAHA never fetches set-PIN links.
+    - **Wiring:** `buildApp` takes `gateway` (status, QR, start, logout) and `sender`; production passes the same WAHA client for both. `checkGateway` is gone: health derives it from `gateway`. Set `WAHA_URL` and `WAHA_API_KEY` to turn WhatsApp on; without them, health and the page say `not_configured`.
+    - **New error status:** 502 `gateway_unavailable` joins the operation error contract.
+    - **Owner-only pages inside the admin area:** a nav item may carry `roles`. The router checks roles at every level, and the layout hides items the Account cannot open.
+    - **Not verified:** pairing a real phone and delivering a message (needs the club phone to scan the QR), and the page in a browser (sign-in arrives in T10). The live check ran against a real WAHA container: start, QR PNG, health, the send failure while unpaired, logout, and staff getting 403.
 
 - [ ] **T10: Accounts, PIN login and sessions** (IDN-1…3)
   - Acceptance:

@@ -1,3 +1,5 @@
+import type { Role } from '@gsa/shared'
+
 export type NavItem = {
   /** Route name. */
   name: string
@@ -6,6 +8,8 @@ export type NavItem = {
   label: string
   /** Inline SVG path (24×24, stroke), so the shell needs no icon package. */
   icon: string
+  /** Narrows the area's roles for this page (e.g. owner-only within admin). */
+  roles?: Role[]
 }
 
 const icon = {
@@ -20,6 +24,7 @@ const icon = {
   users:
     'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 10a7 7 0 0 1 14 0m1-10a3 3 0 1 0 0-6m2 16a6 6 0 0 0-3-5',
   whistle: 'M4 14a5 5 0 1 0 10 0V9h7V5H9a5 5 0 0 0-5 5z',
+  chat: 'M4 5h16v11H8l-4 4zM8 10h.01M12 10h.01M16 10h.01',
   cog: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8-3 2-1-2-4-2 1-2-2V4h-4v2l-2 2-2-1-2 4 2 1v2l-2 1 2 4 2-1 2 2v2h4v-2l2-2 2 1 2-4-2-1z',
 }
 
@@ -43,5 +48,16 @@ export const adminNav: NavItem[] = [
   { name: 'admin.schedule', to: '/admin/schedule', label: 'nav.schedule', icon: icon.calendar },
   { name: 'admin.billing', to: '/admin/billing', label: 'nav.billing', icon: icon.receipt },
   { name: 'admin.coaches', to: '/admin/coaches', label: 'nav.coaches', icon: icon.whistle },
+  {
+    name: 'admin.whatsapp',
+    to: '/admin/whatsapp',
+    label: 'nav.whatsapp',
+    icon: icon.chat,
+    roles: ['owner'],
+  },
   { name: 'admin.settings', to: '/admin/settings', label: 'nav.settings', icon: icon.cog },
 ]
+
+/** The items of an area that these roles may open. */
+export const visibleNav = (nav: NavItem[], roles: readonly Role[]) =>
+  nav.filter((item) => !item.roles || item.roles.some((r) => roles.includes(r)))
