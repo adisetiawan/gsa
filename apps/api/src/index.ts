@@ -11,6 +11,7 @@ const { app, jobs, outbox } = bootstrap({
   databasePath,
   publicDir: process.env.PUBLIC_DIR,
   trustProxy: process.env.TRUST_PROXY === 'true',
+  appUrl: process.env.APP_URL,
   waha:
     wahaUrl && wahaKey
       ? { url: wahaUrl, apiKey: wahaKey, session: process.env.WAHA_SESSION || undefined }

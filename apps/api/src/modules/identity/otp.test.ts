@@ -7,7 +7,7 @@ import { outboundMessages } from '../messaging/schema'
 import { FakeSender, SendError } from '../messaging/sender'
 import { createMessagingService } from '../messaging/service'
 import { MASK } from '../messaging/templates'
-import { createForgotPin, createOtpService, OTP_RETENTION_MS } from './otp'
+import { createOtpService, createPinFlows, OTP_RETENTION_MS } from './otp'
 import { otpCodes } from './schema'
 import { createIdentityService } from './service'
 
@@ -230,7 +230,7 @@ describe('consume', () => {
   })
 })
 
-test('purge removes codes older than a day', async () => {
+test('purge removes codes past the retention (longer than an invite)', async () => {
   await issue()
   clock.advance(OTP_RETENTION_MS)
   await issue()
@@ -247,7 +247,7 @@ describe('forgot PIN', () => {
       roles: ['holder'],
       pin: '1234',
     })
-    return { me, forgot: createForgotPin(identity, otp) }
+    return { me, forgot: createPinFlows(identity, otp) }
   }
   const login = (pin: string) => identity.login({ phone: PHONE, pin, ip: '203.0.113.7' })
 
@@ -257,8 +257,8 @@ describe('forgot PIN', () => {
     for (let i = 0; i < 5; i++) await failure(login('0000')) // locked
 
     expect(await forgot.request('0812 3456 7890')).toEqual({ expiresInSeconds: 300 })
-    const { grant } = await forgot.verify(PHONE, lastCode())
-    const { token, account } = await forgot.reset(grant, '4321')
+    const { grant } = await forgot.verify('reset_pin', PHONE, lastCode())
+    const { token, account } = await forgot.setPin('reset_pin', grant, '4321')
 
     expect(account).toEqual(me)
     expect(identity.authenticate(old)).toBeNull()
@@ -284,14 +284,14 @@ describe('forgot PIN', () => {
   test('an invalid PIN is refused without spending the grant', async () => {
     const { forgot } = await setup()
     await forgot.request(PHONE)
-    const { grant } = await forgot.verify(PHONE, lastCode())
+    const { grant } = await forgot.verify('reset_pin', PHONE, lastCode())
 
-    expect(await failure(forgot.reset(grant, '12345'))).toEqual({
+    expect(await failure(forgot.setPin('reset_pin', grant, '12345'))).toEqual({
       status: 422,
       code: 'invalid_pin',
     })
-    expect((await forgot.reset(grant, '4321')).account.phone).toBe(PHONE)
-    expect(await failure(forgot.reset(grant, '5555'))).toEqual({
+    expect((await forgot.setPin('reset_pin', grant, '4321')).account.phone).toBe(PHONE)
+    expect(await failure(forgot.setPin('reset_pin', grant, '5555'))).toEqual({
       status: 422,
       code: 'grant_expired',
     })
@@ -301,7 +301,7 @@ describe('forgot PIN', () => {
     const { forgot } = await setup()
     await otp.issue({ phone: PHONE, purpose: 'register', deliver: true })
     const { grant } = await otp.verify({ phone: PHONE, purpose: 'register', code: lastCode() })
-    expect(await failure(forgot.reset(grant, '4321'))).toEqual({
+    expect(await failure(forgot.setPin('reset_pin', grant, '4321'))).toEqual({
       status: 422,
       code: 'grant_expired',
     })

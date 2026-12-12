@@ -188,7 +188,7 @@ Every task is done only when:
     - **No account enumeration by answer:** an unknown number gets the same `200 {expiresInSeconds}` and the same hourly limit; a code is recorded but never sent. Response time still differs by the WhatsApp send, and registration (T14) has to say whether a number is taken anyway.
     - **Errors:** 422 `invalid_code` (wrong), 422 `code_expired` (expired, used, 5 tries spent, or none), 422 `grant_expired`, 429 `too_many_codes`, 502 `code_not_sent` when WhatsApp fails.
     - **`set_pin` purpose** exists in the table; sending it as an invite link is T13.
-    - **Cleanup:** the daily `identity.cleanup` job also deletes codes older than a day.
+    - **Cleanup:** the daily `identity.cleanup` job also deletes old codes (after a day; 4 days since T13, to outlive 72-hour invites).
     - **Owner recovery:** `create-owner <phone> --reset-pin` sets a new PIN from the server shell and ends that Account's sessions. Without it, an owner who forgot their PIN while WhatsApp was unpaired could neither sign in to pair it nor receive a code.
     - **Not checked against a live WhatsApp:** the number is not paired in dev; the route tests drive the full flow through `FakeSender`. The UI arrives in T12.
     - **Mutation checks:** 20 mutations, from a 6th attempt and longer expiries to a reusable grant, a missing session revoke and a plain-text code, all fail a test. Tests use the spec's literal numbers, not the constants, so changing a constant is caught.
@@ -210,7 +210,7 @@ Every task is done only when:
     - **Verified in the browser** at 375×812 and 320×640, against the real API with a scratch sender that logged messages: number carried over, wrong code (red, cleared, focus kept), right code auto-advances, PIN mismatch caught, success lands the holder on home, the old PIN is refused and the new one works, `/set-pin` after a reload shows the expired state. Fixed during the run: the 6 boxes overflowed the card at 375 px, and set-PIN did not focus its first field.
     - **Mutation checks:** 24 mutations, from a missing digit filter or `one-time-code` to a grant kept after use and the guest guard dropped from the new routes, all fail a test (two needed new tests first).
 
-- [ ] **T13: Admin account management** (IDN-6…8)
+- [x] **T13: Admin account management** (IDN-6…8)
   - Acceptance:
     - Owner manages admin Accounts and roles; staff cannot grant `owner`.
     - Creating an Account sends a set-PIN invite.
@@ -224,14 +224,27 @@ Every task is done only when:
 
 ## Phase 2 — Members and catalog (two parallel tracks)
 
-- [ ] **T14: Self-registration** (MEM-1…3)
+- Notes:
+  - **Decisions (2026-12-12, asked first):** invite codes live 72 hours; the owner's PIN reset shows the code only when WhatsApp fails; staff manage coach and holder Accounts only. Recorded in SPEC IDN-4/6/7 and as an amendment to ADR 0002.
+  - **Operations** (REST + MCP tools): `accounts.list`, `.get`, `.create`, `.update`, `.resendInvite`, `.resetPin` (owner, destructive), `.requestPhoneChange`, `.changePhone` (destructive). The operation layer has no path parameters, so `id` travels in the query or body (`/admin/accounts/one?id=…`, `PATCH /admin/accounts {id,…}`).
+  - **Authorization:** the role check is per operation; the staff-vs-admin-Account rule is `identity.manageAccount`, checked in `admin-service.ts` through `authz.can` (IDN-9). The last owner keeps the role (409 `last_owner`).
+  - **Invite:** `otp.invite()` records a 72-hour `set_pin` code and sends `invite.setPin` with `APP_URL/invite` (new `APP_URL` → `appUrl` dep). Public routes `/auth/invite/verify` and `/auth/invite/set-pin`; forgot-PIN and invite now share `createPinFlows`. Code rows are kept 4 days instead of 1, so an invite is not purged while still valid.
+  - **Phone change:** new purpose `change_phone` (sent with the `otp.register` "Kode verifikasi" text). A taken or unchanged number is refused before any code goes out.
+  - **Web:** `/invite` (number + code → the existing set-PIN screen), Accounts list with search and role filter, new-account form, and an account page (details, resend invite, owner reset with the handover box, change number). New nav item **Akun**.
+  - **Message wording:** a PIN reset reuses `invite.setPin`, whose text says the account "sudah dibuat" (has been created). Changing it, or adding a separate reset message, is an ask-first template change; left as is for now.
+  - **Audit:** the reset row says `{cleared: 'PIN', inviteSent}`. A key named `pinCleared` was itself redacted by the audit's secret-key filter, which hid the fact; found in the browser run.
+  - **Verified in the browser** against the real API with a scratch sender (failing on purpose for one number): staff see only coach/holder roles and no WhatsApp page; creating a coach sends the invite; the invitee sets a PIN at `/invite` on a phone viewport and lands on the coach home; the owner's reset with a failing send shows the code, and the scratch database and logs hold no copy of it.
+  - **Phone nav:** with 8 admin items the bottom bar truncated labels. It now holds at most 5 slots: the first 4 items and **Lainnya** (More), which opens a sheet with the rest. The holder and coach navs (4 items) are unchanged. More is highlighted when the current page is in the sheet; Escape, the backdrop or choosing a page closes it, and focus goes into the sheet and back to the button. An item also counts as current on its sub-pages (`admin.accounts.detail` keeps Akun marked), in the sidebar too. Checked at 375×812 and 320×640: no label truncated, no sideways scroll.
+  - **Mutation checks:** 22 API and 19 web mutations; all real ones fail a test. Three were equivalent and the code was simplified instead: a grant step in the phone change, a redundant number hand-off on the invite page, and auditing the code (the audit already redacts a `code` key).
+
+* [ ] **T14: Self-registration** (MEM-1…3)
   - Acceptance:
     - Registration wizard: phone → OTP → PIN → add Members (kid or self).
     - New Members get `member_no` and status `pending`.
   - Verify: an integration test of the full flow; the duplicate-phone path routes the user to login.
   - Files: `modules/members/{schema,service,operations}.ts`, `apps/web/src/routes/auth/register/*`
 
-- [ ] **T15: Admin member management** (MEM-4, MEM-7)
+* [ ] **T15: Admin member management** (MEM-4, MEM-7)
   - Acceptance:
     - Admins create an Account + Member directly.
     - Member list with search and filters.
@@ -240,7 +253,7 @@ Every task is done only when:
   - Verify: tests of search and filters, and that a holder is forbidden.
   - Files: `modules/members/*`, `apps/web/src/routes/admin/members/*`
 
-- [ ] **T16: Holder member views and avatars** (MEM-5, MEM-6)
+* [ ] **T16: Holder member views and avatars** (MEM-5, MEM-6)
   - Acceptance:
     - Holder home lists their Members; holders edit their Members' profiles.
     - Avatar upload: up to 5 MB, resized by `sharp` to 256 px WebP, random file name.
@@ -248,7 +261,7 @@ Every task is done only when:
   - Verify: a test that a holder cannot read another Account's Member or avatar; the resize produces a 256 px WebP.
   - Files: `modules/members/avatar.ts`, `apps/web/src/routes/holder/*`
 
-- [ ] **T17: Class types and classes** (CAT-1, CAT-2)
+* [ ] **T17: Class types and classes** (CAT-1, CAT-2)
   - Acceptance:
     - Seeded class types: Group, Private, Trial, Free.
     - Create, edit and archive class types and classes.
@@ -257,7 +270,7 @@ Every task is done only when:
   - Verify: integration tests; archived types are hidden from pickers.
   - Files: `modules/catalog/{schema,service,operations}.ts`, `apps/web/src/routes/admin/catalog/classes*`
 
-- [ ] **T18: Membership types** (CAT-3)
+* [ ] **T18: Membership types** (CAT-3)
   - Acceptance:
     - Owner-only create, edit and archive.
     - `period` and `pack` fields validated by kind.
@@ -266,7 +279,7 @@ Every task is done only when:
   - Verify: tests that staff are forbidden and that validation applies per kind.
   - Files: `modules/catalog/membership-types.ts`, admin UI
 
-- [ ] **T19: Levels, skill categories and skills** (CAT-4)
+* [ ] **T19: Levels, skill categories and skills** (CAT-4)
   - Acceptance:
     - Ordered Levels with reordering.
     - Skill categories.

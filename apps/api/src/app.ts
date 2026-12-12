@@ -1,5 +1,7 @@
 import { Elysia, status } from 'elysia'
-import { createForgotPin, createOtpService } from './modules/identity/otp'
+import { createAccountAdmin } from './modules/identity/admin-service'
+import { accountRoutes } from './modules/identity/operations'
+import { createOtpService, createPinFlows } from './modules/identity/otp'
 import { identityRoutes, sessionActorResolver } from './modules/identity/routes'
 import { createIdentityService, type IdentityOptions } from './modules/identity/service'
 import type { WhatsAppGateway } from './modules/messaging/gateway'
@@ -26,6 +28,8 @@ export type AppDeps = {
   resolveActor?: ActorResolver
   /** Take the client IP for login rate limiting from X-Forwarded-For (set behind Caddy). */
   trustProxy?: boolean
+  /** Public address of the app (`APP_URL`), for links in WhatsApp messages. */
+  appUrl?: string
   /** argon2id cost for PIN hashes; tests lower it. */
   argon2?: IdentityOptions['argon2']
   /**
@@ -48,6 +52,7 @@ export const buildApp = ({
   clock,
   resolveActor,
   trustProxy,
+  appUrl = 'http://localhost:5173',
   argon2,
   gateway,
   sender,
@@ -78,7 +83,8 @@ export const buildApp = ({
     clubName: () => settings.getAll().clubName,
     argon2,
   })
-  const forgotPin = createForgotPin(identity, otp)
+  const pins = createPinFlows(identity, otp)
+  const accountAdmin = createAccountAdmin({ db, clock, authz, identity, otp, appUrl })
   jobs.registerJob('identity.cleanup', { daily: '03:00' }, () => {
     identity.purgeExpiredSessions()
     otp.purge()
@@ -105,9 +111,10 @@ export const buildApp = ({
       },
       { response: { 200: HealthSchema, 503: HealthSchema } },
     )
-    .use(identityRoutes(identity, forgotPin, { trustProxy }))
+    .use(identityRoutes(identity, pins, { trustProxy }))
     .use(settingsRoutes(settings, operations))
     .use(whatsappRoutes(gateway, operations))
+    .use(accountRoutes(accountAdmin, operations))
 
   return { app, operations, authz, audit, events, jobs, settings, messaging, outbox, identity, otp }
 }

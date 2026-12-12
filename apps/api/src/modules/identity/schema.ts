@@ -50,7 +50,7 @@ export const sessions = sqliteTable(
   ],
 )
 
-export const OTP_PURPOSES = ['register', 'reset_pin', 'set_pin'] as const
+export const OTP_PURPOSES = ['register', 'reset_pin', 'set_pin', 'change_phone'] as const
 export type OtpPurpose = (typeof OTP_PURPOSES)[number]
 
 /**

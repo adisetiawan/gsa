@@ -209,6 +209,44 @@ export function createIdentityService({ db, clock, argon2 = {} }: IdentityOption
       db.insert(accountRoles).values({ accountId, role }).onConflictDoNothing().run()
     },
 
+    /** The owner's PIN reset (IDN-7): no PIN until the user sets one from the invite. */
+    clearPin(accountId: string) {
+      db.update(accounts)
+        .set({ pinHash: null, failedLogins: 0, lockedUntil: null, updatedAt: iso() })
+        .where(eq(accounts.id, accountId))
+        .run()
+    },
+
+    rename(accountId: string, name: string) {
+      db.update(accounts)
+        .set({ name: name.trim(), updatedAt: iso() })
+        .where(eq(accounts.id, accountId))
+        .run()
+    },
+
+    /** Replaces the Account's roles. */
+    setRoles(accountId: string, roles: readonly Role[]) {
+      db.transaction((tx) => {
+        tx.delete(accountRoles).where(eq(accountRoles.accountId, accountId)).run()
+        for (const role of new Set(roles)) tx.insert(accountRoles).values({ accountId, role }).run()
+      })
+    },
+
+    /** IDN-8. The caller has verified a code sent to the new number. */
+    changePhone(accountId: string, input: string) {
+      const phone = requirePhone(input)
+      db.transaction((tx) => {
+        const taken = tx
+          .select({ id: accounts.id })
+          .from(accounts)
+          .where(eq(accounts.phone, phone))
+          .get()
+        if (taken && taken.id !== accountId)
+          throw new AppError(409, 'phone_taken', 'An Account with this phone number exists')
+        tx.update(accounts).set({ phone, updatedAt: iso() }).where(eq(accounts.id, accountId)).run()
+      })
+    },
+
     /** Sets a new PIN and clears any lockout. Callers that reset a forgotten PIN also revoke sessions. */
     async setPin(accountId: string, pin: string) {
       const pinHash = await hashPin(pin)

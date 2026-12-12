@@ -28,3 +28,10 @@ Everyone logs in with a phone number and a 4-digit PIN. Kids have no phone of th
 - A 4-digit PIN is weak on its own. The lockout and rate limits above are what make it acceptable, and they must not be removed.
 - If WhatsApp delivery fails, users can neither recover a PIN nor register. Owners can trigger a PIN reset for any Account as a fallback.
 - Changing a phone number changes the login identity. This is an admin-only action, and it needs a code sent to the new number.
+
+## Amendments
+
+- 2026-12-12 (T13, decided by the club):
+  - A `set_pin` invite code lives 72 hours, not 5 minutes. Every other code keeps 5 minutes, 5 tries and 3 per phone per hour.
+  - The owner's PIN reset clears the PIN, ends every session and sends a new invite. If WhatsApp fails, the owner sees the invite code to hand over in person. This is the "fallback" above; the owner still never sees or sets a PIN.
+  - Staff manage coach and holder Accounts only. Accounts holding `owner` or `staff`, and granting those roles, are the owner's.

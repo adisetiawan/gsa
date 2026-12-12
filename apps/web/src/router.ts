@@ -28,44 +28,61 @@ const Placeholder = () => import('@/views/PlaceholderView.vue')
 /** Built pages by route name; every other nav item shows the placeholder until its task lands. */
 const views: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = {
   'admin.whatsapp': () => import('@/views/admin/WhatsAppView.vue'),
+  'admin.accounts': () => import('@/views/admin/AccountsView.vue'),
 }
 
-const area = (path: string, roles: Role[], nav: NavItem[]): RouteRecordRaw => ({
+/** An area: one page per nav item, plus pages reached from them (`extra`). */
+const area = (
+  path: string,
+  roles: Role[],
+  nav: NavItem[],
+  extra: RouteRecordRaw[] = [],
+): RouteRecordRaw => ({
   path,
   component: AppLayout,
   meta: { roles, nav },
-  children: nav.map((item) => ({
-    path: item.to === path ? '' : item.to.slice(path === '/' ? 1 : path.length + 1),
-    name: item.name,
-    component: views[item.name] ?? Placeholder,
-    meta: { title: item.label, ...(item.roles ? { roles: item.roles } : {}) },
-  })),
+  children: [
+    ...nav.map((item) => ({
+      path: item.to === path ? '' : item.to.slice(path === '/' ? 1 : path.length + 1),
+      name: item.name,
+      component: views[item.name] ?? Placeholder,
+      meta: { title: item.label, ...(item.roles ? { roles: item.roles } : {}) },
+    })),
+    ...extra,
+  ],
+})
+
+/** A signed-out page in the small centred card. */
+const authPage = (
+  path: string,
+  name: string,
+  component: () => Promise<RouteComponent>,
+): RouteRecordRaw => ({
+  path,
+  component: AuthLayout,
+  meta: { guest: true },
+  children: [{ path: '', name, component }],
 })
 
 export const routes: RouteRecordRaw[] = [
-  {
-    path: '/login',
-    component: AuthLayout,
-    meta: { guest: true },
-    children: [{ path: '', name: 'login', component: () => import('@/views/auth/LoginView.vue') }],
-  },
-  {
-    path: '/forgot-pin',
-    component: AuthLayout,
-    meta: { guest: true },
-    children: [
-      { path: '', name: 'forgot-pin', component: () => import('@/views/auth/ForgotPinView.vue') },
-    ],
-  },
-  {
-    path: '/set-pin',
-    component: AuthLayout,
-    meta: { guest: true },
-    children: [
-      { path: '', name: 'set-pin', component: () => import('@/views/auth/SetPinView.vue') },
-    ],
-  },
-  area('/admin', ['owner', 'staff'], adminNav),
+  authPage('/login', 'login', () => import('@/views/auth/LoginView.vue')),
+  authPage('/forgot-pin', 'forgot-pin', () => import('@/views/auth/ForgotPinView.vue')),
+  authPage('/set-pin', 'set-pin', () => import('@/views/auth/SetPinView.vue')),
+  authPage('/invite', 'invite', () => import('@/views/auth/InviteView.vue')),
+  area('/admin', ['owner', 'staff'], adminNav, [
+    {
+      path: 'accounts/new',
+      name: 'admin.accounts.new',
+      component: () => import('@/views/admin/AccountNewView.vue'),
+      meta: { title: 'accounts.new' },
+    },
+    {
+      path: 'accounts/:id',
+      name: 'admin.accounts.detail',
+      component: () => import('@/views/admin/AccountDetailView.vue'),
+      meta: { title: 'nav.accounts' },
+    },
+  ]),
   area('/coach', ['coach'], coachNav),
   area('/', ['holder'], holderNav),
   {

@@ -49,6 +49,17 @@
         "invalid_pin": "The PIN must be 4 digits.",
         "error": "Something went wrong. Try again."
       }
+    },
+    "invite": {
+      "title": "Set up your account",
+      "intro": "Enter your WhatsApp number and the 6-digit code from your invite message.",
+      "code": "Code from the invite",
+      "newCode": "Send me a new code",
+      "error": {
+        "invalid_code": "Wrong code. Check the invite message and try again.",
+        "code_expired": "This code has expired or was tried too often.",
+        "error": "Something went wrong. Try again."
+      }
     }
   },
   "nav": {
@@ -64,7 +75,10 @@
     "billing": "Billing",
     "coaches": "Coaches",
     "whatsapp": "WhatsApp",
-    "settings": "Settings"
+    "settings": "Settings",
+    "accounts": "Accounts",
+    "more": "More",
+    "label": "Main"
   },
   "locale": {
     "label": "Language",
@@ -106,5 +120,81 @@
     "logoutYes": "Unlink",
     "cancel": "Cancel",
     "actionFailed": "That did not work. The gateway may be down; try again shortly."
+  },
+  "roles": {
+    "owner": "Owner",
+    "staff": "Staff",
+    "coach": "Coach",
+    "holder": "Parent / member"
+  },
+  "accounts": {
+    "intro": "Everyone who can sign in. New accounts get a WhatsApp invite to choose their own PIN.",
+    "new": "Add account",
+    "newIntro": "They get a WhatsApp invite with a code, valid for 72 hours, to choose their own PIN.",
+    "create": "Create and send invite",
+    "search": "Search name or number",
+    "roleFilter": "Role",
+    "allRoles": "All roles",
+    "empty": "No accounts match.",
+    "loadFailed": "The accounts could not be loaded. Try again.",
+    "missing": "This account does not exist.",
+    "name": "Name",
+    "roles": "Roles",
+    "roleHint": {
+      "owner": "Everything, including settings, prices, coach rates and admin accounts.",
+      "staff": "Day-to-day admin: members, schedules, attendance, invoices.",
+      "coach": "Their sessions, attendance, skills and leave.",
+      "holder": "Their own members, schedules and invoices."
+    },
+    "noPin": "No PIN yet",
+    "locked": "Locked",
+    "details": "Details",
+    "saveButton": "Save",
+    "save": {
+      "saved": "Saved.",
+      "no_role": "Choose at least one role.",
+      "last_owner": "The club needs at least one owner.",
+      "error": "Could not save. Try again."
+    },
+    "ownerOnly": "Only the owner can change owner and staff accounts.",
+    "signIn": "Sign-in",
+    "hasPinHint": "This account has a PIN. If they forgot it, they can reset it themselves with “Forgot PIN?”.",
+    "noPinHint": "They have not chosen a PIN yet. The invite code is valid for 72 hours.",
+    "resendInvite": "Send invite again",
+    "resetPin": "Reset PIN",
+    "resetConfirm": "Reset the PIN of {name}? Their PIN stops working, they are signed out everywhere, and they get a new invite to choose one.",
+    "resetYes": "Reset PIN",
+    "handover": "WhatsApp could not deliver the invite. Give this code to them in person; they enter it on the invite page (valid {hours} hours). Do not send it through other chats.",
+    "notice": {
+      "inviteSent": "Invite sent by WhatsApp.",
+      "inviteFailed": "The invite could not be sent. Check WhatsApp, then send it again.",
+      "tooManyCodes": "Too many codes for this number. Try again in an hour.",
+      "resetSent": "PIN cleared and a new invite sent.",
+      "resetNotSent": "PIN cleared, but the invite could not be sent.",
+      "resetFailed": "The PIN could not be reset. Try again.",
+      "phoneChanged": "Number changed. They are signed out and sign in with the new number."
+    },
+    "phoneTitle": "Phone number",
+    "phoneHint": "The number is how they sign in. A code goes to the new number to confirm it.",
+    "changePhone": "Change number",
+    "newPhone": "New WhatsApp number",
+    "phoneCodeSent": "A code was sent to {phone}. Ask them for it.",
+    "phoneError": {
+      "phone_taken": "Another account already uses this number.",
+      "same_phone": "That is already their number.",
+      "invalid_phone": "That is not a valid phone number.",
+      "too_many_codes": "Too many codes for this number. Try again in an hour.",
+      "code_not_sent": "The code could not be sent. Check WhatsApp and try again.",
+      "invalid_code": "Wrong code.",
+      "code_expired": "The code has expired. Send a new one.",
+      "error": "Something went wrong. Try again."
+    },
+    "error": {
+      "no_role": "Choose at least one role.",
+      "phone_taken": "This number already has an account. Find it in the list and add the role there.",
+      "invalid_phone": "That is not a valid phone number.",
+      "forbidden": "You cannot create an account with these roles.",
+      "error": "Could not create the account. Try again."
+    }
   }
 }

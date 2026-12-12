@@ -49,6 +49,17 @@
         "invalid_pin": "PIN harus 4 angka.",
         "error": "Terjadi kesalahan. Coba lagi."
       }
+    },
+    "invite": {
+      "title": "Aktifkan akun Anda",
+      "intro": "Masukkan nomor WhatsApp Anda dan kode 6 digit dari pesan undangan.",
+      "code": "Kode dari undangan",
+      "newCode": "Kirim kode baru",
+      "error": {
+        "invalid_code": "Kode salah. Periksa pesan undangan lalu coba lagi.",
+        "code_expired": "Kode sudah kedaluwarsa atau terlalu sering dicoba.",
+        "error": "Terjadi kesalahan. Coba lagi."
+      }
     }
   },
   "nav": {
@@ -64,7 +75,10 @@
     "billing": "Tagihan",
     "coaches": "Pelatih",
     "whatsapp": "WhatsApp",
-    "settings": "Pengaturan"
+    "settings": "Pengaturan",
+    "accounts": "Akun",
+    "more": "Lainnya",
+    "label": "Utama"
   },
   "locale": {
     "label": "Bahasa",
@@ -106,5 +120,81 @@
     "logoutYes": "Putuskan",
     "cancel": "Batal",
     "actionFailed": "Gagal. Gateway mungkin sedang mati; coba lagi sebentar lagi."
+  },
+  "roles": {
+    "owner": "Pemilik",
+    "staff": "Staf",
+    "coach": "Pelatih",
+    "holder": "Orang tua / anggota"
+  },
+  "accounts": {
+    "intro": "Semua yang dapat masuk. Akun baru menerima undangan WhatsApp untuk membuat PIN sendiri.",
+    "new": "Tambah akun",
+    "newIntro": "Mereka menerima undangan WhatsApp berisi kode, berlaku 72 jam, untuk membuat PIN sendiri.",
+    "create": "Buat dan kirim undangan",
+    "search": "Cari nama atau nomor",
+    "roleFilter": "Peran",
+    "allRoles": "Semua peran",
+    "empty": "Tidak ada akun yang cocok.",
+    "loadFailed": "Akun tidak dapat dimuat. Coba lagi.",
+    "missing": "Akun ini tidak ada.",
+    "name": "Nama",
+    "roles": "Peran",
+    "roleHint": {
+      "owner": "Semua hal, termasuk pengaturan, harga, tarif pelatih dan akun admin.",
+      "staff": "Admin harian: anggota, jadwal, absensi, tagihan.",
+      "coach": "Sesi, absensi, keterampilan dan izin miliknya.",
+      "holder": "Anggota, jadwal dan tagihan miliknya."
+    },
+    "noPin": "Belum ada PIN",
+    "locked": "Terkunci",
+    "details": "Data",
+    "saveButton": "Simpan",
+    "save": {
+      "saved": "Tersimpan.",
+      "no_role": "Pilih minimal satu peran.",
+      "last_owner": "Klub harus punya minimal satu pemilik.",
+      "error": "Gagal menyimpan. Coba lagi."
+    },
+    "ownerOnly": "Hanya pemilik yang dapat mengubah akun pemilik dan staf.",
+    "signIn": "Masuk",
+    "hasPinHint": "Akun ini sudah punya PIN. Jika lupa, mereka dapat mengatur ulang sendiri lewat “Lupa PIN?”.",
+    "noPinHint": "Mereka belum membuat PIN. Kode undangan berlaku 72 jam.",
+    "resendInvite": "Kirim ulang undangan",
+    "resetPin": "Atur ulang PIN",
+    "resetConfirm": "Atur ulang PIN {name}? PIN lama tidak berlaku, mereka keluar dari semua perangkat, dan menerima undangan baru untuk membuat PIN.",
+    "resetYes": "Atur ulang PIN",
+    "handover": "Undangan tidak terkirim lewat WhatsApp. Berikan kode ini langsung kepada mereka; masukkan di halaman undangan (berlaku {hours} jam). Jangan kirim lewat chat lain.",
+    "notice": {
+      "inviteSent": "Undangan terkirim lewat WhatsApp.",
+      "inviteFailed": "Undangan tidak terkirim. Periksa WhatsApp, lalu kirim ulang.",
+      "tooManyCodes": "Terlalu banyak kode untuk nomor ini. Coba lagi dalam satu jam.",
+      "resetSent": "PIN dihapus dan undangan baru terkirim.",
+      "resetNotSent": "PIN dihapus, tetapi undangan tidak terkirim.",
+      "resetFailed": "PIN tidak dapat diatur ulang. Coba lagi.",
+      "phoneChanged": "Nomor diganti. Mereka keluar dan masuk lagi dengan nomor baru."
+    },
+    "phoneTitle": "Nomor telepon",
+    "phoneHint": "Nomor ini dipakai untuk masuk. Kode dikirim ke nomor baru untuk konfirmasi.",
+    "changePhone": "Ganti nomor",
+    "newPhone": "Nomor WhatsApp baru",
+    "phoneCodeSent": "Kode dikirim ke {phone}. Minta kodenya kepada mereka.",
+    "phoneError": {
+      "phone_taken": "Nomor ini sudah dipakai akun lain.",
+      "same_phone": "Itu sudah nomor mereka.",
+      "invalid_phone": "Nomor telepon tidak valid.",
+      "too_many_codes": "Terlalu banyak kode untuk nomor ini. Coba lagi dalam satu jam.",
+      "code_not_sent": "Kode tidak terkirim. Periksa WhatsApp lalu coba lagi.",
+      "invalid_code": "Kode salah.",
+      "code_expired": "Kode sudah kedaluwarsa. Kirim kode baru.",
+      "error": "Terjadi kesalahan. Coba lagi."
+    },
+    "error": {
+      "no_role": "Pilih minimal satu peran.",
+      "phone_taken": "Nomor ini sudah punya akun. Cari di daftar dan tambahkan perannya di sana.",
+      "invalid_phone": "Nomor telepon tidak valid.",
+      "forbidden": "Anda tidak dapat membuat akun dengan peran ini.",
+      "error": "Gagal membuat akun. Coba lagi."
+    }
   }
 }

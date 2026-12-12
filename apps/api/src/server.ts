@@ -15,6 +15,8 @@ export type ServerConfig = {
   waha?: WahaConfig
   /** Behind Caddy: take the client IP from X-Forwarded-For (login rate limit). */
   trustProxy?: boolean
+  /** Public address, for links in WhatsApp messages (`APP_URL`). */
+  appUrl?: string
 }
 
 /** Opens the database, applies migrations, then builds the app. */
@@ -36,6 +38,7 @@ export function bootstrap(config: ServerConfig) {
     gateway: waha,
     sender: waha,
     trustProxy: config.trustProxy,
+    appUrl: config.appUrl,
   })
   const app = new Elysia().use(api).use(
     spaRoutes({

@@ -15,6 +15,8 @@ const fake = vi.hoisted(() => ({
   request: vi.fn<(body: { phone: string }) => Promise<Reply>>(),
   verify: vi.fn<(body: { phone: string; code: string }) => Promise<Reply>>(),
   reset: vi.fn<(body: { grant: string; pin: string }) => Promise<Reply>>(),
+  inviteVerify: vi.fn<(body: { phone: string; code: string }) => Promise<Reply>>(),
+  inviteSetPin: vi.fn<(body: { grant: string; pin: string }) => Promise<Reply>>(),
 }))
 vi.mock('@/api/client', () => ({
   api: {
@@ -28,6 +30,7 @@ vi.mock('@/api/client', () => ({
           verify: { post: fake.verify },
           reset: { post: fake.reset },
         },
+        invite: { verify: { post: fake.inviteVerify }, 'set-pin': { post: fake.inviteSetPin } },
       },
       settings: { public: { get: async () => ({ data: null, error: null }) } },
     },
@@ -80,6 +83,8 @@ beforeEach(() => {
   fake.request.mockResolvedValue({ data: { expiresInSeconds: 300 }, error: null })
   fake.verify.mockResolvedValue({ data: { grant: 'g-1' }, error: null })
   fake.reset.mockResolvedValue({ data: HOLDER, error: null })
+  fake.inviteVerify.mockResolvedValue({ data: { grant: 'inv-1' }, error: null })
+  fake.inviteSetPin.mockResolvedValue({ data: HOLDER, error: null })
 })
 afterEach(() => {
   vi.resetAllMocks()
@@ -219,5 +224,70 @@ describe('set PIN', () => {
 
     expect(alert(wrapper)).toContain('expired')
     expect(router.currentRoute.value.name).toBe('set-pin')
+  })
+})
+
+describe('invite', () => {
+  async function enterInvite(code = '654321') {
+    const opened = await open('/invite')
+    await type(opened.wrapper, 'input[name=phone]', '0811 1111 1111')
+    await type(opened.wrapper, 'input[name=code]', code)
+    return opened
+  }
+
+  test('number + invite code → choose a PIN, through the invite endpoints', async () => {
+    const { wrapper, router, session } = await enterInvite()
+    expect(fake.inviteVerify).toHaveBeenCalledWith({ phone: '0811 1111 1111', code: '654321' })
+    expect(fake.verify).not.toHaveBeenCalled()
+    await at(router, 'set-pin')
+    await flushPromises()
+
+    await type(wrapper, 'input[name=new-pin]', '2468')
+    await type(wrapper, 'input[name=repeat-pin]', '2468')
+
+    expect(fake.inviteSetPin).toHaveBeenCalledWith({ grant: 'inv-1', pin: '2468' })
+    expect(fake.reset).not.toHaveBeenCalled()
+    expect(session.account?.name).toBe('Pak Budi')
+    await at(router, 'home')
+  })
+
+  test('the code waits for a phone number', async () => {
+    const { wrapper } = await open('/invite')
+    await type(wrapper, 'input[name=code]', '654321')
+    expect(fake.inviteVerify).not.toHaveBeenCalled()
+  })
+
+  test('a wrong code says so and clears the boxes', async () => {
+    fake.inviteVerify.mockResolvedValue(fail(422, 'invalid_code'))
+    const { wrapper } = await enterInvite()
+    expect(alert(wrapper)).toContain('Wrong code')
+    expect((wrapper.get('input[name=code]').element as HTMLInputElement).value).toBe('')
+  })
+
+  test('an expired invite offers a new code through forgot-PIN, keeping the number', async () => {
+    fake.inviteVerify.mockResolvedValue(fail(422, 'code_expired'))
+    const { wrapper, router } = await enterInvite()
+    expect(alert(wrapper)).toContain('expired')
+
+    await wrapper.get('[data-test=new-code]').trigger('click')
+    await at(router, 'forgot-pin')
+    await flushPromises()
+    expect((wrapper.get('input[name=phone]').element as HTMLInputElement).value).toBe(
+      '0811 1111 1111',
+    )
+  })
+
+  test('after an invite, a forgot-PIN code goes back to the forgot-PIN endpoints', async () => {
+    const first = await enterInvite()
+    await at(first.router, 'set-pin')
+    first.wrapper.unmount()
+
+    const { wrapper, router } = await atCodeStep()
+    await type(wrapper, 'input[name=code]', '123456')
+    await at(router, 'set-pin')
+    await flushPromises()
+    await type(wrapper, 'input[name=new-pin]', '4321')
+    await type(wrapper, 'input[name=repeat-pin]', '4321')
+    expect(fake.reset).toHaveBeenCalledWith({ grant: 'g-1', pin: '4321' })
   })
 })

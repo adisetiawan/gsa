@@ -13,12 +13,19 @@ export const OTP_MAX_ATTEMPTS = 5
 export const OTP_MAX_PER_HOUR = 3
 /** How long the token from a verified code can be used for the next step (setting the PIN). */
 export const GRANT_TTL_MS = 10 * 60_000
-/** Rows are kept a day: long enough for the hourly limit and for support questions. */
-export const OTP_RETENTION_MS = 24 * 3600_000
+/** A set-PIN invite code lives longer: the invitee may read WhatsApp hours later (IDN-6). */
+export const INVITE_TTL_MS = 72 * 3600_000
+/** Rows are kept a few days: past the longest code, the hourly limit and support questions. */
+export const OTP_RETENTION_MS = 4 * 24 * 3600_000
 
-/** Purposes sent as a plain code. `set_pin` goes out as an invite link (T13). */
-const TEMPLATE = { register: 'otp.register', reset_pin: 'otp.resetPin' } as const
+/** Purposes sent as a plain 5-minute code. `set_pin` goes out as an invite (`invite`). */
+const TEMPLATE = {
+  register: 'otp.register',
+  reset_pin: 'otp.resetPin',
+  change_phone: 'otp.register',
+} as const
 export type CodePurpose = keyof typeof TEMPLATE
+export type VerifyPurpose = CodePurpose | 'set_pin'
 
 const sha256 = (value: string) => new Bun.CryptoHasher('sha256').update(value).digest('hex')
 
@@ -64,6 +71,31 @@ export function createOtpService({ db, clock, messaging, clubName, argon2 = {} }
     return phone
   }
 
+  /** Records a new code, within the phone's hourly limit. Returns the code to send. */
+  async function record(phoneInput: string, purpose: VerifyPurpose, ttlMs: number) {
+    const phone = requirePhone(phoneInput)
+    const code = newCode()
+    const codeHash = await Bun.password.hash(code, hashOptions)
+
+    const now = iso()
+    const recorded = db.transaction((tx) => {
+      const recent = tx
+        .select({ count: sql<number>`count(*)` })
+        .from(otpCodes)
+        .where(and(eq(otpCodes.phone, phone), gt(otpCodes.createdAt, iso(-3600_000))))
+        .get()
+      if ((recent?.count ?? 0) >= OTP_MAX_PER_HOUR) return false
+      tx.insert(otpCodes)
+        .values({ phone, purpose, codeHash, createdAt: now, expiresAt: iso(ttlMs) })
+        .run()
+      return true
+    })
+    if (!recorded) {
+      throw new AppError(429, 'too_many_codes', 'Too many codes requested. Try again in an hour.')
+    }
+    return { phone, code }
+  }
+
   return {
     /**
      * Creates a code and, if `deliver`, sends it. With `deliver: false` the
@@ -72,33 +104,7 @@ export function createOtpService({ db, clock, messaging, clubName, argon2 = {} }
      * the phone's hourly limit.
      */
     async issue(input: { phone: string; purpose: CodePurpose; deliver: boolean }) {
-      const phone = requirePhone(input.phone)
-      const code = newCode()
-      const codeHash = await Bun.password.hash(code, hashOptions)
-
-      const now = iso()
-      const recorded = db.transaction((tx) => {
-        const recent = tx
-          .select({ count: sql<number>`count(*)` })
-          .from(otpCodes)
-          .where(and(eq(otpCodes.phone, phone), gt(otpCodes.createdAt, iso(-3600_000))))
-          .get()
-        if ((recent?.count ?? 0) >= OTP_MAX_PER_HOUR) return false
-        tx.insert(otpCodes)
-          .values({
-            phone,
-            purpose: input.purpose,
-            codeHash,
-            createdAt: now,
-            expiresAt: iso(OTP_TTL_MS),
-          })
-          .run()
-        return true
-      })
-      if (!recorded) {
-        throw new AppError(429, 'too_many_codes', 'Too many codes requested. Try again in an hour.')
-      }
-
+      const { phone, code } = await record(input.phone, input.purpose, OTP_TTL_MS)
       if (input.deliver) {
         const result = await messaging.sendNow({
           type: TEMPLATE[input.purpose],
@@ -113,10 +119,25 @@ export function createOtpService({ db, clock, messaging, clubName, argon2 = {} }
     },
 
     /**
+     * IDN-6: a set-PIN invite, valid 72 hours, with a link to the invite page.
+     * A failed send does not throw: the caller decides what to do, and only
+     * the owner's PIN reset may show the returned code on screen.
+     */
+    async invite(input: { phone: string; name: string; link: string }) {
+      const { phone, code } = await record(input.phone, 'set_pin', INVITE_TTL_MS)
+      const result = await messaging.sendNow({
+        type: 'invite.setPin',
+        to: phone,
+        vars: { name: input.name, club: clubName(), link: input.link, code },
+      })
+      return { phone, sent: result.status === 'sent', code, expiresInSeconds: INVITE_TTL_MS / 1000 }
+    },
+
+    /**
      * Checks a code. Each check is counted before the code is compared, so
      * parallel guesses cannot exceed 5. Returns the grant token for the next step.
      */
-    async verify(input: { phone: string; purpose: CodePurpose; code: string }) {
+    async verify(input: { phone: string; purpose: VerifyPurpose; code: string }) {
       const phone = normalizePhone(input.phone)
       if (!phone) throw codeExpired()
       const latest = db
@@ -157,7 +178,7 @@ export function createOtpService({ db, clock, messaging, clubName, argon2 = {} }
     },
 
     /** Spends a grant once. Returns the verified phone number. */
-    consume(input: { grant: string; purpose: CodePurpose }) {
+    consume(input: { grant: string; purpose: VerifyPurpose }) {
       const row = input.grant
         ? db
             .update(otpCodes)
@@ -192,13 +213,17 @@ export function createOtpService({ db, clock, messaging, clubName, argon2 = {} }
 
 export type OtpService = ReturnType<typeof createOtpService>
 
+/** Purposes whose grant pays for setting a PIN. */
+export type PinPurpose = 'reset_pin' | 'set_pin'
+
 /**
- * Forgot-PIN (IDN-5): request a code → verify it → set a new PIN, which ends
- * every session of the Account and signs this browser in.
+ * Setting a PIN after a code (IDN-5 forgot-PIN, IDN-6 invite): request a code
+ * → verify it → set the PIN, which ends every session of the Account and signs
+ * this browser in.
  */
-export function createForgotPin(identity: IdentityService, otp: OtpService) {
+export function createPinFlows(identity: IdentityService, otp: OtpService) {
   return {
-    /** The same answer whether or not the phone has an Account; only Accounts get a message. */
+    /** Forgot-PIN step 1. The same answer whether or not the phone has an Account; only Accounts get a message. */
     async request(phone: string) {
       const account = identity.findByPhone(phone)
       const { expiresInSeconds } = await otp.issue({
@@ -209,13 +234,13 @@ export function createForgotPin(identity: IdentityService, otp: OtpService) {
       return { expiresInSeconds }
     },
 
-    verify(phone: string, code: string) {
-      return otp.verify({ phone, purpose: 'reset_pin', code })
+    verify(purpose: PinPurpose, phone: string, code: string) {
+      return otp.verify({ phone, purpose, code })
     },
 
-    async reset(grant: string, pin: string) {
+    async setPin(purpose: PinPurpose, grant: string, pin: string) {
       identity.assertPin(pin) // before the grant is spent, so a typo does not cost it
-      const account = identity.findByPhone(otp.consume({ grant, purpose: 'reset_pin' }))
+      const account = identity.findByPhone(otp.consume({ grant, purpose }))
       if (!account) throw new AppError(422, 'grant_expired', 'This step has expired. Start again.')
       await identity.setPin(account.id, pin)
       identity.revokeSessions(account.id)
@@ -224,4 +249,4 @@ export function createForgotPin(identity: IdentityService, otp: OtpService) {
   }
 }
 
-export type ForgotPin = ReturnType<typeof createForgotPin>
+export type PinFlows = ReturnType<typeof createPinFlows>

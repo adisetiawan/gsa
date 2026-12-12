@@ -2,23 +2,28 @@ import type { Role } from '@gsa/shared'
 import { Elysia, status, t } from 'elysia'
 import { AppError, ErrorBodySchema, type ErrorStatus } from '../../platform/errors'
 import type { ActorResolver, Cookies } from '../../platform/operations'
-import type { ForgotPin } from './otp'
+import type { PinFlows } from './otp'
 import { type IdentityService, SESSION_TTL_MS } from './service'
 
 /** `__Host-`: the browser only accepts it Secure, on Path=/ and without a Domain. */
 export const SESSION_COOKIE = '__Host-gsa_session'
 
+export const RoleSchema = t.Union([
+  t.Literal('owner'),
+  t.Literal('staff'),
+  t.Literal('coach'),
+  t.Literal('holder'),
+])
+
+// The schema lists every role; this fails to compile if one is added without it.
+true satisfies Role extends typeof RoleSchema.static ? true : false
+
 export const MeSchema = t.Object({
   id: t.String(),
   name: t.String(),
   phone: t.String(),
-  roles: t.Array(
-    t.Union([t.Literal('owner'), t.Literal('staff'), t.Literal('coach'), t.Literal('holder')]),
-  ),
+  roles: t.Array(RoleSchema),
 })
-
-// The schema lists every role; this fails to compile if one is added without it.
-true satisfies Role extends (typeof MeSchema.static)['roles'][number] ? true : false
 
 const Phone = t.String({ minLength: 1, maxLength: 32 })
 const Pin = t.String({ pattern: '^[0-9]{4}$' })
@@ -74,7 +79,7 @@ const asResponse = <S extends ErrorStatus = 401>(error: unknown) => {
 /** Sign-in endpoints. Anonymous by nature, so they are plain routes, not operations or MCP tools. */
 export const identityRoutes = (
   identity: IdentityService,
-  forgotPin: ForgotPin,
+  pins: PinFlows,
   options: IdentityRouteOptions = {},
 ) =>
   new Elysia({ prefix: '/auth' })
@@ -129,7 +134,7 @@ export const identityRoutes = (
       '/forgot-pin/request',
       async ({ body }) => {
         try {
-          return await forgotPin.request(body.phone)
+          return await pins.request(body.phone)
         } catch (error) {
           return asResponse<422>(error)
         }
@@ -152,7 +157,7 @@ export const identityRoutes = (
       '/forgot-pin/verify',
       async ({ body }) => {
         try {
-          return await forgotPin.verify(body.phone, body.code)
+          return await pins.verify('reset_pin', body.phone, body.code)
         } catch (error) {
           return asResponse<422>(error)
         }
@@ -170,7 +175,7 @@ export const identityRoutes = (
       '/forgot-pin/reset',
       async ({ body, cookie }) => {
         try {
-          const { token, account } = await forgotPin.reset(body.grant, body.pin)
+          const { token, account } = await pins.setPin('reset_pin', body.grant, body.pin)
           setSessionCookie(cookie, token)
           return account
         } catch (error) {
@@ -184,5 +189,40 @@ export const identityRoutes = (
           summary:
             'Forgot PIN, step 3: set the new PIN. Ends every session of the Account and signs this browser in.',
         },
+      },
+    )
+    .post(
+      '/invite/verify',
+      async ({ body }) => {
+        try {
+          return await pins.verify('set_pin', body.phone, body.code)
+        } catch (error) {
+          return asResponse<422>(error)
+        }
+      },
+      {
+        body: t.Object({ phone: Phone, code: t.String({ pattern: '^[0-9]{6}$' }) }),
+        response: { 200: t.Object({ grant: t.String() }), 422: err },
+        detail: {
+          summary:
+            'Invite, step 1: check the code from the set-PIN invite (valid 72 hours). Returns a grant, valid 10 minutes.',
+        },
+      },
+    )
+    .post(
+      '/invite/set-pin',
+      async ({ body, cookie }) => {
+        try {
+          const { token, account } = await pins.setPin('set_pin', body.grant, body.pin)
+          setSessionCookie(cookie, token)
+          return account
+        } catch (error) {
+          return asResponse<422>(error)
+        }
+      },
+      {
+        body: t.Object({ grant: t.String({ minLength: 1, maxLength: 128 }), pin: Pin }),
+        response: { 200: MeSchema, 422: err },
+        detail: { summary: 'Invite, step 2: choose a PIN. Signs this browser in.' },
       },
     )

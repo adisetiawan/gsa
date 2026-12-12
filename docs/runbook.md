@@ -53,6 +53,14 @@ docker compose pull app && docker compose up -d app
 
 Migrations run when the app starts. To roll back, set `APP_IMAGE` to an earlier `:sha-…` tag and run the same command. This only works if no migration has run since that commit: migrations are not reversed, so after a schema change restore from the replica instead (see [Restore](#restore-the-database)).
 
+## Accounts and invites
+
+- Admins add people under **Akun**. The new Account gets a WhatsApp invite with a link to `APP_URL/invite` and a code valid for 72 hours, so `APP_URL` must be the address people actually open.
+- Staff can add and edit coach and holder Accounts. Only the owner can add staff or owners, change their Accounts, or reset a PIN.
+- If someone missed their invite: open their Account and press **Kirim ulang undangan** (only while they have no PIN), or let them use "Lupa PIN?" on the sign-in page.
+- **Reset PIN** (owner): their PIN stops working, they are signed out everywhere, and a new invite is sent. If WhatsApp is down, the page shows the code instead: give it to them in person, never through another chat. They enter it at `/invite`.
+- **Change number**: a code is sent to the new number; the admin types it in to confirm. The person is then signed out and signs in with the new number.
+
 ## Sign-in protection
 
 - 5 wrong PINs in a row lock an Account for 15 minutes. The user sees only "wrong phone number or PIN". To unlock sooner, the user can reset the PIN themselves with "forgot PIN", or the owner can reset it (arrives with account management, T13).
