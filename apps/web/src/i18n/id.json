@@ -60,6 +60,46 @@
         "code_expired": "Kode sudah kedaluwarsa atau terlalu sering dicoba.",
         "error": "Terjadi kesalahan. Coba lagi."
       }
+    },
+    "register": {
+      "title": "Daftar",
+      "step": "Langkah {n} dari {total}",
+      "intro": "Masukkan nomor WhatsApp Anda. Kami akan mengirim kode 6 digit untuk memastikan nomor ini milik Anda.",
+      "sent": "Kode sedang dikirim ke {phone} lewat WhatsApp. Berlaku {minutes} menit.",
+      "name": "Nama Anda",
+      "pin": "Buat PIN (4 angka)",
+      "createAccount": "Buat akun",
+      "toLogin": "Masuk dengan nomor ini",
+      "haveAccount": "Sudah punya akun? Masuk",
+      "noAccount": "Belum punya akun?",
+      "link": "Daftar",
+      "membersTitle": "Tambah anggota",
+      "membersIntro": "Siapa yang akan berlatih? Tambahkan anak Anda, diri Anda sendiri, atau keduanya.",
+      "addFirst": "Anggota pertama",
+      "addAnother": "Tambah anggota lain",
+      "addMember": "Simpan anggota",
+      "added": "{name} sudah ditambahkan.",
+      "pendingNote": "Pengurus klub akan meninjau pendaftaran dan memilih jenis keanggotaan. Sampai saat itu statusnya \"menunggu\".",
+      "done": "Selesai",
+      "error": {
+        "phone_taken": "Nomor ini sudah punya akun.",
+        "invalid_phone": "Nomor telepon tidak valid.",
+        "too_many_codes": "Terlalu banyak permintaan kode. Coba lagi dalam satu jam.",
+        "not_sent": "Kode tidak dapat dikirim. Coba lagi nanti.",
+        "grant_expired": "Langkah ini sudah kedaluwarsa. Minta kode baru untuk melanjutkan.",
+        "mismatch": "PIN tidak sama.",
+        "error": "Terjadi kesalahan. Coba lagi."
+      },
+      "memberError": {
+        "self_exists": "Profil Anda sendiri sudah ada. Anggota dewasa lain perlu akun sendiri.",
+        "field": {
+          "dateOfBirth": "Tanggal lahir tidak valid.",
+          "emergencyPhone": "Nomor kontak darurat tidak valid.",
+          "name": "Nama wajib diisi.",
+          "emergencyName": "Nama kontak darurat wajib diisi."
+        },
+        "error": "Terjadi kesalahan. Coba lagi."
+      }
     }
   },
   "nav": {
@@ -195,6 +235,31 @@
       "invalid_phone": "Nomor telepon tidak valid.",
       "forbidden": "Anda tidak dapat membuat akun dengan peran ini.",
       "error": "Gagal membuat akun. Coba lagi."
+    }
+  },
+  "members": {
+    "form": {
+      "who": "Siapa yang didaftarkan?",
+      "kid": "Anak",
+      "self": "Saya sendiri",
+      "selfTaken": "Profil Anda sendiri sudah ditambahkan.",
+      "name": "Nama lengkap",
+      "dateOfBirth": "Tanggal lahir",
+      "gender": "Jenis kelamin",
+      "medicalNotes": "Catatan kesehatan (opsional)",
+      "medicalHint": "Alergi, asma, cedera, atau hal lain yang perlu diketahui pelatih.",
+      "emergency": "Kontak darurat",
+      "emergencyName": "Nama",
+      "emergencyPhone": "Nomor telepon"
+    },
+    "gender": {
+      "female": "Perempuan",
+      "male": "Laki-laki"
+    },
+    "status": {
+      "pending": "Menunggu",
+      "active": "Aktif",
+      "inactive": "Tidak aktif"
     }
   }
 }

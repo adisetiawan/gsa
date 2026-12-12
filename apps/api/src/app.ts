@@ -1,9 +1,13 @@
+import { fromUtc } from '@gsa/shared'
 import { Elysia, status } from 'elysia'
 import { createAccountAdmin } from './modules/identity/admin-service'
 import { accountRoutes } from './modules/identity/operations'
 import { createOtpService, createPinFlows } from './modules/identity/otp'
+import { createRegistration } from './modules/identity/registration'
 import { identityRoutes, sessionActorResolver } from './modules/identity/routes'
 import { createIdentityService, type IdentityOptions } from './modules/identity/service'
+import { memberRoutes } from './modules/members/operations'
+import { createMembersService } from './modules/members/service'
 import type { WhatsAppGateway } from './modules/messaging/gateway'
 import { whatsappRoutes } from './modules/messaging/operations'
 import type { WhatsAppSender } from './modules/messaging/sender'
@@ -84,6 +88,12 @@ export const buildApp = ({
     argon2,
   })
   const pins = createPinFlows(identity, otp)
+  const registration = createRegistration(identity, otp)
+  const members = createMembersService({
+    db,
+    clock,
+    today: () => fromUtc(clock.now(), settings.getAll().timezone).date,
+  })
   const accountAdmin = createAccountAdmin({ db, clock, authz, identity, otp, appUrl })
   jobs.registerJob('identity.cleanup', { daily: '03:00' }, () => {
     identity.purgeExpiredSessions()
@@ -111,12 +121,26 @@ export const buildApp = ({
       },
       { response: { 200: HealthSchema, 503: HealthSchema } },
     )
-    .use(identityRoutes(identity, pins, { trustProxy }))
+    .use(identityRoutes(identity, pins, registration, { trustProxy }))
     .use(settingsRoutes(settings, operations))
     .use(whatsappRoutes(gateway, operations))
     .use(accountRoutes(accountAdmin, operations))
+    .use(memberRoutes(members, operations))
 
-  return { app, operations, authz, audit, events, jobs, settings, messaging, outbox, identity, otp }
+  return {
+    app,
+    operations,
+    authz,
+    audit,
+    events,
+    jobs,
+    settings,
+    messaging,
+    outbox,
+    identity,
+    otp,
+    members,
+  }
 }
 
 export const createApp = (deps: AppDeps) => buildApp(deps).app

@@ -53,6 +53,13 @@ docker compose pull app && docker compose up -d app
 
 Migrations run when the app starts. To roll back, set `APP_IMAGE` to an earlier `:sha-…` tag and run the same command. This only works if no migration has run since that commit: migrations are not reversed, so after a schema change restore from the replica instead (see [Restore](#restore-the-database)).
 
+## Self-registration
+
+- Parents and adult members sign up themselves at `APP_URL/register` (also linked from the sign-in page as **Daftar**). They get a WhatsApp code, choose a name and PIN, then add their children and/or themself.
+- New Members are **Menunggu** (pending) until staff assign a membership. They are not invoiced and cannot be put into sessions yet.
+- A number that already has an account cannot register again; the page sends the person to sign in (or "Lupa PIN?").
+- Another adult in the same family who trains needs an account of their own: one account holds at most one adult profile.
+
 ## Accounts and invites
 
 - Admins add people under **Akun**. The new Account gets a WhatsApp invite with a link to `APP_URL/invite` and a code valid for 72 hours, so `APP_URL` must be the address people actually open.

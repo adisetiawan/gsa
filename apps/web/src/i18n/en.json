@@ -60,6 +60,46 @@
         "code_expired": "This code has expired or was tried too often.",
         "error": "Something went wrong. Try again."
       }
+    },
+    "register": {
+      "title": "Sign up",
+      "step": "Step {n} of {total}",
+      "intro": "Enter your WhatsApp number. We will send a 6-digit code to make sure the number is yours.",
+      "sent": "A code is on its way to {phone} by WhatsApp. It is valid for {minutes} minutes.",
+      "name": "Your name",
+      "pin": "Choose a PIN (4 digits)",
+      "createAccount": "Create account",
+      "toLogin": "Sign in with this number",
+      "haveAccount": "Already have an account? Sign in",
+      "noAccount": "No account yet?",
+      "link": "Sign up",
+      "membersTitle": "Add members",
+      "membersIntro": "Who will train? Add your children, yourself, or both.",
+      "addFirst": "First member",
+      "addAnother": "Add another member",
+      "addMember": "Save member",
+      "added": "{name} has been added.",
+      "pendingNote": "The club will review the registration and choose a membership. Until then the status is \"pending\".",
+      "done": "Done",
+      "error": {
+        "phone_taken": "This number already has an account.",
+        "invalid_phone": "Not a valid phone number.",
+        "too_many_codes": "Too many code requests. Try again in an hour.",
+        "not_sent": "The code could not be sent. Try again later.",
+        "grant_expired": "This step has expired. Ask for a new code to continue.",
+        "mismatch": "The PINs do not match.",
+        "error": "Something went wrong. Try again."
+      },
+      "memberError": {
+        "self_exists": "Your own profile is already here. Another adult needs an account of their own.",
+        "field": {
+          "dateOfBirth": "Not a valid date of birth.",
+          "emergencyPhone": "Not a valid emergency contact number.",
+          "name": "A name is required.",
+          "emergencyName": "An emergency contact name is required."
+        },
+        "error": "Something went wrong. Try again."
+      }
     }
   },
   "nav": {
@@ -195,6 +235,31 @@
       "invalid_phone": "That is not a valid phone number.",
       "forbidden": "You cannot create an account with these roles.",
       "error": "Could not create the account. Try again."
+    }
+  },
+  "members": {
+    "form": {
+      "who": "Who are you adding?",
+      "kid": "Child",
+      "self": "Myself",
+      "selfTaken": "Your own profile has already been added.",
+      "name": "Full name",
+      "dateOfBirth": "Date of birth",
+      "gender": "Gender",
+      "medicalNotes": "Health notes (optional)",
+      "medicalHint": "Allergies, asthma, injuries, or anything the coach should know.",
+      "emergency": "Emergency contact",
+      "emergencyName": "Name",
+      "emergencyPhone": "Phone number"
+    },
+    "gender": {
+      "female": "Female",
+      "male": "Male"
+    },
+    "status": {
+      "pending": "Pending",
+      "active": "Active",
+      "inactive": "Inactive"
     }
   }
 }

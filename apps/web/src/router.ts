@@ -69,6 +69,20 @@ export const routes: RouteRecordRaw[] = [
   authPage('/forgot-pin', 'forgot-pin', () => import('@/views/auth/ForgotPinView.vue')),
   authPage('/set-pin', 'set-pin', () => import('@/views/auth/SetPinView.vue')),
   authPage('/invite', 'invite', () => import('@/views/auth/InviteView.vue')),
+  authPage('/register', 'register', () => import('@/views/auth/RegisterView.vue')),
+  {
+    // MEM-1 step 4: signed in by step 3, still in the registration card.
+    path: '/register/members',
+    component: AuthLayout,
+    meta: { roles: ['holder'] },
+    children: [
+      {
+        path: '',
+        name: 'register.members',
+        component: () => import('@/views/auth/RegisterMembersView.vue'),
+      },
+    ],
+  },
   area('/admin', ['owner', 'staff'], adminNav, [
     {
       path: 'accounts/new',

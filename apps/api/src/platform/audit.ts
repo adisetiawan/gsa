@@ -17,10 +17,11 @@ export type AuditEntry = {
   summary?: Record<string, unknown>
 }
 
-const SECRET_KEY = /pin|otp|token|secret|password|^code$/i
+/** Secrets, and health data (a Member's medical notes), which the audit log has no need to keep. */
+const SECRET_KEY = /pin|otp|token|secret|password|^code$|medical/i
 const REDACTED = '[redacted]'
 
-/** Deep-copies a value with secret-looking keys replaced, so PINs, OTPs and tokens never reach the log. */
+/** Deep-copies a value with secret-looking keys replaced, so PINs, OTPs, tokens and medical notes never reach the log. */
 export function redact(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(redact)
   if (value && typeof value === 'object') {

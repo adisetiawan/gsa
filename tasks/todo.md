@@ -237,13 +237,21 @@ Every task is done only when:
   - **Phone nav:** with 8 admin items the bottom bar truncated labels. It now holds at most 5 slots: the first 4 items and **Lainnya** (More), which opens a sheet with the rest. The holder and coach navs (4 items) are unchanged. More is highlighted when the current page is in the sheet; Escape, the backdrop or choosing a page closes it, and focus goes into the sheet and back to the button. An item also counts as current on its sub-pages (`admin.accounts.detail` keeps Akun marked), in the sidebar too. Checked at 375×812 and 320×640: no label truncated, no sideways scroll.
   - **Mutation checks:** 22 API and 19 web mutations; all real ones fail a test. Three were equivalent and the code was simplified instead: a grant step in the phone change, a redundant number hand-off on the invite page, and auditing the code (the audit already redacts a `code` key).
 
-* [ ] **T14: Self-registration** (MEM-1…3)
+* [x] **T14: Self-registration** (MEM-1…3)
   - Acceptance:
     - Registration wizard: phone → OTP → PIN → add Members (kid or self).
     - New Members get `member_no` and status `pending`.
   - Verify: an integration test of the full flow; the duplicate-phone path routes the user to login.
   - Files: `modules/members/{schema,service,operations}.ts`, `apps/web/src/routes/auth/register/*`
-
+  - Notes:
+    - **Files:** pages live in `views/`, so the wizard is `views/auth/RegisterView.vue` (steps 1–3) and `views/auth/RegisterMembersView.vue` (step 4), not `routes/auth/register/*`. The Member form is `components/members/MemberForm.vue`, ready for T15/T16. The flow is in `modules/identity/registration.ts`; the Member table, service and holder operations are in `modules/members/`.
+    - **API:** public `POST /auth/register/request|verify|complete` reuse the OTP service with purpose `register` (5-minute code, 5 tries, 3 per hour, 10-minute grant). `complete {grant, name, pin}` creates a `holder` Account and sets the session cookie. Holder operations `members.listOwn` (`GET /members`) and `members.addOwn` (`POST /members`); holders are not admins, so these are not MCP tools.
+    - **Duplicate phone:** refused at step 1 with 409 `phone_taken` before a code goes out, and the page links to login with the number filled in. If an admin creates an Account for the number between the code and the PIN, `createAccount` refuses it with the same 409. This tells anyone whether a number is registered; registration cannot avoid that, as noted in T11.
+    - **Decisions within the spec:** the account holder's name is asked at step 3 (an Account needs one). Emergency contact and gender are required, health notes optional. At most one adult ("self") Member per Account (409 `self_exists`), per ADR 0003's "an adult Member is managed by their own Account". `member_no` is `GSA-` + a club-wide sequence (`seq` column, unique), so numbers are never reused. The `avatar_file` column is in place for T16. Date of birth is checked against today in the club timezone.
+    - **Audit:** `members.addOwn` is audited like every mutation. The audit's redaction now also hides any `medical…` key, so health notes never reach the log.
+    - **Step 4 needs a sign-in:** `/register/members` uses the registration card but requires the `holder` role; `/register` itself is for signed-out users only. "Selesai" (done) is enabled once one Member exists and goes to the holder home. Choosing "Myself" fills in the Account's name; once a self Member exists, only kids can be added.
+    - **Verified in the browser** at 375×812 and 320×640, against the real API with a scratch sender: a coach's number is refused with a link to login and gets no message; a new number gets one code, step 3 focuses the name, the Account is created and step 4 opens; a kid and then the parent were added (GSA-0001, GSA-0002, both pending); the list survives a reload; no sideways scroll at 320 px. The scratch database had the holder Account with an argon2 PIN hash, two pending Members, and no PIN or health note in the audit log or server log.
+    - **Mutation checks:** 21 API and 24 web mutations. All real ones fail a test; two needed new tests first (PIN checked before the grant is spent, gender required). Two changes broke no test because the code they removed was redundant, so I deleted that code instead: a second phone-taken check (`createAccount` already does it) and a watcher that forced "Child" in the form.
 * [ ] **T15: Admin member management** (MEM-4, MEM-7)
   - Acceptance:
     - Admins create an Account + Member directly.

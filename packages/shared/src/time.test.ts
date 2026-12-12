@@ -4,6 +4,7 @@ import {
   billingPeriod,
   daysBetween,
   fromUtc,
+  isLocalDate,
   isValidTimeZone,
   toUtc,
   tzOffsetMs,
@@ -128,5 +129,20 @@ describe('billingPeriod', () => {
 
   test.each([0, 29, 1.5])('rejects billing day %p', (day) => {
     expect(() => billingPeriod(new Date(), day, JKT)).toThrow(RangeError)
+  })
+})
+
+describe('isLocalDate', () => {
+  test.each([
+    ['2015-02-28', true],
+    ['2016-02-29', true],
+    ['2015-02-29', false],
+    ['2015-13-01', false],
+    ['2015-04-31', false],
+    ['2015-4-1', false],
+    ['01-04-2015', false],
+    ['', false],
+  ])('%s → %p', (value, ok) => {
+    expect(isLocalDate(value)).toBe(ok)
   })
 })

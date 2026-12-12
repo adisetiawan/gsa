@@ -3,6 +3,7 @@ import { Elysia, status, t } from 'elysia'
 import { AppError, ErrorBodySchema, type ErrorStatus } from '../../platform/errors'
 import type { ActorResolver, Cookies } from '../../platform/operations'
 import type { PinFlows } from './otp'
+import type { Registration } from './registration'
 import { type IdentityService, SESSION_TTL_MS } from './service'
 
 /** `__Host-`: the browser only accepts it Secure, on Path=/ and without a Domain. */
@@ -80,6 +81,7 @@ const asResponse = <S extends ErrorStatus = 401>(error: unknown) => {
 export const identityRoutes = (
   identity: IdentityService,
   pins: PinFlows,
+  registration: Registration,
   options: IdentityRouteOptions = {},
 ) =>
   new Elysia({ prefix: '/auth' })
@@ -224,5 +226,68 @@ export const identityRoutes = (
         body: t.Object({ grant: t.String({ minLength: 1, maxLength: 128 }), pin: Pin }),
         response: { 200: MeSchema, 422: err },
         detail: { summary: 'Invite, step 2: choose a PIN. Signs this browser in.' },
+      },
+    )
+    .post(
+      '/register/request',
+      async ({ body }) => {
+        try {
+          return await registration.request(body.phone)
+        } catch (error) {
+          return asResponse<422>(error)
+        }
+      },
+      {
+        body: t.Object({ phone: Phone }),
+        response: {
+          200: t.Object({ expiresInSeconds: t.Number() }),
+          409: err,
+          422: err,
+          429: err,
+          502: err,
+        },
+        detail: {
+          summary:
+            'Register, step 1: send a 6-digit code by WhatsApp. 409 phone_taken if the number already has an Account.',
+        },
+      },
+    )
+    .post(
+      '/register/verify',
+      async ({ body }) => {
+        try {
+          return await registration.verify(body.phone, body.code)
+        } catch (error) {
+          return asResponse<422>(error)
+        }
+      },
+      {
+        body: t.Object({ phone: Phone, code: t.String({ pattern: '^[0-9]{6}$' }) }),
+        response: { 200: t.Object({ grant: t.String() }), 422: err },
+        detail: { summary: 'Register, step 2: check the code. Returns a grant, valid 10 minutes.' },
+      },
+    )
+    .post(
+      '/register/complete',
+      async ({ body, cookie }) => {
+        try {
+          const { token, account } = await registration.complete(body)
+          setSessionCookie(cookie, token)
+          return account
+        } catch (error) {
+          return asResponse<422>(error)
+        }
+      },
+      {
+        body: t.Object({
+          grant: t.String({ minLength: 1, maxLength: 128 }),
+          name: t.String({ minLength: 1, maxLength: 100 }),
+          pin: Pin,
+        }),
+        response: { 200: MeSchema, 409: err, 422: err },
+        detail: {
+          summary:
+            'Register, step 3: name and PIN create a holder Account and sign this browser in. Members are added next (POST /members).',
+        },
       },
     )

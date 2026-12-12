@@ -38,7 +38,7 @@ async function submit() {
   }
 }
 
-/** Carry the number over, so the user does not type it twice. */
+/** Carry the number over (to forgot-PIN or registration), so the user does not type it twice. */
 function forgot() {
   reset.phone = phone.value
 }
@@ -84,4 +84,15 @@ function forgot() {
       {{ t('auth.forgotLink') }}
     </RouterLink>
   </form>
+  <p class="mt-6 border-t border-slate-200 pt-4 text-center text-sm text-slate-600">
+    {{ t('auth.register.noAccount') }}
+    <RouterLink
+      :to="{ name: 'register' }"
+      class="font-medium text-primary underline-offset-2 hover:underline"
+      data-test="register"
+      @click="forgot"
+    >
+      {{ t('auth.register.link') }}
+    </RouterLink>
+  </p>
 </template>

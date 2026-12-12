@@ -3,3 +3,13 @@ export function errorCode(error: { value?: unknown } | null | undefined): string
   const value = error?.value
   return value && typeof value === 'object' && 'code' in value ? String(value.code) : undefined
 }
+
+/** The first field an API validation error points at, e.g. `dateOfBirth` for `/dateOfBirth`. */
+export function errorField(error: { value?: unknown } | null | undefined): string | undefined {
+  const value = error?.value
+  if (!value || typeof value !== 'object' || !('details' in value)) return undefined
+  const details = value.details
+  if (!Array.isArray(details)) return undefined
+  const path: unknown = details[0]?.path
+  return typeof path === 'string' ? path.replace(/^\//, '').split('/')[0] || undefined : undefined
+}

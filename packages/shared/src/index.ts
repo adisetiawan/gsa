@@ -1,3 +1,4 @@
+export * from './members'
 export * from './money'
 export * from './phone'
 export * from './roles'

@@ -21,6 +21,12 @@ describe('redact', () => {
     })
   })
 
+  test('hides medical notes', () => {
+    expect(redact({ input: { name: 'Nadia', medicalNotes: 'Asma' } })).toEqual({
+      input: { name: 'Nadia', medicalNotes: '[redacted]' },
+    })
+  })
+
   test('keeps keys that merely contain "code"', () => {
     expect(redact({ currencyCode: 'IDR' })).toEqual({ currencyCode: 'IDR' })
   })

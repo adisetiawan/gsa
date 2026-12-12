@@ -121,6 +121,15 @@ export function toUtc(date: LocalDate, time: LocalTime, tz: string): Date {
   return new Date(wall - before)
 }
 
+/** A `YYYY-MM-DD` date that exists on the calendar (no 31 April, no 29 February 2015). */
+export function isLocalDate(value: string): value is LocalDate {
+  const match = DATE_RE.exec(value)
+  if (!match) return false
+  const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])]
+  const date = new Date(Date.UTC(y, m - 1, d))
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d
+}
+
 /** Converts a UTC instant to local date, time and ISO weekday in `tz`. */
 export function fromUtc(instant: Date, tz: string): LocalDateTime {
   const wall = new Date(wallClockMs(Math.floor(instant.getTime() / 1000) * 1000, tz))

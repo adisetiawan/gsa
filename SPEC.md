@@ -141,8 +141,10 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
 - MEM-1: Self-registration has 4 steps:
   1. The user enters a phone number and receives an OTP.
   2. The user verifies the OTP.
-  3. The user sets a PIN. An Account is created with the `holder` role.
-  4. The user adds one or more Members.
+  3. The user enters their name and sets a PIN. An Account is created with the `holder` role, and the browser is signed in.
+  4. The user adds one or more Members: kids, and/or themself.
+
+  A number that already has an Account is refused at step 1 (409 `phone_taken`), before any code is sent, and the user is pointed to login. Registration codes count towards the same 3-an-hour limit as every other code (IDN-4).
 - MEM-2: A Member has:
   - a generated `member_no` (`GSA-0001`)
   - name
@@ -153,7 +155,8 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
   - emergency contact name and phone
   - status: `pending | active | inactive`
   - an avatar (optional)
-- MEM-3: New self-registered Members are `pending`. They are not invoiced and cannot be assigned to sessions.
+
+  Required: name, date of birth (a real date, from 1900 up to today in the club timezone), gender (`female | male`), and the emergency contact's name and phone. Medical notes are optional and are never written to the audit log. `member_no` numbers run across the whole club and are never reused. An Account has at most one Member with `is_kid` false (409 `self_exists`): another adult who trains gets their own Account (ADR 0003).- MEM-3: New self-registered Members are `pending`. They are not invoiced and cannot be assigned to sessions.
 - MEM-4: Admins can create Accounts and Members directly. Members created this way are also `pending` until a Membership is assigned.
 - MEM-5: A holder can view and edit their own Members' profiles and avatars. A holder can never see another Account's Members.
 - MEM-6: Avatar upload:
