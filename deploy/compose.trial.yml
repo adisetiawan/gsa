@@ -1,0 +1,15 @@
+# Local trial of the full stack, no cloud bucket or domain needed:
+#   docker compose --env-file trial.env -f compose.yml -f compose.trial.yml up -d --build
+# Litestream replicates to a local volume; Caddy serves https://localhost:8443
+# with its internal CA.
+services:
+  litestream:
+    volumes:
+      - replica:/replica
+  caddy:
+    ports: !override
+      - 8080:80
+      - 8443:443
+
+volumes:
+  replica:

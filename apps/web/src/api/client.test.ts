@@ -5,17 +5,24 @@ import { createApiClient } from './client'
 describe('api client (Eden Treaty)', () => {
   test('response data is typed from the server App', async () => {
     const calls: { url: string; init: RequestInit | undefined }[] = []
+    const body = {
+      status: 'ok',
+      db: 'ok',
+      migration: { applied: '0002_job_runs', pending: 0 },
+      gateway: 'not_configured',
+    }
     const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
       calls.push({ url: String(input), init })
-      return Response.json({ status: 'ok' })
+      return Response.json(body)
     }) as typeof fetch
 
     const client = createApiClient('http://api.test', { fetcher })
     const { data, error } = await client.api.health.get()
 
-    expectTypeOf(data).toEqualTypeOf<{ status: 'ok' } | null>()
+    expectTypeOf<NonNullable<typeof data>['status']>().toEqualTypeOf<'ok' | 'degraded' | 'down'>()
+    expectTypeOf<NonNullable<typeof data>['migration']['pending']>().toEqualTypeOf<number>()
     expect(error).toBeNull()
-    expect(data).toEqual({ status: 'ok' })
+    expect(data).toEqual(body)
     expect(calls[0]?.url).toBe('http://api.test/api/health')
     expect(calls[0]?.init?.credentials).toBe('include')
   })

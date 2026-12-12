@@ -89,7 +89,7 @@ Every task is done only when:
     - Role constants moved to `@gsa/shared` (`roles.ts`) so the web guards and API authorization share them.
     - Biome: Tailwind directives are enabled, and the unused-import/variable rules are off for `*.vue` (Biome does not read templates).
 
-- [ ] **T7: Deployment** (PLT-1, PLT-5)
+- [x] **T7: Deployment** (PLT-1, PLT-5)
   - Acceptance:
     - Multi-stage Dockerfile on a Debian-slim base, with a `sharp` smoke check.
     - `deploy/compose.yml` with `app`, `litestream`, `wa-gateway` and `caddy`, and volumes `data`, `uploads` and `waha`.
@@ -99,6 +99,19 @@ Every task is done only when:
     - GitHub Actions job on `main` that builds the image and pushes it to GHCR; the compose file pulls the image from GHCR.
   - Verify: `docker compose up -d --build`; `/api/health` is OK over Caddy; `litestream snapshots` lists a replica.
   - Files: `Dockerfile`, `deploy/*`, `docs/runbook.md`, `platform/health.ts`, `.github/workflows/release.yml`
+  - Notes:
+    - **Litestream 0.5** has no `snapshots` command; `litestream ltx /data/gsa.sqlite` replaces it. The config uses `replica: url:` with environment expansion.
+    - **Verified on the local trial stack** (`deploy/compose.trial.yml` + `trial.env`):
+      - all four services come up;
+      - `/api/health` and the SPA work through Caddy over HTTPS;
+      - Litestream replicates;
+      - full disaster drill: the `data` volume was deleted, restored from the replica, and the app came back with its data.
+    - **Not verified:** S3 replication (no bucket), and the GHCR release workflow (no remote yet).
+    - **WAHA:** the API key is enforced (401 without it), the dashboard and Swagger are off, and the port is not published.
+    - **Health:** `gateway` reports `not_configured` until T8 passes `checkGateway` to `buildApp`.
+    - **Image:** about 410 MB. It also installs the web package's runtime deps, which the server does not need; trim this if size matters.
+    - **Restored files:** a restored database belongs to root, so the runbook `chown`s it to the app's `bun` user before starting.
+    - `sharp` is now an API dependency; the Docker build smoke-checks it.
 
 **▶ Checkpoint A**
 

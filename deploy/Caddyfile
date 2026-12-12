@@ -1,0 +1,6 @@
+# SITE_ADDRESS is the public domain (Caddy gets a TLS certificate for it).
+# Use `localhost` for a local trial (Caddy's internal CA) or `:80` for plain HTTP.
+{$SITE_ADDRESS:localhost} {
+	encode zstd gzip
+	reverse_proxy app:3000
+}

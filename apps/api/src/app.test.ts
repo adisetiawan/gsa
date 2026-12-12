@@ -13,12 +13,13 @@ const api = treaty(createApp({ db: h.db, clock }))
 afterAll(() => h.close())
 
 describe('GET /api/health', () => {
-  test('returns ok', async () => {
+  test('reports database, migration and gateway status', async () => {
     const { data, error, status } = await api.api.health.get()
 
     expect(error).toBeNull()
     expect(status).toBe(200)
-    expect(data).toEqual({ status: 'ok' })
+    expect(data).toMatchObject({ status: 'ok', db: 'ok', gateway: 'not_configured' })
+    expect(data?.migration.pending).toBe(0)
   })
 })
 

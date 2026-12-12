@@ -84,7 +84,7 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
 
 ### platform
 
-- PLT-1: `GET /api/health` returns database status, migration version and gateway status.
+- PLT-1: `GET /api/health` returns database status, migration version and gateway status. It answers 503 only when the database is unusable; a pending migration or a WhatsApp outage is `degraded`.
 - PLT-2: The `settings` table holds:
   - `club_name`, `logo`, `primary_color` (branding; placeholders until set)
   - `timezone` (IANA)
@@ -338,8 +338,8 @@ Typecheck:    bun run typecheck      # vue-tsc -b (all packages, .vue files incl
 DB generate:  bun run db:generate    # drizzle-kit generate
 DB migrate:   bun run db:migrate
 Seed (dev):   bun run db:seed
-Build:        bun run build          # vite build → apps/api/public, then bun build api
-Deploy:       docker compose up -d --build
+Build:        bun run build          # vite build → apps/api/public (the API runs its TypeScript under Bun)
+Deploy:       cd deploy && docker compose pull && docker compose up -d   # see docs/runbook.md
 ```
 
 ## Project structure

@@ -1,10 +1,11 @@
-import { Elysia, t } from 'elysia'
+import { Elysia, status } from 'elysia'
 import { createAuditLog } from './platform/audit'
 import { createAuthz } from './platform/authz'
 import type { Clock } from './platform/clock'
 import type { Db } from './platform/db'
 import { AppError } from './platform/errors'
 import { createEventBus } from './platform/events'
+import { createHealthCheck, type GatewayCheck, HealthSchema } from './platform/health'
 import { createJobRunner } from './platform/jobs'
 import { type ActorResolver, createOperations } from './platform/operations'
 import { createSettingsService } from './platform/settings'
@@ -18,6 +19,8 @@ export type AppDeps = {
    * answers 401. Tests inject their own resolver.
    */
   resolveActor?: ActorResolver
+  /** WhatsApp gateway probe for `/api/health`, supplied by messaging (T8). */
+  checkGateway?: GatewayCheck
 }
 
 /**
@@ -26,13 +29,14 @@ export type AppDeps = {
  * consumes through Eden Treaty, so every route must declare its input and
  * response schemas, and routes must stay statically chained.
  */
-export const buildApp = ({ db, clock, resolveActor = () => null }: AppDeps) => {
+export const buildApp = ({ db, clock, resolveActor = () => null, checkGateway }: AppDeps) => {
   const authz = createAuthz()
   const audit = createAuditLog(db, clock)
   const operations = createOperations({ authz, audit, resolveActor })
   const settings = createSettingsService(db, clock)
   const events = createEventBus(db)
   // Modules register their jobs here; `start()` is called by the server entry only.
+  const health = createHealthCheck(db, checkGateway)
   const jobs = createJobRunner({ db, clock, timezone: () => settings.getAll().timezone })
 
   const app = new Elysia({ prefix: '/api' })
@@ -48,9 +52,14 @@ export const buildApp = ({ db, clock, resolveActor = () => null }: AppDeps) => {
         ]).toBody()
       }
     })
-    .get('/health', () => ({ status: 'ok' as const }), {
-      response: t.Object({ status: t.Literal('ok') }),
-    })
+    .get(
+      '/health',
+      async () => {
+        const report = await health()
+        return report.db === 'ok' ? report : status(503, report)
+      },
+      { response: { 200: HealthSchema, 503: HealthSchema } },
+    )
     .use(settingsRoutes(settings, operations))
 
   return { app, operations, authz, audit, events, jobs, settings }

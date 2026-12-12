@@ -1,0 +1,9 @@
+# Continuous replication of the SQLite database (ADR 0010). Values come from
+# the environment, so the same file serves S3, any S3-compatible store
+# (set LITESTREAM_ENDPOINT) or a local path (file:///replica/gsa).
+# Credentials: LITESTREAM_ACCESS_KEY_ID / LITESTREAM_SECRET_ACCESS_KEY.
+dbs:
+  - path: /data/gsa.sqlite
+    replica:
+      url: ${LITESTREAM_REPLICA_URL}
+      endpoint: ${LITESTREAM_ENDPOINT}

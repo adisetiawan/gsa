@@ -1,0 +1,115 @@
+# Runbook
+
+Operating the club app: one server running Docker Compose. Every command below runs in `deploy/` on the server unless it says otherwise.
+
+## The stack
+
+| Service      | What it does                                                      | State it keeps                   |
+| ------------ | ----------------------------------------------------------------- | -------------------------------- |
+| `app`        | API, MCP and the web app, plus scheduled jobs. Exactly one copy.  | `data` volume (SQLite database)  |
+| `litestream` | Copies every database change to the replica, about once a second. | none (the replica is off-site)   |
+| `wa-gateway` | WAHA, the WhatsApp gateway. Only `app` can reach it.              | `waha` volume (WhatsApp session) |
+| `caddy`      | HTTPS on ports 80/443, with automatic certificates.               | `caddy_data` (certificates)      |
+
+| Volume    | Backed up?                                                        |
+| --------- | ----------------------------------------------------------------- |
+| `data`    | **Yes**, continuously, by Litestream.                             |
+| `uploads` | No. Avatars and logos are uploaded again after a loss (ADR 0010). |
+| `waha`    | No. Pair the WhatsApp number again after a loss.                  |
+
+## First install
+
+1. Install Docker with the Compose plugin. Point the club's domain (an A/AAAA record) at the server, and open ports 80 and 443.
+2. Copy `deploy/` to the server, for example to `/opt/gsa`.
+3. Create `/opt/gsa/.env` from `.env.example` in the repository:
+   - `APP_IMAGE=ghcr.io/<owner>/<repo>:latest`
+   - `SITE_ADDRESS`: the domain. `APP_URL=https://<domain>`.
+   - `WAHA_API_KEY`: a long random string, e.g. from `openssl rand -hex 32`.
+   - `LITESTREAM_REPLICA_URL`, plus `LITESTREAM_ACCESS_KEY_ID` and `LITESTREAM_SECRET_ACCESS_KEY`. Add `LITESTREAM_ENDPOINT` for an S3-compatible store (Backblaze B2, Cloudflare R2, MinIO).
+   - Keep `.env` readable by root only: `chmod 600 .env`.
+4. If the GHCR package is private: `docker login ghcr.io` with a token that has `read:packages`.
+5. Start everything:
+
+   ```bash
+   docker compose pull && docker compose up -d
+   ```
+6. Check it (see [Health](#health)).
+7. Pair WhatsApp (see [WhatsApp](#whatsapp)).
+
+## Update
+
+Each merge to `main` that passes CI publishes `:latest` and `:sha-<commit>` to GHCR (`.github/workflows/release.yml`).
+
+```bash
+docker compose pull app && docker compose up -d app
+```
+
+Migrations run when the app starts. To roll back, set `APP_IMAGE` to an earlier `:sha-…` tag and run the same command. This only works if no migration has run since that commit: migrations are not reversed, so after a schema change restore from the replica instead (see [Restore](#restore-the-database)).
+
+## Health
+
+```bash
+curl -s https://<domain>/api/health
+```
+
+| Field       | Meaning                                                                                                                                               |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`    | `ok`, `degraded` (WhatsApp down or a migration pending) or `down` (database unusable, HTTP 503). Docker marks `app` unhealthy only when it is `down`. |
+| `db`        | `ok` or `error`.                                                                                                                                      |
+| `migration` | `applied` is the newest migration in the database; `pending` should be 0.                                                                             |
+| `gateway`   | `ok`, `down`, or `not_configured` (before the messaging module ships).                                                                                |
+
+Other checks:
+
+```bash
+docker compose ps                                   # every service Up, app (healthy)
+docker compose logs --tail 100 app                  # job and request errors
+docker compose exec litestream litestream ltx /data/gsa.sqlite   # replica files, newest last
+```
+
+The `created` time of the newest `ltx` line should be recent whenever the app has written something. If replication stops, look at `docker compose logs litestream` (usually credentials or the bucket).
+
+## Restore the database
+
+Use this after losing the server or the `data` volume, or to roll back a bad change. Litestream restores the newest replicated state. Add `-timestamp 2026-12-01T10:00:00Z` to `restore` to go back to a point in time.
+
+1. Stop the stack:
+
+   ```bash
+   docker compose down
+   ```
+2. On a new server, do steps 1–4 of [First install](#first-install). On the same server, move the damaged database aside first:
+
+   ```bash
+   docker volume rm gsa_data
+   ```
+
+   (`docker volume ls` shows the exact name.)
+3. Restore from the replica, and give the file to the app's user:
+
+   ```bash
+   docker compose run --rm --no-deps litestream restore -if-replica-exists /data/gsa.sqlite
+   docker compose run --rm --no-deps -u root app chown -R bun:bun /data
+   ```
+4. Start the stack and check [Health](#health):
+
+   ```bash
+   docker compose up -d
+   ```
+5. Pair WhatsApp again if the `waha` volume was lost too (see [WhatsApp](#whatsapp)).
+
+This procedure was rehearsed on the local trial stack (see below): the `data` volume was deleted, restored from the replica, and the app came back with its data.
+
+## WhatsApp
+
+The club's number is paired once, by QR code, from the owner's WhatsApp page in the app (arrives with the messaging module, T8–T9). Pair again after the `waha` volume is lost, or if the phone logs the session out. WAHA's own dashboard and Swagger UI are switched off. It is not published on any port, and every call needs `WAHA_API_KEY`.
+
+## Local trial of the full stack
+
+From `deploy/`, with no domain or bucket needed:
+
+```bash
+docker compose --env-file trial.env -f compose.yml -f compose.trial.yml up -d --build
+```
+
+The app is at https://localhost:8443 (accept Caddy's local certificate). Litestream replicates to a local `replica` volume. Remove everything with `down -v`.

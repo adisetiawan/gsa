@@ -5,7 +5,8 @@ import { type BunSQLiteDatabase, drizzle } from 'drizzle-orm/bun-sqlite'
 import { migrate } from 'drizzle-orm/bun-sqlite/migrator'
 import * as schema from '../db/schema'
 
-export type Db = BunSQLiteDatabase<typeof schema>
+/** Drizzle database; `$client` is the underlying bun:sqlite handle. */
+export type Db = BunSQLiteDatabase<typeof schema> & { $client: Database }
 
 export type DbHandle = {
   db: Db
