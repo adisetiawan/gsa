@@ -49,3 +49,34 @@ export const sessions = sqliteTable(
     index('sessions_expires_idx').on(table.expiresAt),
   ],
 )
+
+export const OTP_PURPOSES = ['register', 'reset_pin', 'set_pin'] as const
+export type OtpPurpose = (typeof OTP_PURPOSES)[number]
+
+/**
+ * One OTP challenge (IDN-4), from the code being sent to the grant it buys
+ * being used. The code and the grant token are stored only as hashes.
+ */
+export const otpCodes = sqliteTable(
+  'otp_codes',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    /** E.164. */
+    phone: text('phone').notNull(),
+    purpose: text('purpose', { enum: OTP_PURPOSES }).notNull(),
+    /** argon2id of the 6-digit code. */
+    codeHash: text('code_hash').notNull(),
+    /** Verify attempts so far, counted before the code is checked. */
+    attempts: integer('attempts').notNull().default(0),
+    createdAt: text('created_at').notNull(),
+    expiresAt: text('expires_at').notNull(),
+    /** Set when the code was entered correctly; the code cannot be used again. */
+    verifiedAt: text('verified_at'),
+    /** SHA-256 of the token handed out on verify, which pays for the next step (set the PIN). */
+    grantHash: text('grant_hash').unique(),
+    grantExpiresAt: text('grant_expires_at'),
+    /** Set when the grant was used. */
+    consumedAt: text('consumed_at'),
+  },
+  (table) => [index('otp_codes_phone_idx').on(table.phone, table.createdAt)],
+)

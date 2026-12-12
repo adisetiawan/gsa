@@ -1,7 +1,8 @@
 import type { Role } from '@gsa/shared'
 import { Elysia, status, t } from 'elysia'
-import { AppError, ErrorBodySchema } from '../../platform/errors'
+import { AppError, ErrorBodySchema, type ErrorStatus } from '../../platform/errors'
 import type { ActorResolver, Cookies } from '../../platform/operations'
+import type { ForgotPin } from './otp'
 import { type IdentityService, SESSION_TTL_MS } from './service'
 
 /** `__Host-`: the browser only accepts it Secure, on Path=/ and without a Domain. */
@@ -19,10 +20,9 @@ export const MeSchema = t.Object({
 // The schema lists every role; this fails to compile if one is added without it.
 true satisfies Role extends (typeof MeSchema.static)['roles'][number] ? true : false
 
-const LoginSchema = t.Object({
-  phone: t.String({ minLength: 1, maxLength: 32 }),
-  pin: t.String({ pattern: '^[0-9]{4}$' }),
-})
+const Phone = t.String({ minLength: 1, maxLength: 32 })
+const Pin = t.String({ pattern: '^[0-9]{4}$' })
+const LoginSchema = t.Object({ phone: Phone, pin: Pin })
 
 /** Max-Age 0 clears it. Clearing needs the same attributes: browsers drop a `__Host-` cookie without Secure. */
 function setSessionCookie(cookie: Cookies, token: string, maxAge = SESSION_TTL_MS / 1000) {
@@ -65,13 +65,18 @@ export type IdentityRouteOptions = {
 }
 
 const err = ErrorBodySchema
-const asResponse = (error: unknown) => {
-  if (error instanceof AppError) return status(error.status as 401, error.toBody())
+/** An AppError as its declared response. `S` is any status the route declares; the type only picks Elysia's overload. */
+const asResponse = <S extends ErrorStatus = 401>(error: unknown) => {
+  if (error instanceof AppError) return status(error.status as S, error.toBody())
   throw error
 }
 
 /** Sign-in endpoints. Anonymous by nature, so they are plain routes, not operations or MCP tools. */
-export const identityRoutes = (identity: IdentityService, options: IdentityRouteOptions = {}) =>
+export const identityRoutes = (
+  identity: IdentityService,
+  forgotPin: ForgotPin,
+  options: IdentityRouteOptions = {},
+) =>
   new Elysia({ prefix: '/auth' })
     .post(
       '/login',
@@ -118,5 +123,66 @@ export const identityRoutes = (identity: IdentityService, options: IdentityRoute
       {
         response: { 200: MeSchema, 401: err },
         detail: { summary: 'The signed-in Account, or 401.' },
+      },
+    )
+    .post(
+      '/forgot-pin/request',
+      async ({ body }) => {
+        try {
+          return await forgotPin.request(body.phone)
+        } catch (error) {
+          return asResponse<422>(error)
+        }
+      },
+      {
+        body: t.Object({ phone: Phone }),
+        response: {
+          200: t.Object({ expiresInSeconds: t.Number() }),
+          422: err,
+          429: err,
+          502: err,
+        },
+        detail: {
+          summary:
+            'Forgot PIN, step 1: send a 6-digit code by WhatsApp. The same answer whether or not the number has an Account.',
+        },
+      },
+    )
+    .post(
+      '/forgot-pin/verify',
+      async ({ body }) => {
+        try {
+          return await forgotPin.verify(body.phone, body.code)
+        } catch (error) {
+          return asResponse<422>(error)
+        }
+      },
+      {
+        body: t.Object({ phone: Phone, code: t.String({ pattern: '^[0-9]{6}$' }) }),
+        response: { 200: t.Object({ grant: t.String() }), 422: err },
+        detail: {
+          summary:
+            'Forgot PIN, step 2: check the code. Returns a grant for step 3, valid 10 minutes.',
+        },
+      },
+    )
+    .post(
+      '/forgot-pin/reset',
+      async ({ body, cookie }) => {
+        try {
+          const { token, account } = await forgotPin.reset(body.grant, body.pin)
+          setSessionCookie(cookie, token)
+          return account
+        } catch (error) {
+          return asResponse<422>(error)
+        }
+      },
+      {
+        body: t.Object({ grant: t.String({ minLength: 1, maxLength: 128 }), pin: Pin }),
+        response: { 200: MeSchema, 422: err },
+        detail: {
+          summary:
+            'Forgot PIN, step 3: set the new PIN. Ends every session of the Account and signs this browser in.',
+        },
       },
     )

@@ -1,4 +1,5 @@
 import { Elysia, status } from 'elysia'
+import { createForgotPin, createOtpService } from './modules/identity/otp'
 import { identityRoutes, sessionActorResolver } from './modules/identity/routes'
 import { createIdentityService, type IdentityOptions } from './modules/identity/service'
 import type { WhatsAppGateway } from './modules/messaging/gateway'
@@ -70,8 +71,17 @@ export const buildApp = ({
   // Started by the server entry only, like the job runner.
   const outbox = sender ? createOutboxWorker({ db, clock, sender }) : undefined
   const jobs = createJobRunner({ db, clock, timezone: () => settings.getAll().timezone })
-  jobs.registerJob('identity.purgeSessions', { daily: '03:00' }, () => {
+  const otp = createOtpService({
+    db,
+    clock,
+    messaging,
+    clubName: () => settings.getAll().clubName,
+    argon2,
+  })
+  const forgotPin = createForgotPin(identity, otp)
+  jobs.registerJob('identity.cleanup', { daily: '03:00' }, () => {
     identity.purgeExpiredSessions()
+    otp.purge()
   })
 
   const app = new Elysia({ prefix: '/api' })
@@ -95,11 +105,11 @@ export const buildApp = ({
       },
       { response: { 200: HealthSchema, 503: HealthSchema } },
     )
-    .use(identityRoutes(identity, { trustProxy }))
+    .use(identityRoutes(identity, forgotPin, { trustProxy }))
     .use(settingsRoutes(settings, operations))
     .use(whatsappRoutes(gateway, operations))
 
-  return { app, operations, authz, audit, events, jobs, settings, messaging, outbox, identity }
+  return { app, operations, authz, audit, events, jobs, settings, messaging, outbox, identity, otp }
 }
 
 export const createApp = (deps: AppDeps) => buildApp(deps).app

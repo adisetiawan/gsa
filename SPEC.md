@@ -123,11 +123,12 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
 - IDN-1: The phone number is normalized to E.164 and unique per Account. An Account holds any of the roles `owner | staff | coach | holder`.
 - IDN-2: Login takes a phone number and a 4-digit PIN. On success the server creates an opaque token, stores only its hash, and sets it in an HttpOnly, Secure, SameSite=Lax cookie. The session expires 30 days after last use. The cookie is `__Host-gsa_session`. The new expiry is written, and the cookie re-sent, at most once an hour.
 - IDN-3: After 5 consecutive failed logins the Account is locked for 15 minutes. Each attempt is counted before the PIN is checked, so parallel requests cannot try more than 5 PINs. Attempts while locked do not extend the lock. An unknown phone, an Account without a PIN, a wrong PIN and a locked Account all get the same 401 `invalid_credentials`, and each one runs a full argon2id check so response times match. Per IP: 20 failed logins within 15 minutes block that address with 429 `too_many_attempts` until the window ends. Behind Caddy the address comes from `X-Forwarded-For` (`TRUST_PROXY=true`).
-- IDN-4: OTP codes are 6 digits, stored hashed, valid for 5 minutes, and allow at most 5 attempts. A phone number can request at most 3 per hour. Codes have a purpose: `register`, `reset_pin` or `set_pin`.
-- IDN-5: Forgot-PIN flow:
-  1. The user enters their phone number and receives a code.
-  2. The user verifies the code and sets a new PIN.
-  3. All of the Account's sessions are revoked.
+- IDN-4: OTP codes are 6 digits, stored hashed, valid for 5 minutes, and allow at most 5 attempts. Each attempt is counted before the code is checked. Only the newest code for a phone and purpose is valid. A phone number can request at most 3 per hour, across purposes (429 `too_many_codes`). Codes have a purpose: `register`, `reset_pin` or `set_pin`. A correct code returns a grant token (stored hashed) that is valid for 10 minutes and can be used once, for the step that needed the code.
+- IDN-5: Forgot-PIN flow (`/api/auth/forgot-pin/request`, `/verify`, `/reset`):
+  1. The user enters their phone number and receives a code. An unknown number gets the same answer, but no message.
+  2. The user verifies the code and gets a grant.
+  3. The user sets a new PIN with the grant. This clears any lockout.
+  4. All of the Account's sessions are revoked, and this browser is signed in with a new session.
 - IDN-6: When an admin creates an Account (coach, staff, holder), a `set_pin` invite link and code are sent by WhatsApp. Admins never see or set PINs.
 - IDN-7: The owner can trigger a PIN reset for any Account. The owner manages admin Accounts and their roles. Staff cannot grant the `owner` role.
 - IDN-8: Changing an Account's phone number is admin-only and requires an OTP sent to the new number.

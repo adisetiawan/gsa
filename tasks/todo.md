@@ -167,18 +167,31 @@ Every task is done only when:
     - **Per-IP limit:** 20 failed logins per 15 minutes; the spec gave no number, so this was chosen here. It is kept in memory: one app instance, reset on restart. With `TRUST_PROXY=true` (set in compose) the address is the last `X-Forwarded-For` entry. The Caddy 2.11 image was checked to replace a forged header.
     - **New error status:** 429 joins the error contract.
     - **create-owner:** `bun run create-owner <phone> [--name …]`. The PIN goes in at a hidden prompt, twice, or piped on stdin; never as an argument. For an existing Account it adds the owner role and keeps the PIN.
-    - **Expired sessions:** the daily job `identity.purgeSessions` deletes them at 03:00 club time.
+    - **Expired sessions:** the daily job `identity.cleanup` (named `identity.purgeSessions` until T11) deletes them at 03:00 club time.
     - **Web:** the session store has `load` / `login` / `logout`. The router waits for `load()` before the first guard, and there is a working minimal login form plus a sign-out button. `?redirect=` only accepts same-site paths. T12 replaces the form with the PIN boxes and forgot-PIN.
     - **Fixed during verification:** clearing the cookie on logout first went out without `Secure`, which browsers ignore for `__Host-` cookies. It now carries every attribute.
     - **Verified in the browser:** against the dev server with a live WAHA: a wrong PIN shows an error, the right PIN returns to the page that asked, the cookie is unreadable from page JavaScript, the session survives a reload, and sign-out deletes the server session.
 
-- [ ] **T11: OTP service and forgot-PIN** (IDN-4, IDN-5)
+- [x] **T11: OTP service and forgot-PIN** (IDN-4, IDN-5)
   - Acceptance:
     - `otp_codes` table, with codes hashed and tagged with a purpose.
     - 5-minute expiry, at most 5 attempts per code, at most 3 requests per phone per hour.
     - Forgot-PIN API: request code → verify → set PIN; this revokes all of the Account's sessions.
   - Verify: tests cover expiry, too many attempts, rate limiting and session revocation, using the fake clock and FakeSender.
   - Files: `modules/identity/otp.ts`, `operations.ts`, tests
+  - Notes:
+    - **Routes, not operations:** `POST /api/auth/forgot-pin/request {phone}`, `…/verify {phone, code}` → `{grant}`, `…/reset {grant, pin}`. Like login they are anonymous, so they live in `routes.ts`; there is no `operations.ts` change.
+    - **Grant token:** a correct code is exchanged for a random grant, stored as SHA-256, valid 10 minutes and spendable once. Splitting verify from set-PIN matches the two T12 screens; MEM-1 registration (T14) reuses `otp.issue/verify/consume` with purpose `register`.
+    - **Reset signs in:** after the new PIN is set, all sessions are revoked and the browser gets a fresh session cookie. Proving the phone by OTP plus choosing the PIN is at least as strong as a login.
+    - **Only the newest code counts** for a phone and purpose; a new request makes the earlier code useless.
+    - **Concurrency:** each verify is counted in one SQL update before the argon2 check (as for PINs), and a correct code is marked used in a guarded update, so parallel requests get at most 5 tries and one grant.
+    - **No account enumeration by answer:** an unknown number gets the same `200 {expiresInSeconds}` and the same hourly limit; a code is recorded but never sent. Response time still differs by the WhatsApp send, and registration (T14) has to say whether a number is taken anyway.
+    - **Errors:** 422 `invalid_code` (wrong), 422 `code_expired` (expired, used, 5 tries spent, or none), 422 `grant_expired`, 429 `too_many_codes`, 502 `code_not_sent` when WhatsApp fails.
+    - **`set_pin` purpose** exists in the table; sending it as an invite link is T13.
+    - **Cleanup:** the daily `identity.cleanup` job also deletes codes older than a day.
+    - **Owner recovery:** `create-owner <phone> --reset-pin` sets a new PIN from the server shell and ends that Account's sessions. Without it, an owner who forgot their PIN while WhatsApp was unpaired could neither sign in to pair it nor receive a code.
+    - **Not checked against a live WhatsApp:** the number is not paired in dev; the route tests drive the full flow through `FakeSender`. The UI arrives in T12.
+    - **Mutation checks:** 20 mutations, from a 6th attempt and longer expiries to a reusable grant, a missing session revoke and a plain-text code, all fail a test. Tests use the spec's literal numbers, not the constants, so changing a constant is caught.
 
 - [ ] **T12: Auth UI**
   - Acceptance:

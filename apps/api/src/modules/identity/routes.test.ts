@@ -3,6 +3,7 @@ import { buildApp } from '../../app'
 import { FakeClock } from '../../platform/clock'
 import type { DbHandle } from '../../platform/db'
 import { createTestDb, TEST_ARGON2 } from '../../platform/test-utils'
+import { FakeSender } from '../messaging/sender'
 import { SESSION_COOKIE } from './routes'
 import { SESSION_REFRESH_MS, SESSION_TTL_MS } from './service'
 
@@ -17,7 +18,8 @@ afterEach(() => h.close())
 
 /** The real app with the real session resolver: cookies in, cookies out. */
 async function setup(options: { trustProxy?: boolean } = {}) {
-  const built = buildApp({ db: h.db, clock, argon2: TEST_ARGON2, ...options })
+  const sender = new FakeSender()
+  const built = buildApp({ db: h.db, clock, argon2: TEST_ARGON2, sender, ...options })
   await built.identity.createAccount({
     phone: '+6281234567890',
     name: 'Ibu Rina',
@@ -51,7 +53,7 @@ async function setup(options: { trustProxy?: boolean } = {}) {
   }
   const login = (phone: string, pin: string, headers?: Record<string, string>) =>
     call('POST', '/auth/login', { body: { phone, pin }, headers })
-  return { ...built, call, login }
+  return { ...built, call, login, sender }
 }
 
 const tokenFrom = (setCookie: string | null) =>
@@ -169,5 +171,65 @@ describe('session cookie', () => {
       expect(out.setCookie).toContain(attr)
     }
     expect((await call('GET', '/auth/me', { token })).status).toBe(401)
+  })
+})
+
+describe('forgot PIN', () => {
+  test('request → verify → reset signs this browser in and ends the other sessions', async () => {
+    const { call, login, sender } = await setup()
+    const old = tokenFrom((await login('+6281111111111', '5678')).setCookie)
+
+    const requested = await call('POST', '/auth/forgot-pin/request', {
+      body: { phone: '0811 1111 1111' },
+    })
+    expect(requested).toMatchObject({ status: 200, body: { expiresInSeconds: 300 } })
+    const code = sender.sent.at(-1)?.text.match(/\b(\d{6})\b/)?.[1]
+
+    const verified = await call('POST', '/auth/forgot-pin/verify', {
+      body: { phone: '+6281111111111', code },
+    })
+    expect(verified.status).toBe(200)
+    expect(verified.setCookie).toBeNull()
+
+    const reset = await call('POST', '/auth/forgot-pin/reset', {
+      body: { grant: (verified.body as { grant: string }).grant, pin: '4321' },
+    })
+    expect(reset).toMatchObject({ status: 200, body: { name: 'Pak Budi' } })
+    for (const attr of ['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/']) {
+      expect(reset.setCookie).toContain(attr)
+    }
+    const fresh = tokenFrom(reset.setCookie)
+    expect((await call('GET', '/auth/me', { token: fresh })).status).toBe(200)
+    expect((await call('GET', '/auth/me', { token: old })).status).toBe(401)
+    expect((await login('+6281111111111', '4321')).status).toBe(200)
+  })
+
+  test('malformed input is 422; a wrong code is 422 invalid_code', async () => {
+    const { call } = await setup()
+    await call('POST', '/auth/forgot-pin/request', { body: { phone: '+6281111111111' } })
+
+    const short = await call('POST', '/auth/forgot-pin/verify', {
+      body: { phone: '+6281111111111', code: '123' },
+    })
+    expect(short.status).toBe(422)
+    expect(
+      (await call('POST', '/auth/forgot-pin/request', { body: { phone: 'abc' } })).body,
+    ).toMatchObject({ code: 'invalid_phone' })
+    const badPin = await call('POST', '/auth/forgot-pin/reset', { body: { grant: 'x', pin: '12' } })
+    expect(badPin.status).toBe(422)
+    expect(
+      (await call('POST', '/auth/forgot-pin/reset', { body: { grant: 'x', pin: '1234' } })).body,
+    ).toMatchObject({ code: 'grant_expired' })
+  })
+
+  test('the fourth request in an hour is 429; a send failure is 502', async () => {
+    const { call, sender } = await setup()
+    const request = () =>
+      call('POST', '/auth/forgot-pin/request', { body: { phone: '+6281111111111' } })
+    sender.failNext(new Error('down'))
+    expect(await request()).toMatchObject({ status: 502, body: { code: 'code_not_sent' } })
+    await request()
+    await request()
+    expect(await request()).toMatchObject({ status: 429, body: { code: 'too_many_codes' } })
   })
 })

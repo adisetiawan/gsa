@@ -79,4 +79,23 @@ describe('create-owner', () => {
     )
     expect(identity.findByPhone('+6281234567890')).toBeNull()
   })
+
+  test('--reset-pin replaces the PIN of an existing Account and ends its sessions', async () => {
+    const coach = await identity.createAccount({
+      phone: '+6281234567890',
+      name: 'Coach',
+      roles: ['owner'],
+      pin: '1111',
+    })
+    const { token } = await identity.login({ phone: '+6281234567890', pin: '1111', ip: 'x' })
+    const { ask, asked } = answers('2222', '2222')
+
+    await createOwner(identity, ['+6281234567890', '--reset-pin'], ask, quiet)
+
+    expect(asked.every((a) => a.secret)).toBe(true)
+    expect(identity.authenticate(token)).toBeNull()
+    expect(
+      (await identity.login({ phone: '+6281234567890', pin: '2222', ip: 'x' })).account.id,
+    ).toBe(coach.id)
+  })
 })

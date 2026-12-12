@@ -1,8 +1,12 @@
 /**
  * Bootstrap: create the first owner Account, or make an existing Account an owner.
  *
- *   bun run create-owner <phone> [--name "Ibu Rina"]
+ *   bun run create-owner <phone> [--name "Ibu Rina"] [--reset-pin]
  *   docker compose exec app bun run create-owner <phone>
+ *
+ * `--reset-pin` sets a new PIN for an existing Account and signs it out
+ * everywhere: the way back in for an owner who forgot their PIN while
+ * WhatsApp (and so forgot-PIN) is not working.
  *
  * The PIN is typed at a hidden prompt (or piped on stdin, one line per prompt),
  * never passed as an argument, so it does not land in shell history.
@@ -25,14 +29,16 @@ export async function createOwner(
   log = console.log,
 ) {
   let name: string | undefined
+  let resetPin = false
   const positional: string[] = []
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--name') name = argv[++i]
+    else if (argv[i] === '--reset-pin') resetPin = true
     else positional.push(argv[i] as string)
   }
   const phoneArg = positional[0]
   if (!phoneArg || positional.length > 1)
-    throw new Error('Usage: create-owner <phone> [--name "Owner name"]')
+    throw new Error('Usage: create-owner <phone> [--name "Owner name"] [--reset-pin]')
   const phone = normalizePhone(phoneArg)
   if (!phone) throw new Error(`Not a valid phone number: ${phoneArg}`)
 
@@ -47,9 +53,20 @@ export async function createOwner(
   const existing = identity.findByPhone(phone)
   if (existing) {
     identity.addRole(existing.id, 'owner')
-    const hasPin = identity.hasPin(existing.id)
-    if (!hasPin) await identity.setPin(existing.id, await askPin())
-    log(`${phone} (${existing.name}) is now an owner.${hasPin ? ' Their PIN is unchanged.' : ''}`)
+    const keepPin = identity.hasPin(existing.id) && !resetPin
+    if (!keepPin) {
+      await identity.setPin(existing.id, await askPin())
+      if (resetPin) identity.revokeSessions(existing.id)
+    }
+    log(
+      `${phone} (${existing.name}) is now an owner.${
+        keepPin
+          ? ' Their PIN is unchanged.'
+          : resetPin
+            ? ' New PIN set; signed out everywhere.'
+            : ''
+      }`,
+    )
     return identity.me(existing.id)
   }
 

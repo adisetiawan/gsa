@@ -99,12 +99,16 @@ export function createIdentityService({ db, clock, argon2 = {} }: IdentityOption
     return phone
   }
 
-  async function hashPin(pin: string) {
+  function assertPin(pin: string) {
     if (!PIN_PATTERN.test(pin)) {
       throw new AppError(422, 'invalid_pin', 'The PIN must be 4 digits', [
         { path: '/pin', message: 'The PIN must be 4 digits' },
       ])
     }
+  }
+
+  async function hashPin(pin: string) {
+    assertPin(pin)
     return Bun.password.hash(pin, hashOptions)
   }
 
@@ -153,6 +157,10 @@ export function createIdentityService({ db, clock, argon2 = {} }: IdentityOption
 
   return {
     me,
+    assertPin,
+
+    /** Opens a session for an Account whose identity was proven another way (an OTP). */
+    signIn: startSession,
 
     /** Bootstrap (create-owner) and, later, admin account management (T13). */
     async createAccount(input: { phone: string; name: string; roles: Role[]; pin?: string }) {

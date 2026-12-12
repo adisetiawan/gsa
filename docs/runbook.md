@@ -55,7 +55,9 @@ Migrations run when the app starts. To roll back, set `APP_IMAGE` to an earlier 
 
 ## Sign-in protection
 
-- 5 wrong PINs in a row lock an Account for 15 minutes. The user sees only "wrong phone number or PIN". To unlock sooner, the owner can reset the PIN (arrives with account management, T13).
+- 5 wrong PINs in a row lock an Account for 15 minutes. The user sees only "wrong phone number or PIN". To unlock sooner, the user can reset the PIN themselves with "forgot PIN", or the owner can reset it (arrives with account management, T13).
+- "Forgot PIN" sends a 6-digit code by WhatsApp, so it only works while the WhatsApp number is paired. A number can ask for 3 codes an hour; each code lasts 5 minutes and allows 5 tries. Setting the new PIN signs the Account out everywhere else.
+- If the owner forgets their PIN while WhatsApp is not paired (so "forgot PIN" cannot send a code), set a new one from the server: `docker compose exec app bun run create-owner <their phone> --reset-pin`. It asks for the new PIN twice and signs that Account out everywhere.
 - 20 failed sign-ins from one address within 15 minutes block that address until the 15 minutes are up. The block is kept in memory, so restarting `app` clears it.
 - The client address comes from Caddy's `X-Forwarded-For` (`TRUST_PROXY=true` in compose). If another proxy or a CDN is put in front of Caddy, configure Caddy's `trusted_proxies` for it; otherwise every visitor shares that proxy's address and its limit.
 
