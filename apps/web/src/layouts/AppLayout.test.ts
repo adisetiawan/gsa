@@ -23,7 +23,7 @@ const labels = (wrapper: Awaited<ReturnType<typeof render>>, selector: string) =
 
 describe('AppLayout', () => {
   test('admin area: every item in the sidebar and in the mobile bottom nav', async () => {
-    const wrapper = await render('/admin/members', ['owner'])
+    const wrapper = await render('/admin/billing', ['owner'])
     const items = [
       'Dasbor',
       'Anggota',
@@ -36,7 +36,7 @@ describe('AppLayout', () => {
     ]
 
     expect(labels(wrapper, 'aside nav')).toEqual(items)
-    expect(wrapper.find('main h1').text()).toBe('Anggota')
+    expect(wrapper.find('main h1').text()).toBe('Tagihan')
 
     // Phone bar: the first 4 and "More"; the rest wait in the sheet.
     expect(labels(wrapper, 'nav.fixed')).toEqual(items.slice(0, 4))
@@ -51,7 +51,7 @@ describe('AppLayout', () => {
   })
 
   test('the sheet closes on Escape, on the backdrop, and after choosing a page', async () => {
-    const wrapper = await render('/admin/members', ['owner'])
+    const wrapper = await render('/admin/billing', ['owner'])
     const more = wrapper.get('[data-test=more]')
     const isOpen = () => wrapper.find('[data-test=more-sheet]').exists()
 
@@ -78,7 +78,7 @@ describe('AppLayout', () => {
       .filter((a) => a.attributes('aria-current') === 'page')
     expect(current.map((a) => a.text())).toEqual(['Pengaturan'])
 
-    const onBar = await render('/admin/members', ['owner'])
+    const onBar = await render('/admin/billing', ['owner'])
     expect(onBar.get('[data-test=more]').classes()).not.toContain('text-primary')
   })
 
@@ -99,7 +99,7 @@ describe('AppLayout', () => {
   })
 
   test('staff do not see owner-only pages', async () => {
-    const wrapper = await render('/admin/members', ['staff'])
+    const wrapper = await render('/admin/billing', ['staff'])
     expect(labels(wrapper, 'aside nav')).not.toContain('WhatsApp')
     await wrapper.get('[data-test=more]').trigger('click')
     expect(labels(wrapper, '[data-test=more-sheet]')).toEqual(['Pelatih', 'Akun', 'Pengaturan'])

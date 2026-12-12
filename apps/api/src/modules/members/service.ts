@@ -1,8 +1,15 @@
-import { formatMemberNo, type Gender, isLocalDate, normalizePhone } from '@gsa/shared'
-import { and, asc, eq, sql } from 'drizzle-orm'
+import {
+  formatMemberNo,
+  type Gender,
+  isLocalDate,
+  type MemberStatus,
+  normalizePhone,
+} from '@gsa/shared'
+import { and, asc, desc, eq, like, or, type SQL, sql } from 'drizzle-orm'
 import type { Clock } from '../../platform/clock'
 import type { Db } from '../../platform/db'
 import { AppError } from '../../platform/errors'
+import { accounts } from '../identity/schema'
 import { members } from './schema'
 
 export type MemberInput = {
@@ -25,7 +32,7 @@ export type MembersOptions = {
 const invalid = (path: string, message: string) =>
   new AppError(422, 'validation_failed', message, [{ path, message }])
 
-/** Members (ADR 0003). Self-registration and holder access; admin access comes in T15. */
+/** Members (ADR 0003): self-registration, holder access and the admin list (MEM-7). */
 export function createMembersService({ db, clock, today }: MembersOptions) {
   const view = (row: typeof members.$inferSelect) => ({
     id: row.id,
@@ -111,6 +118,85 @@ export function createMembersService({ db, clock, today }: MembersOptions) {
       return view(
         db.select().from(members).where(eq(members.id, id)).get() as typeof members.$inferSelect,
       )
+    },
+
+    /** Throws the same 422 `add` would, without writing: lets a caller check before creating an Account. */
+    validate(input: MemberInput) {
+      check(input)
+    },
+
+    /**
+     * MEM-7: search by name, member number or the holder's phone, and filter
+     * by status. Pending Members (the new-registrations queue) come oldest
+     * first; otherwise newest first. `counts` covers the search, all statuses.
+     */
+    search(input: { q?: string; status?: MemberStatus; limit?: number; offset?: number }) {
+      const q = input.q?.trim()
+      const digits = q?.replace(/\D/g, '')
+      // Only a phone-looking query with 6+ digits searches phones: "0002" or
+      // "GSA-0002" is a member number, and would match many phones too.
+      const phoneLike = !!q && /^[\d\s+()-]+$/.test(q) && (digits?.length ?? 0) >= 6
+      const matches: SQL | undefined = q
+        ? or(
+            like(members.name, `%${q}%`),
+            // By its digits, so GSA-0002, gsa0002 and 0002 all find GSA-0002.
+            digits ? like(members.memberNo, `%${digits}%`) : undefined,
+            phoneLike ? like(accounts.phone, `%${digits?.replace(/^0/, '')}%`) : undefined,
+          )
+        : undefined
+      const base = () =>
+        db.select().from(members).innerJoin(accounts, eq(accounts.id, members.accountId))
+
+      const counts = { pending: 0, active: 0, inactive: 0 }
+      for (const row of db
+        .select({ status: members.status, n: sql<number>`count(*)` })
+        .from(members)
+        .innerJoin(accounts, eq(accounts.id, members.accountId))
+        .where(matches)
+        .groupBy(members.status)
+        .all())
+        counts[row.status] = row.n
+
+      const where = and(matches, input.status ? eq(members.status, input.status) : undefined)
+      const rows = base()
+        .where(where)
+        .orderBy(input.status === 'pending' ? asc(members.seq) : desc(members.seq))
+        .limit(input.limit ?? 50)
+        .offset(input.offset ?? 0)
+        .all()
+      const total = input.status
+        ? counts[input.status]
+        : counts.pending + counts.active + counts.inactive
+      return {
+        items: rows.map((r) => ({
+          ...view(r.members),
+          holder: { id: r.accounts.id, name: r.accounts.name, phone: r.accounts.phone },
+        })),
+        total,
+        counts,
+      }
+    },
+
+    /** One Member with its holder Account and the other Members that Account owns. */
+    detail(id: string) {
+      const row = db
+        .select()
+        .from(members)
+        .innerJoin(accounts, eq(accounts.id, members.accountId))
+        .where(eq(members.id, id))
+        .get()
+      if (!row) throw new AppError(404, 'not_found', 'No such Member')
+      return {
+        ...view(row.members),
+        holder: { id: row.accounts.id, name: row.accounts.name, phone: row.accounts.phone },
+        others: db
+          .select()
+          .from(members)
+          .where(and(eq(members.accountId, row.accounts.id), sql`${members.id} <> ${id}`))
+          .orderBy(asc(members.seq))
+          .all()
+          .map(view),
+      }
     },
 
     /** The Account's own Members, oldest first. Never another Account's (MEM-5). */

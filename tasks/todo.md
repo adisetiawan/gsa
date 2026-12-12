@@ -252,7 +252,7 @@ Every task is done only when:
     - **Step 4 needs a sign-in:** `/register/members` uses the registration card but requires the `holder` role; `/register` itself is for signed-out users only. "Selesai" (done) is enabled once one Member exists and goes to the holder home. Choosing "Myself" fills in the Account's name; once a self Member exists, only kids can be added.
     - **Verified in the browser** at 375×812 and 320×640, against the real API with a scratch sender: a coach's number is refused with a link to login and gets no message; a new number gets one code, step 3 focuses the name, the Account is created and step 4 opens; a kid and then the parent were added (GSA-0001, GSA-0002, both pending); the list survives a reload; no sideways scroll at 320 px. The scratch database had the holder Account with an argon2 PIN hash, two pending Members, and no PIN or health note in the audit log or server log.
     - **Mutation checks:** 21 API and 24 web mutations. All real ones fail a test; two needed new tests first (PIN checked before the grant is spent, gender required). Two changes broke no test because the code they removed was redundant, so I deleted that code instead: a second phone-taken check (`createAccount` already does it) and a watcher that forced "Child" in the form.
-* [ ] **T15: Admin member management** (MEM-4, MEM-7)
+* [x] **T15: Admin member management** (MEM-4, MEM-7)
   - Acceptance:
     - Admins create an Account + Member directly.
     - Member list with search and filters.
@@ -260,6 +260,16 @@ Every task is done only when:
     - Pending-registrations list.
   - Verify: tests of search and filters, and that a holder is forbidden.
   - Files: `modules/members/*`, `apps/web/src/routes/admin/members/*`
+  - Notes (done 2026-12-12):
+    - **Files:** pages are in `views/admin/` (`MembersView`, `MemberNewView`, `MemberDetailView`), not `routes/admin/members/*`; the status badge is `components/members/MemberStatus.vue`. The API adds `modules/members/admin-service.ts` (create) and `search`/`detail` in `service.ts`.
+    - **API:** `members.list` (`GET /admin/members`, `q`, `status`, `limit`, `offset` → items with holder, `total`, per-status `counts`), `members.get` (`GET /admin/members/one`, with the holder and the Account's other Members) and `members.create` (`POST /admin/members {holderPhone, holderName, member}`). All admin operations, so also MCP tools; `members.create` is audited without health notes.
+    - **Search:** the member number matches by its digits, so `GSA-0002`, `gsa 0002` and `0002` all work. The holder's phone matches only when the text is phone characters with 6+ digits, so `GSA-0002` does not also find a phone ending in 0002.
+    - **Create:** a new number gets a `holder` Account and the invite (the page says whether it was sent). An existing number gets the Member, plus the `holder` role if missing; staff are refused (403) for owner and staff Accounts, as in T13. The Member is validated before the Account is made.
+    - **Deferred:** the Membership-type filter (T20, no Memberships yet); editing a Member as admin (T16, with holder editing).
+    - **Eden dates:** Eden Treaty turned every date-looking string in a response (a date of birth, `createdAt`) into a `Date` at runtime while the type still said `string`, which crashed the detail page. The client now sets `parseDate: false`; a client test guards it. Mocked view tests could not catch this; the browser check did.
+    - **Pending link:** the status tab lives in the URL, so the dashboard (T29) can link to `/admin/members?status=pending`.
+    - **Verified in the browser** at 375×812 and desktop, against the real API with a scratch sender: list, pending queue, phone search with counts, walk-in with a new number (one invite, Member GSA-0004 pending), a second adult on an existing Account refused, a kid added to it with no message sent, detail page with holder link and the other Members, Indonesian and English.
+    - **Mutation checks:** 23 API and 20 web mutations, all caught. Two survivors between the two member-number matches were one rule written twice; merged into the digits match with a new test.
 
 * [ ] **T16: Holder member views and avatars** (MEM-5, MEM-6)
   - Acceptance:

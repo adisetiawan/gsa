@@ -13,16 +13,23 @@ export type MemberFormValue = {
   emergencyPhone: string
 }
 
-const props = defineProps<{
-  /** The Account already has its own (adult) Member: only kids can be added. */
-  selfTaken: boolean
-  /** Filled in as the name when the user adds themself. */
-  selfName: string
-  busy?: boolean
-  /** A field the API refused (`dateOfBirth`, `emergencyPhone`, …), shown at that field. */
-  invalidField?: string
-  submitLabel: string
-}>()
+const props = withDefaults(
+  defineProps<{
+    /** The Account already has its own (adult) Member: only kids can be added. */
+    selfTaken: boolean
+    /** Filled in as the name when the user adds themself. */
+    selfName: string
+    busy?: boolean
+    /** A field the API refused (`dateOfBirth`, `emergencyPhone`, …), shown at that field. */
+    invalidField?: string
+    submitLabel: string
+    /** Label of the adult option: "Myself" for a holder, "Adult (the account holder)" for staff. */
+    selfLabel?: string
+    /** Fields in the `before` slot are filled in too. */
+    ready?: boolean
+  }>(),
+  { ready: true },
+)
 const emit = defineEmits<{ submit: [value: MemberFormValue] }>()
 
 const { t } = useI18n()
@@ -59,6 +66,7 @@ const today = computed(() => {
 
 const complete = computed(
   () =>
+    props.ready &&
     form.value.name.trim() !== '' &&
     form.value.dateOfBirth !== '' &&
     form.value.gender !== '' &&
@@ -84,6 +92,7 @@ const field =
 
 <template>
   <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
+    <slot name="before" />
     <fieldset class="flex flex-col gap-2">
       <legend class="mb-1 text-sm font-medium">{{ t('members.form.who') }}</legend>
       <div class="grid grid-cols-2 gap-2">
@@ -105,7 +114,7 @@ const field =
             :disabled="selfTaken"
             data-test="kind-self"
           />
-          {{ t('members.form.self') }}
+          {{ selfLabel ?? t('members.form.self') }}
         </label>
       </div>
       <p v-if="selfTaken" class="text-xs text-slate-500">{{ t('members.form.selfTaken') }}</p>

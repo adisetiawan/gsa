@@ -29,6 +29,7 @@ const Placeholder = () => import('@/views/PlaceholderView.vue')
 const views: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = {
   'admin.whatsapp': () => import('@/views/admin/WhatsAppView.vue'),
   'admin.accounts': () => import('@/views/admin/AccountsView.vue'),
+  'admin.members': () => import('@/views/admin/MembersView.vue'),
 }
 
 /** An area: one page per nav item, plus pages reached from them (`extra`). */
@@ -84,6 +85,18 @@ export const routes: RouteRecordRaw[] = [
     ],
   },
   area('/admin', ['owner', 'staff'], adminNav, [
+    {
+      path: 'members/new',
+      name: 'admin.members.new',
+      component: () => import('@/views/admin/MemberNewView.vue'),
+      meta: { title: 'members.admin.new' },
+    },
+    {
+      path: 'members/:id',
+      name: 'admin.members.detail',
+      component: () => import('@/views/admin/MemberDetailView.vue'),
+      meta: { title: 'nav.members' },
+    },
     {
       path: 'accounts/new',
       name: 'admin.accounts.new',

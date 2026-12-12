@@ -65,6 +65,21 @@ describe('api client (Eden Treaty)', () => {
     void client.api.admin.settings.patch({ billingDay: 'soon' })
   })
 
+  test('date strings stay strings, as the types say', async () => {
+    const member = { id: 'm1', dateOfBirth: '2018-02-01', createdAt: '2026-03-04T05:06:07.000Z' }
+    const fetcher = (async () =>
+      Response.json({ ...member, others: [] })) as unknown as typeof fetch
+    const { data } = await createApiClient('http://api.test', {
+      fetcher,
+    }).api.admin.members.one.get({
+      query: { id: 'm1' },
+    })
+
+    expectTypeOf<NonNullable<typeof data>['dateOfBirth']>().toEqualTypeOf<string>()
+    expect(data?.dateOfBirth).toBe('2018-02-01')
+    expect(data?.createdAt).toBe('2026-03-04T05:06:07.000Z')
+  })
+
   test('unknown routes do not compile', () => {
     const client = createApiClient('http://api.test')
     // @ts-expect-error -- route does not exist on the server

@@ -6,6 +6,7 @@ import { createOtpService, createPinFlows } from './modules/identity/otp'
 import { createRegistration } from './modules/identity/registration'
 import { identityRoutes, sessionActorResolver } from './modules/identity/routes'
 import { createIdentityService, type IdentityOptions } from './modules/identity/service'
+import { createMemberAdmin } from './modules/members/admin-service'
 import { memberRoutes } from './modules/members/operations'
 import { createMembersService } from './modules/members/service'
 import type { WhatsAppGateway } from './modules/messaging/gateway'
@@ -95,6 +96,7 @@ export const buildApp = ({
     today: () => fromUtc(clock.now(), settings.getAll().timezone).date,
   })
   const accountAdmin = createAccountAdmin({ db, clock, authz, identity, otp, appUrl })
+  const memberAdmin = createMemberAdmin({ authz, identity, accounts: accountAdmin, members })
   jobs.registerJob('identity.cleanup', { daily: '03:00' }, () => {
     identity.purgeExpiredSessions()
     otp.purge()
@@ -125,7 +127,7 @@ export const buildApp = ({
     .use(settingsRoutes(settings, operations))
     .use(whatsappRoutes(gateway, operations))
     .use(accountRoutes(accountAdmin, operations))
-    .use(memberRoutes(members, operations))
+    .use(memberRoutes(members, memberAdmin, operations))
 
   return {
     app,

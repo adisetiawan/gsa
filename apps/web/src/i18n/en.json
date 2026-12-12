@@ -260,6 +260,46 @@
       "pending": "Pending",
       "active": "Active",
       "inactive": "Inactive"
+    },
+    "admin": {
+      "new": "Add member",
+      "all": "All",
+      "search": "Search name, member no., phone",
+      "statusFilter": "Filter by status",
+      "pendingHint": "New registrations, oldest first. A member becomes active once given a membership.",
+      "loadFailed": "The member list could not be loaded.",
+      "empty": "No matching members.",
+      "shown": "{shown} of {total} members",
+      "more": "Load more",
+      "newIntro": "For sign-ups at the club. A new number gets a WhatsApp invite to set a PIN.",
+      "holder": "Account holder",
+      "holderHint": "The parent, or the adult member themself. If this number already has an account, the member is added to it.",
+      "holderPhone": "Account holder's WhatsApp number",
+      "holderName": "Account holder's name",
+      "adult": "Adult (the account holder)",
+      "create": "Add member",
+      "missing": "This member could not be found.",
+      "age": "{n} years",
+      "others": "Other members on this account",
+      "pendingDetail": "Waiting for a membership. Not invoiced, and cannot be put into sessions yet.",
+      "created": {
+        "invited": "Member added. A new account was created and invited by WhatsApp.",
+        "inviteFailed": "Member and account created, but the invite was not sent. Resend it from the account page.",
+        "added": "Member added to the existing account."
+      },
+      "error": {
+        "self_exists": "This account already has an adult profile. Another adult needs an account of their own.",
+        "forbidden": "This number belongs to a staff account. Only the owner can add members to it.",
+        "invalid_phone": "Not a valid account holder's number.",
+        "field": {
+          "dateOfBirth": "Not a valid date of birth.",
+          "emergencyPhone": "Not a valid emergency contact number.",
+          "name": "A name is required.",
+          "emergencyName": "An emergency contact name is required."
+        },
+        "error": "Something went wrong. Try again."
+      },
+      "medical": "Health notes"
     }
   }
 }

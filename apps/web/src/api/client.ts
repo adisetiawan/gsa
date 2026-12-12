@@ -14,6 +14,10 @@ export const createApiClient = (
 ): ApiClient =>
   treaty<App>(baseUrl, {
     fetch: { credentials: 'include' },
+    // Responses keep the types the server declares: Eden would otherwise turn any
+    // date-looking string (a date of birth, `createdAt`) into a Date at runtime
+    // while the type still says string.
+    parseDate: false,
     ...(options.fetcher ? { fetcher: options.fetcher } : {}),
   })
 

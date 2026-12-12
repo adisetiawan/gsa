@@ -260,6 +260,46 @@
       "pending": "Menunggu",
       "active": "Aktif",
       "inactive": "Tidak aktif"
+    },
+    "admin": {
+      "new": "Tambah anggota",
+      "all": "Semua",
+      "search": "Cari nama, no. anggota, telepon",
+      "statusFilter": "Saring menurut status",
+      "pendingHint": "Pendaftaran baru, yang terlama di atas. Anggota aktif setelah diberi jenis keanggotaan.",
+      "loadFailed": "Daftar anggota tidak dapat dimuat.",
+      "empty": "Tidak ada anggota yang cocok.",
+      "shown": "{shown} dari {total} anggota",
+      "more": "Muat lebih banyak",
+      "newIntro": "Untuk pendaftaran langsung di klub. Nomor baru menerima undangan WhatsApp untuk membuat PIN.",
+      "holder": "Pemegang akun",
+      "holderHint": "Orang tua, atau anggota dewasa itu sendiri. Jika nomor ini sudah punya akun, anggota ditambahkan ke akun tersebut.",
+      "holderPhone": "Nomor WhatsApp pemegang akun",
+      "holderName": "Nama pemegang akun",
+      "adult": "Dewasa (pemegang akun)",
+      "create": "Tambah anggota",
+      "missing": "Anggota ini tidak ditemukan.",
+      "age": "{n} tahun",
+      "others": "Anggota lain di akun ini",
+      "pendingDetail": "Menunggu jenis keanggotaan. Belum ditagih dan belum bisa dimasukkan ke sesi.",
+      "created": {
+        "invited": "Anggota ditambahkan. Akun baru dibuat dan undangan dikirim lewat WhatsApp.",
+        "inviteFailed": "Anggota ditambahkan dan akun dibuat, tetapi undangan tidak terkirim. Kirim ulang dari halaman akun.",
+        "added": "Anggota ditambahkan ke akun yang sudah ada."
+      },
+      "error": {
+        "self_exists": "Akun ini sudah punya profil dewasa. Orang dewasa lain perlu akun sendiri.",
+        "forbidden": "Nomor ini milik akun pengurus. Hanya pemilik yang dapat menambahkan anggota ke akun tersebut.",
+        "invalid_phone": "Nomor pemegang akun tidak valid.",
+        "field": {
+          "dateOfBirth": "Tanggal lahir tidak valid.",
+          "emergencyPhone": "Nomor kontak darurat tidak valid.",
+          "name": "Nama wajib diisi.",
+          "emergencyName": "Nama kontak darurat wajib diisi."
+        },
+        "error": "Terjadi kesalahan. Coba lagi."
+      },
+      "medical": "Catatan kesehatan"
     }
   }
 }

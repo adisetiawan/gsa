@@ -60,6 +60,12 @@ Migrations run when the app starts. To roll back, set `APP_IMAGE` to an earlier 
 - A number that already has an account cannot register again; the page sends the person to sign in (or "Lupa PIN?").
 - Another adult in the same family who trains needs an account of their own: one account holds at most one adult profile.
 
+## Members
+
+- **Anggota** lists every Member. Search by name, member number (`0002` is enough) or the holder's phone. The **Menunggu** tab is the queue of new registrations, oldest first: they wait there until a membership is assigned.
+- **Tambah anggota** is for sign-ups at the club. Enter the parent's (or adult member's) WhatsApp number and name, then the Member. A new number gets an account and a WhatsApp invite to set a PIN; a known number gets the Member added to its account, with no message.
+- Staff cannot add Members to a staff or owner account; the owner can.
+
 ## Accounts and invites
 
 - Admins add people under **Akun**. The new Account gets a WhatsApp invite with a link to `APP_URL/invite` and a code valid for 72 hours, so `APP_URL` must be the address people actually open.
