@@ -10,16 +10,18 @@
   "scripts": {
     "lint": "biome check .",
     "format": "biome check --write .",
-    "typecheck": "tsc -b",
+    "typecheck": "vue-tsc -b",
     "test": "bun run --filter '*' test",
-    "dev": "bun run --cwd apps/api dev",
+    "dev": "bun run --filter '@gsa/api' --filter '@gsa/web' dev",
     "db:generate": "bun run --cwd apps/api db:generate",
     "db:migrate": "bun run --cwd apps/api db:migrate",
-    "db:seed": "bun run --cwd apps/api db:seed"
+    "db:seed": "bun run --cwd apps/api db:seed",
+    "build": "bun run --cwd apps/web build"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "@types/bun": "1.4.5",
-    "typescript": "7.0.2"
+    "typescript": "~6.0.3",
+    "vue-tsc": "^3.4.1"
   }
 }

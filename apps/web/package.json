@@ -3,15 +3,30 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
     "test": "vitest run"
   },
   "dependencies": {
     "@elysiajs/eden": "^1.4.9",
-    "@gsa/shared": "workspace:*"
+    "@gsa/shared": "workspace:*",
+    "pinia": "^4.1.0",
+    "primevue": "^4.5.5",
+    "tailwindcss-primeui": "^0.6.1",
+    "vue": "^3.5.47",
+    "vue-i18n": "^11.4.29",
+    "vue-router": "^5.7.1"
   },
   "devDependencies": {
+    "@gsa/api": "workspace:*",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/test-utils": "^2.6.0",
     "elysia": "^1.4.32",
-    "vitest": "^5.1.2",
-    "@gsa/api": "workspace:*"
+    "happy-dom": "^21.0.4",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }

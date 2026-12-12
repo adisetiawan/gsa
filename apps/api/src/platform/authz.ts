@@ -1,8 +1,6 @@
-export const ROLES = ['owner', 'staff', 'coach', 'holder'] as const
-export type Role = (typeof ROLES)[number]
+import type { Role } from '@gsa/shared'
 
-/** Roles that make an operation an admin operation, exposed over MCP (ADR 0009). */
-export const ADMIN_ROLES: readonly Role[] = ['owner', 'staff']
+export { ADMIN_ROLES, isAdmin, ROLES, type Role } from '@gsa/shared'
 
 /** Who is acting. `null` means nobody is signed in. */
 export type Actor = { accountId: string; roles: readonly Role[] }
@@ -13,8 +11,6 @@ export const anyRole =
   (roles: readonly Role[]): Rule =>
   (actor) =>
     actor.roles.some((r) => roles.includes(r))
-
-export const isAdmin = (roles: readonly Role[]) => roles.some((r) => ADMIN_ROLES.includes(r))
 
 /**
  * The single place authorization is decided (IDN-9). Every action has one rule;

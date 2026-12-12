@@ -1,0 +1,27 @@
+{
+  "app": { "loading": "Loading…", "comingSoon": "Coming soon" },
+  "auth": {
+    "title": "Sign in",
+    "subtitle": "Sign in with your WhatsApp number and PIN.",
+    "phone": "WhatsApp number",
+    "pin": "PIN",
+    "submit": "Sign in",
+    "notYet": "Sign-in is coming soon."
+  },
+  "nav": {
+    "home": "Home",
+    "schedule": "Schedule",
+    "invoices": "Invoices",
+    "profile": "Profile",
+    "today": "Today",
+    "leave": "Leave",
+    "earnings": "Earnings",
+    "dashboard": "Dashboard",
+    "members": "Members",
+    "billing": "Billing",
+    "coaches": "Coaches",
+    "settings": "Settings"
+  },
+  "locale": { "label": "Language", "id": "Bahasa Indonesia", "en": "English" },
+  "notFound": { "title": "Page not found", "back": "Back to home" }
+}

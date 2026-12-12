@@ -53,7 +53,7 @@ export const buildApp = ({ db, clock, resolveActor = () => null }: AppDeps) => {
     })
     .use(settingsRoutes(settings, operations))
 
-  return { app, operations, authz, audit, events, jobs }
+  return { app, operations, authz, audit, events, jobs, settings }
 }
 
 export const createApp = (deps: AppDeps) => buildApp(deps).app

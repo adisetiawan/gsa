@@ -16,3 +16,4 @@ uploads/
 playwright-report/
 test-results/
 .DS_Store
+apps/api/public/

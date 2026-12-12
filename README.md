@@ -11,6 +11,6 @@
 bun install
 bun run lint        # biome check
 bun run format      # biome check --write (format, sort imports)
-bun run typecheck   # tsc -b
+bun run typecheck   # vue-tsc -b
 bun run test        # all workspaces
 ```

@@ -1,0 +1,12 @@
+@import "tailwindcss";
+@import "tailwindcss-primeui";
+
+/*
+ * Brand colour is a runtime CSS variable (theme.ts sets it from settings), so
+ * `bg-primary`, `text-primary` etc. follow the club's colour without a rebuild.
+ */
+@theme {
+  --color-primary: #4f46e5;
+  --color-primary-contrast: #ffffff;
+  --color-primary-soft: color-mix(in oklab, var(--color-primary) 12%, white);
+}

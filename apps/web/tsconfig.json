@@ -4,10 +4,14 @@
     "rootDir": "src",
     "outDir": "../../node_modules/.cache/tsc/web",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": [],
-    "tsBuildInfoFile": "../../node_modules/.cache/tsc/web.tsbuildinfo"
+    "types": ["vite/client"],
+    "tsBuildInfoFile": "../../node_modules/.cache/tsc/web.tsbuildinfo",
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "resolveJsonModule": true
   },
-  "include": ["src"],
+  "include": ["src", "src/**/*.vue", "src/**/*.json"],
   "references": [
     {
       "path": "../../packages/shared"

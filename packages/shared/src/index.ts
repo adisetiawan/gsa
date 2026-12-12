@@ -1,4 +1,5 @@
 export * from './money'
 export * from './phone'
+export * from './roles'
 export * from './settings'
 export * from './time'

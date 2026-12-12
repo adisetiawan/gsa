@@ -70,7 +70,7 @@ Every task is done only when:
     - The server ticks at startup and then every 30 s. Tests call `tick()` with a fake clock and never start the timer.
     - Events: modules declare theirs by adding to `EventMap`. Emit inside `bus.transaction(...)`: `inTransaction` handlers share the caller's transaction and can roll it back; `afterCommit` handlers (the default) run only after a commit, and their errors are logged, not thrown.
 
-- [ ] **T6: SPA shell**
+- [x] **T6: SPA shell**
   - Acceptance:
     - Vue 3, Vite, Router, Pinia, PrimeVue (unstyled + Tailwind preset) and Tailwind. The Eden client (`src/api/client.ts`) is already in place.
     - vue-i18n with `id` (default) and `en`; a language switcher saves the choice to the Account.
@@ -80,6 +80,14 @@ Every task is done only when:
     - Elysia serves the built assets with SPA fallback.
   - Verify: `bun run dev` shows the shell in both languages; a Vitest test checks a route-guard redirect.
   - Files: `apps/web/src/{main.ts,router.ts,theme.ts,layouts/*,i18n/{id,en}.json}`, `apps/api/src/app.ts`
+  - Notes:
+    - **PrimeVue is pinned to 4.5 (MIT).** PrimeVue 5 is now a commercial PrimeUI product that needs a license key, and shows an "Invalid PrimeUI License" badge without one. PrimeVue is installed in unstyled mode. Volt components (Tailwind-styled, added with `npx volt-vue add X` plus `tailwind-merge`) come in with the first screen that needs them.
+    - **TypeScript is pinned to 6.0.** `vue-tsc` cannot run on TypeScript 7 (the native port). `bun run typecheck` is now `vue-tsc -b` across all packages.
+    - The language choice is saved in localStorage. Saving it to the Account waits for T10 (`session` store), as does `load()` for the signed-in user. Until then every protected page sends you to login.
+    - The brand colour is the CSS variable `--color-primary`, so the `bg-primary`/`text-primary` utilities follow settings at runtime. The PWA manifest is `GET /manifest.webmanifest`, built from settings by the API. There is no service worker yet.
+    - The API serves `apps/api/public` (the `vite build` output; set `PUBLIC_DIR` to override) with an SPA fallback. Unknown `/api/*` paths return JSON 404s, and files outside the folder are never served.
+    - Role constants moved to `@gsa/shared` (`roles.ts`) so the web guards and API authorization share them.
+    - Biome: Tailwind directives are enabled, and the unused-import/variable rules are off for `*.vue` (Biome does not read templates).
 
 - [ ] **T7: Deployment** (PLT-1, PLT-5)
   - Acceptance:

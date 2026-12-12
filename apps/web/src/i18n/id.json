@@ -1,0 +1,27 @@
+{
+  "app": { "loading": "Memuat…", "comingSoon": "Segera hadir" },
+  "auth": {
+    "title": "Masuk",
+    "subtitle": "Masuk dengan nomor WhatsApp dan PIN Anda.",
+    "phone": "Nomor WhatsApp",
+    "pin": "PIN",
+    "submit": "Masuk",
+    "notYet": "Masuk akan tersedia segera."
+  },
+  "nav": {
+    "home": "Beranda",
+    "schedule": "Jadwal",
+    "invoices": "Tagihan",
+    "profile": "Profil",
+    "today": "Hari ini",
+    "leave": "Izin",
+    "earnings": "Pendapatan",
+    "dashboard": "Dasbor",
+    "members": "Anggota",
+    "billing": "Tagihan",
+    "coaches": "Pelatih",
+    "settings": "Pengaturan"
+  },
+  "locale": { "label": "Bahasa", "id": "Bahasa Indonesia", "en": "English" },
+  "notFound": { "title": "Halaman tidak ditemukan", "back": "Kembali ke beranda" }
+}

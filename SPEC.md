@@ -315,11 +315,11 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
 
 ## Tech stack
 
-- Bun ≥ 1.2, ElysiaJS ≥ 1.2, TypeScript (strict mode)
+- Bun ≥ 1.2, ElysiaJS ≥ 1.2, TypeScript 6 (strict mode). Stay on 6.x: `vue-tsc` needs the JavaScript compiler, which TypeScript 7 no longer ships.
 - Drizzle ORM, with `bun:sqlite` and `drizzle-kit` migrations. SQLite runs in WAL mode with `foreign_keys=ON`.
 - `@modelcontextprotocol/sdk` for the MCP server
 - `sharp` for resizing avatars
-- Vue 3, Vite, Vue Router, Pinia, PrimeVue 4 (unstyled + Tailwind preset), Tailwind CSS, vue-i18n (`id`, `en`), and Eden Treaty
+- Vue 3, Vite, Vue Router, Pinia, PrimeVue 4 (MIT; unstyled, styled with Tailwind through Volt components added per screen). Do not upgrade to PrimeVue 5: it is a commercial PrimeUI product that needs a license key, Tailwind CSS, vue-i18n (`id`, `en`), and Eden Treaty
 - GitHub Actions; images published to GHCR
 - WAHA (Docker image `devlikeapro/waha`), Litestream, and Caddy
 
@@ -334,7 +334,7 @@ Test (web):   bun run --cwd apps/web test
 E2E:          bun run e2e            # playwright against docker compose -f compose.test.yml
 Lint:         bun run lint           # biome check .
 Format:       bun run format         # biome check --write . (format + sort imports + safe fixes)
-Typecheck:    bun run typecheck      # tsc -b
+Typecheck:    bun run typecheck      # vue-tsc -b (all packages, .vue files included)
 DB generate:  bun run db:generate    # drizzle-kit generate
 DB migrate:   bun run db:migrate
 Seed (dev):   bun run db:seed
