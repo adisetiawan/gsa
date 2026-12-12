@@ -47,7 +47,23 @@ export const routes: RouteRecordRaw[] = [
     path: '/login',
     component: AuthLayout,
     meta: { guest: true },
-    children: [{ path: '', name: 'login', component: () => import('@/views/LoginView.vue') }],
+    children: [{ path: '', name: 'login', component: () => import('@/views/auth/LoginView.vue') }],
+  },
+  {
+    path: '/forgot-pin',
+    component: AuthLayout,
+    meta: { guest: true },
+    children: [
+      { path: '', name: 'forgot-pin', component: () => import('@/views/auth/ForgotPinView.vue') },
+    ],
+  },
+  {
+    path: '/set-pin',
+    component: AuthLayout,
+    meta: { guest: true },
+    children: [
+      { path: '', name: 'set-pin', component: () => import('@/views/auth/SetPinView.vue') },
+    ],
   },
   area('/admin', ['owner', 'staff'], adminNav),
   area('/coach', ['coach'], coachNav),

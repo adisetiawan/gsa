@@ -193,13 +193,22 @@ Every task is done only when:
     - **Not checked against a live WhatsApp:** the number is not paired in dev; the route tests drive the full flow through `FakeSender`. The UI arrives in T12.
     - **Mutation checks:** 20 mutations, from a 6th attempt and longer expiries to a reusable grant, a missing session revoke and a plain-text code, all fail a test. Tests use the spec's literal numbers, not the constants, so changing a constant is caught.
 
-- [ ] **T12: Auth UI**
+- [x] **T12: Auth UI**
   - Acceptance:
     - Login, forgot-PIN and set-PIN screens.
     - 4-box PIN input, and an OTP input with `autocomplete="one-time-code"`.
     - Each role is sent to its own home page after login.
   - Verify: Vitest tests of the PIN/OTP components; manual run on a phone-sized viewport.
   - Files: `apps/web/src/routes/auth/*`, `components/PinInput.vue`, `OtpInput.vue`
+  - Notes:
+    - **Files:** the project keeps pages in `views/`, so the screens are `views/auth/{Login,ForgotPin,SetPin}View.vue`, not `routes/auth/*`. Forgot-PIN state lives in `stores/pinReset.ts`.
+    - **One field behind the boxes:** `components/CodeInput.vue` draws the boxes over a single transparent `<input>`. Paste, phone autofill (`one-time-code`), password managers, backspace and screen readers then work as for a normal field (one label, boxes `aria-hidden`). `PinInput` (4, masked, `current-password` / `new-password`) and `OtpInput` (6, `one-time-code`) wrap it. The boxes shrink to fit a 320 px screen.
+    - **Auto-submit:** the 4th PIN digit signs in (when a number is filled), the 6th code digit verifies, and on set-PIN the first PIN moves focus to the repeat field, whose 4th digit saves. The buttons stay for anyone who prefers them. After an error the boxes clear and keep focus.
+    - **Flow:** the number typed on login is carried to forgot-PIN. The code step says "if this number has an account" (matching the API's same-answer rule) and offers "send a new code" after 60 seconds. `/set-pin` without a grant (reload, opened directly) shows "expired, send a new code". The grant is dropped from memory once used.
+    - **Role homes:** owner/staff → admin dashboard, coach → today, holder → home; the most powerful role wins. Unchanged from T10's `homeFor`, now tested per role.
+    - **Biome and Vue:** Biome cannot see component use in templates, and its `useImportType` fix turned `import PinInput` into `import type`, which broke rendering while typecheck passed. `useImportType` is now off for `*.vue`.
+    - **Verified in the browser** at 375×812 and 320×640, against the real API with a scratch sender that logged messages: number carried over, wrong code (red, cleared, focus kept), right code auto-advances, PIN mismatch caught, success lands the holder on home, the old PIN is refused and the new one works, `/set-pin` after a reload shows the expired state. Fixed during the run: the 6 boxes overflowed the card at 375 px, and set-PIN did not focus its first field.
+    - **Mutation checks:** 24 mutations, from a missing digit filter or `one-time-code` to a grant kept after use and the guest guard dropped from the new routes, all fail a test (two needed new tests first).
 
 - [ ] **T13: Admin account management** (IDN-6…8)
   - Acceptance:

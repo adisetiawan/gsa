@@ -54,8 +54,18 @@ describe('route guards', () => {
     expect((await at('/', ['coach', 'holder'])).name).toBe('home')
   })
 
-  test('a signed-in user opening login goes home', async () => {
-    expect((await at('/login', ['coach'])).name).toBe('coach.today')
+  test.each(['/login', '/forgot-pin', '/set-pin'])(
+    'a signed-in user opening %s goes home',
+    async (path) => {
+      expect((await at(path, ['coach'])).name).toBe('coach.today')
+    },
+  )
+
+  test.each([
+    ['/forgot-pin', 'forgot-pin'],
+    ['/set-pin', 'set-pin'],
+  ])('%s is open to signed-out visitors', async (path, name) => {
+    expect((await at(path, null)).name).toBe(name)
   })
 
   test('unknown paths show not-found', async () => {

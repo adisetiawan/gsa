@@ -69,6 +69,41 @@ describe('login', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('admin.dashboard'))
   })
 
+  test.each([
+    [['coach'], 'coach.today'],
+    [['holder'], 'home'],
+    [['holder', 'coach'], 'coach.today'],
+    [['staff', 'holder'], 'admin.dashboard'],
+  ])('roles %j land on %s', async (roles, home) => {
+    fake.login.mockResolvedValue({ data: { ...OWNER, roles }, error: null })
+    const { wrapper, router } = await open('/login')
+    await signIn(wrapper)
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe(home))
+  })
+
+  test('the fourth PIN digit signs in without pressing the button', async () => {
+    fake.login.mockResolvedValue({ data: OWNER, error: null })
+    const { wrapper, router } = await open('/login')
+    await wrapper.get('input[name=phone]').setValue('0812 3456 7890')
+    await wrapper.get('input[name=pin]').setValue('123')
+    await flushPromises()
+    expect(fake.login).not.toHaveBeenCalled()
+
+    await wrapper.get('input[name=pin]').setValue('1234')
+    await flushPromises()
+
+    expect(fake.login).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('admin.dashboard'))
+  })
+
+  test('without a phone number the PIN does not submit', async () => {
+    const { wrapper } = await open('/login')
+    await wrapper.get('input[name=pin]').setValue('1234')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(fake.login).not.toHaveBeenCalled()
+  })
+
   test('goes back to the page that asked for sign-in', async () => {
     fake.login.mockResolvedValue({ data: OWNER, error: null })
     const { wrapper, router } = await open('/admin/whatsapp')

@@ -14,7 +14,42 @@
       "rate_limited": "Too many attempts. Wait 15 minutes and try again.",
       "error": "Something went wrong. Try again."
     },
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "forgotLink": "Forgot PIN?",
+    "backToLogin": "Back to sign in",
+    "forgot": {
+      "title": "Reset your PIN",
+      "intro": "Enter your WhatsApp number. We'll send you a 6-digit code.",
+      "send": "Send code",
+      "sent": "If {phone} has an account, a code is on its way by WhatsApp. It is valid for {minutes} minutes.",
+      "code": "6-digit code",
+      "verify": "Continue",
+      "changeNumber": "Use another number",
+      "resend": "Send a new code",
+      "resendIn": "New code in {seconds}s",
+      "error": {
+        "invalid_phone": "That is not a valid phone number.",
+        "too_many_codes": "Too many codes requested. Try again in an hour.",
+        "not_sent": "The code could not be sent. Try again later.",
+        "invalid_code": "Wrong code. Check the WhatsApp message and try again.",
+        "code_expired": "This code has expired or was tried too often. Send a new code.",
+        "error": "Something went wrong. Try again."
+      }
+    },
+    "setPin": {
+      "title": "Choose a new PIN",
+      "intro": "Pick 4 digits you will remember. You will be signed out on other devices.",
+      "pin": "New PIN",
+      "repeat": "Repeat the PIN",
+      "submit": "Save PIN",
+      "expired": "This step has expired. Ask for a new code to continue.",
+      "restart": "Send a new code",
+      "error": {
+        "mismatch": "The PINs do not match.",
+        "invalid_pin": "The PIN must be 4 digits.",
+        "error": "Something went wrong. Try again."
+      }
+    }
   },
   "nav": {
     "home": "Home",

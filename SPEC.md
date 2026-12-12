@@ -129,6 +129,8 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
   2. The user verifies the code and gets a grant.
   3. The user sets a new PIN with the grant. This clears any lockout.
   4. All of the Account's sessions are revoked, and this browser is signed in with a new session.
+
+  In the web app the screens are `/login` → `/forgot-pin` (number, then code) → `/set-pin`. The grant stays in page memory only, never in the URL or browser storage, so a reload starts again.
 - IDN-6: When an admin creates an Account (coach, staff, holder), a `set_pin` invite link and code are sent by WhatsApp. Admins never see or set PINs.
 - IDN-7: The owner can trigger a PIN reset for any Account. The owner manages admin Accounts and their roles. Staff cannot grant the `owner` role.
 - IDN-8: Changing an Account's phone number is admin-only and requires an OTP sent to the new number.

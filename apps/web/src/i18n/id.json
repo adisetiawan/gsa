@@ -14,7 +14,42 @@
       "rate_limited": "Terlalu banyak percobaan. Tunggu 15 menit lalu coba lagi.",
       "error": "Terjadi kesalahan. Coba lagi."
     },
-    "logout": "Keluar"
+    "logout": "Keluar",
+    "forgotLink": "Lupa PIN?",
+    "backToLogin": "Kembali ke halaman masuk",
+    "forgot": {
+      "title": "Atur ulang PIN",
+      "intro": "Masukkan nomor WhatsApp Anda. Kami akan mengirim kode 6 digit.",
+      "send": "Kirim kode",
+      "sent": "Jika {phone} terdaftar, kode sedang dikirim lewat WhatsApp. Berlaku {minutes} menit.",
+      "code": "Kode 6 digit",
+      "verify": "Lanjut",
+      "changeNumber": "Pakai nomor lain",
+      "resend": "Kirim kode baru",
+      "resendIn": "Kode baru dalam {seconds} dtk",
+      "error": {
+        "invalid_phone": "Nomor telepon tidak valid.",
+        "too_many_codes": "Terlalu banyak permintaan kode. Coba lagi dalam satu jam.",
+        "not_sent": "Kode tidak dapat dikirim. Coba lagi nanti.",
+        "invalid_code": "Kode salah. Periksa pesan WhatsApp lalu coba lagi.",
+        "code_expired": "Kode sudah kedaluwarsa atau terlalu sering dicoba. Kirim kode baru.",
+        "error": "Terjadi kesalahan. Coba lagi."
+      }
+    },
+    "setPin": {
+      "title": "Buat PIN baru",
+      "intro": "Pilih 4 angka yang mudah Anda ingat. Anda akan keluar dari perangkat lain.",
+      "pin": "PIN baru",
+      "repeat": "Ulangi PIN",
+      "submit": "Simpan PIN",
+      "expired": "Langkah ini sudah kedaluwarsa. Minta kode baru untuk melanjutkan.",
+      "restart": "Kirim kode baru",
+      "error": {
+        "mismatch": "PIN tidak sama.",
+        "invalid_pin": "PIN harus 4 angka.",
+        "error": "Terjadi kesalahan. Coba lagi."
+      }
+    }
   },
   "nav": {
     "home": "Beranda",
