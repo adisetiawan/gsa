@@ -117,7 +117,7 @@ Every task is done only when:
 
 ## Phase 1 — Messaging and identity
 
-- [ ] **T8: Outbox and sender** (MSG-1…4, MSG-6)
+- [x] **T8: Outbox and sender** (MSG-1…4, MSG-6)
   - Acceptance:
     - `outbound_messages` table, with a dedupe key unique on (type, target, occurrence).
     - `WhatsAppSender` interface and `FakeSender`.
@@ -125,6 +125,13 @@ Every task is done only when:
     - Template module with strict placeholders; templates written in Bahasa Indonesia.
   - Verify: tests cover the retry→failed path, the OTP bypassing the queue, dedupe, and a missing placeholder throwing.
   - Files: `modules/messaging/{schema,service,worker,templates}.ts`, tests
+  - Notes:
+    - **Secrets are never stored.** `invite.setPin` and the two OTP templates have secret placeholders. They can only be sent with `sendNow` (immediate). The stored row masks the secret, so a failed send is recorded, not retried. `enqueue` refuses these types at compile time (`QueueType`) and at runtime. Recorded in SPEC MSG-3.
+    - **Templates:** `MessageVars<T>` derives the required variables from the template text, so a missing or misspelled variable is a type error as well as a runtime error.
+    - **Dedupe:** pass both `target` and `occurrence` (e.g. account id plus `session:42`). Without them, nothing is deduped.
+    - **Retries:** 5 attempts with backoff of 30 s, 1 m, 2 m and 4 m. A `SendError(…, permanent = true)` gives up at once.
+    - **Restarts:** a normal message caught mid-send is requeued (it may arrive twice); an OTP caught mid-send is marked failed.
+    - **No sender until T9:** `buildApp` takes `sender`; without one, messages stay queued and the worker does not start.
 
 - [ ] **T9: WAHA adapter and owner WhatsApp page** (MSG-5)
   - Acceptance:

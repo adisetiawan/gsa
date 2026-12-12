@@ -1,4 +1,7 @@
 import { Elysia, status } from 'elysia'
+import type { WhatsAppSender } from './modules/messaging/sender'
+import { createMessagingService } from './modules/messaging/service'
+import { createOutboxWorker } from './modules/messaging/worker'
 import { createAuditLog } from './platform/audit'
 import { createAuthz } from './platform/authz'
 import type { Clock } from './platform/clock'
@@ -21,6 +24,8 @@ export type AppDeps = {
   resolveActor?: ActorResolver
   /** WhatsApp gateway probe for `/api/health`, supplied by messaging (T8). */
   checkGateway?: GatewayCheck
+  /** WhatsApp sender (WAHA adapter, T9). Without one, messages stay queued. */
+  sender?: WhatsAppSender
 }
 
 /**
@@ -29,7 +34,13 @@ export type AppDeps = {
  * consumes through Eden Treaty, so every route must declare its input and
  * response schemas, and routes must stay statically chained.
  */
-export const buildApp = ({ db, clock, resolveActor = () => null, checkGateway }: AppDeps) => {
+export const buildApp = ({
+  db,
+  clock,
+  resolveActor = () => null,
+  checkGateway,
+  sender,
+}: AppDeps) => {
   const authz = createAuthz()
   const audit = createAuditLog(db, clock)
   const operations = createOperations({ authz, audit, resolveActor })
@@ -37,6 +48,9 @@ export const buildApp = ({ db, clock, resolveActor = () => null, checkGateway }:
   const events = createEventBus(db)
   // Modules register their jobs here; `start()` is called by the server entry only.
   const health = createHealthCheck(db, checkGateway)
+  const messaging = createMessagingService({ db, clock, sender })
+  // Started by the server entry only, like the job runner.
+  const outbox = sender ? createOutboxWorker({ db, clock, sender }) : undefined
   const jobs = createJobRunner({ db, clock, timezone: () => settings.getAll().timezone })
 
   const app = new Elysia({ prefix: '/api' })
@@ -62,7 +76,7 @@ export const buildApp = ({ db, clock, resolveActor = () => null, checkGateway }:
     )
     .use(settingsRoutes(settings, operations))
 
-  return { app, operations, authz, audit, events, jobs, settings }
+  return { app, operations, authz, audit, events, jobs, settings, messaging, outbox }
 }
 
 export const createApp = (deps: AppDeps) => buildApp(deps).app

@@ -113,10 +113,10 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
 
 - MSG-1: Every outbound message is first written to `outbound_messages` with status `queued`.
 - MSG-2: A worker sends queued messages one at a time, waiting a random 2–4 seconds between sends. On failure it retries with exponential backoff, up to 5 attempts, then marks the message `failed`.
-- MSG-3: `priority = otp` messages bypass the delay and are sent immediately.
+- MSG-3: `priority = otp` messages bypass the delay and are sent immediately. Messages that carry a secret (OTP codes, the set-PIN invite link and code) always take this lane: their outbox row stores the text with the secret masked, so a failed send is not retried and the user asks for a new code.
 - MSG-4: `WhatsAppSender` is an interface. The WAHA adapter is the only implementation. In tests, a fake sender records what would have been sent.
 - MSG-5: The owner has a WhatsApp page showing the session status, the QR code to pair the number (proxied from WAHA), and a logout button.
-- MSG-6: Message templates are plain text with `{placeholders}`, kept in one module. A missing placeholder makes rendering fail with an error.
+- MSG-6: Message templates are plain text with `{placeholders}`, kept in one module. A missing placeholder, or a value with no placeholder, makes rendering fail with an error. Each template lists which placeholders are secret.
 
 ### identity
 

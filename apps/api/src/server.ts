@@ -17,12 +17,12 @@ export function bootstrap(config: ServerConfig) {
   const handle = openDatabase(config.databasePath)
   runMigrations(handle.db)
   const clock = config.clock ?? systemClock
-  const { app: api, jobs, events, settings } = buildApp({ db: handle.db, clock })
+  const { app: api, jobs, events, settings, messaging, outbox } = buildApp({ db: handle.db, clock })
   const app = new Elysia().use(api).use(
     spaRoutes({
       publicDir: config.publicDir ?? join(import.meta.dir, '../public'),
       publicSettings: () => settings.getPublic(),
     }),
   )
-  return { app, jobs, events, ...handle, clock }
+  return { app, jobs, events, messaging, outbox, ...handle, clock }
 }
