@@ -9,7 +9,12 @@
     "phone": "Nomor WhatsApp",
     "pin": "PIN",
     "submit": "Masuk",
-    "notYet": "Masuk akan tersedia segera."
+    "error": {
+      "invalid": "Nomor atau PIN salah.",
+      "rate_limited": "Terlalu banyak percobaan. Tunggu 15 menit lalu coba lagi.",
+      "error": "Terjadi kesalahan. Coba lagi."
+    },
+    "logout": "Keluar"
   },
   "nav": {
     "home": "Beranda",

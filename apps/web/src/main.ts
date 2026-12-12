@@ -18,7 +18,14 @@ app.use(i18n)
 app.use(PrimeVue, { unstyled: true })
 
 const session = useSessionStore()
-app.use(createAppRouter(createWebHistory(), () => (session.account ? session.roles : null)))
+const sessionLoaded = session.load()
+app.use(
+  createAppRouter(
+    createWebHistory(),
+    () => (session.account ? session.roles : null),
+    sessionLoaded,
+  ),
+)
 
 document.documentElement.lang = i18n.global.locale.value
 void useBrandingStore().load()

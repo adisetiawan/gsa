@@ -13,6 +13,8 @@ export type ServerConfig = {
   clock?: Clock
   /** WhatsApp gateway. Without it nothing is sent and the WhatsApp page says not configured. */
   waha?: WahaConfig
+  /** Behind Caddy: take the client IP from X-Forwarded-For (login rate limit). */
+  trustProxy?: boolean
 }
 
 /** Opens the database, applies migrations, then builds the app. */
@@ -33,6 +35,7 @@ export function bootstrap(config: ServerConfig) {
     clock,
     gateway: waha,
     sender: waha,
+    trustProxy: config.trustProxy,
   })
   const app = new Elysia().use(api).use(
     spaRoutes({

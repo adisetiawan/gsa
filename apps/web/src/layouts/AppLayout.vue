@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import ClubMark from '@/components/ClubMark.vue'
 import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import NavIcon from '@/components/NavIcon.vue'
@@ -11,6 +11,12 @@ import { useSessionStore } from '@/stores/session'
 const { t } = useI18n()
 const route = useRoute()
 const session = useSessionStore()
+const router = useRouter()
+
+async function logout() {
+  await session.logout()
+  await router.replace({ name: 'login' })
+}
 // The area's nav comes from the matched parent route (holder, coach or admin),
 // minus pages the Account's roles cannot open (e.g. owner-only ones for staff).
 const nav = computed(() =>
@@ -35,13 +41,23 @@ const nav = computed(() =>
           {{ t(item.label) }}
         </RouterLink>
       </nav>
-      <LocaleSwitcher class="self-start" />
+      <div class="flex items-center justify-between gap-2">
+        <LocaleSwitcher />
+        <button data-test="logout" type="button" class="rounded-lg px-2 py-1 text-sm text-slate-600 hover:bg-slate-100" @click="logout">
+          {{ t('auth.logout') }}
+        </button>
+      </div>
     </aside>
 
     <!-- Mobile: top bar -->
     <header class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur md:hidden">
       <ClubMark />
-      <LocaleSwitcher />
+      <div class="flex items-center gap-2">
+        <LocaleSwitcher />
+        <button type="button" class="rounded-lg px-2 py-1 text-sm text-slate-600" @click="logout">
+          {{ t('auth.logout') }}
+        </button>
+      </div>
     </header>
 
     <main class="flex-1 px-4 pt-6 pb-24 md:px-8 md:pb-8">

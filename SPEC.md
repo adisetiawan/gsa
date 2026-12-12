@@ -121,8 +121,8 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
 ### identity
 
 - IDN-1: The phone number is normalized to E.164 and unique per Account. An Account holds any of the roles `owner | staff | coach | holder`.
-- IDN-2: Login takes a phone number and a 4-digit PIN. On success the server creates an opaque token, stores only its hash, and sets it in an HttpOnly, Secure, SameSite=Lax cookie. The session expires 30 days after last use.
-- IDN-3: After 5 consecutive failed logins the Account is locked for 15 minutes. Requests are also rate-limited per IP. A locked Account gets the same error response as a wrong PIN.
+- IDN-2: Login takes a phone number and a 4-digit PIN. On success the server creates an opaque token, stores only its hash, and sets it in an HttpOnly, Secure, SameSite=Lax cookie. The session expires 30 days after last use. The cookie is `__Host-gsa_session`. The new expiry is written, and the cookie re-sent, at most once an hour.
+- IDN-3: After 5 consecutive failed logins the Account is locked for 15 minutes. Each attempt is counted before the PIN is checked, so parallel requests cannot try more than 5 PINs. Attempts while locked do not extend the lock. An unknown phone, an Account without a PIN, a wrong PIN and a locked Account all get the same 401 `invalid_credentials`, and each one runs a full argon2id check so response times match. Per IP: 20 failed logins within 15 minutes block that address with 429 `too_many_attempts` until the window ends. Behind Caddy the address comes from `X-Forwarded-For` (`TRUST_PROXY=true`).
 - IDN-4: OTP codes are 6 digits, stored hashed, valid for 5 minutes, and allow at most 5 attempts. A phone number can request at most 3 per hour. Codes have a purpose: `register`, `reset_pin` or `set_pin`.
 - IDN-5: Forgot-PIN flow:
   1. The user enters their phone number and receives a code.

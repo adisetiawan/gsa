@@ -4,6 +4,7 @@
  * its own `schema.ts` and re-exports it here.
  */
 
+export * from '../modules/identity/schema'
 export * from '../modules/messaging/schema'
 export * from '../platform/audit.schema'
 export * from '../platform/jobs.schema'

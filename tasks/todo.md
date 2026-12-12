@@ -149,7 +149,7 @@ Every task is done only when:
     - **Owner-only pages inside the admin area:** a nav item may carry `roles`. The router checks roles at every level, and the layout hides items the Account cannot open.
     - **Not verified:** pairing a real phone and delivering a message (needs the club phone to scan the QR), and the page in a browser (sign-in arrives in T10). The live check ran against a real WAHA container: start, QR PNG, health, the send failure while unpaired, logout, and staff getting 403.
 
-- [ ] **T10: Accounts, PIN login and sessions** (IDN-1…3)
+- [x] **T10: Accounts, PIN login and sessions** (IDN-1…3)
   - Acceptance:
     - `accounts`, `account_roles` and `sessions` tables.
     - E164 normalization.
@@ -160,6 +160,17 @@ Every task is done only when:
     - `bun run create-owner <phone>` CLI for bootstrap.
   - Verify: tests check that a locked account gives the same error as a wrong PIN, and that the session expires.
   - Files: `modules/identity/{schema,service,operations}.ts`, `scripts/create-owner.ts`, tests
+  - Notes:
+    - **Login routes are not operations:** `POST /api/auth/login`, `POST /api/auth/logout` and `GET /api/auth/me` (in `modules/identity/routes.ts`) are anonymous by nature. They are plain typed routes, not MCP tools.
+    - **Session resolver:** `ActorResolver` now takes `{ request, cookie }`. The default, `sessionActorResolver`, reads `__Host-gsa_session` and re-sends it when the expiry moves, at most once an hour. Tests still inject `headerActorResolver`.
+    - **Lockout under concurrency:** each attempt is counted in one SQL update before argon2 runs. A test sends 8 guesses in parallel, including the right PIN, and none gets in.
+    - **Per-IP limit:** 20 failed logins per 15 minutes; the spec gave no number, so this was chosen here. It is kept in memory: one app instance, reset on restart. With `TRUST_PROXY=true` (set in compose) the address is the last `X-Forwarded-For` entry. The Caddy 2.11 image was checked to replace a forged header.
+    - **New error status:** 429 joins the error contract.
+    - **create-owner:** `bun run create-owner <phone> [--name …]`. The PIN goes in at a hidden prompt, twice, or piped on stdin; never as an argument. For an existing Account it adds the owner role and keeps the PIN.
+    - **Expired sessions:** the daily job `identity.purgeSessions` deletes them at 03:00 club time.
+    - **Web:** the session store has `load` / `login` / `logout`. The router waits for `load()` before the first guard, and there is a working minimal login form plus a sign-out button. `?redirect=` only accepts same-site paths. T12 replaces the form with the PIN boxes and forgot-PIN.
+    - **Fixed during verification:** clearing the cookie on logout first went out without `Secure`, which browsers ignore for `__Host-` cookies. It now carries every attribute.
+    - **Verified in the browser:** against the dev server with a live WAHA: a wrong PIN shows an error, the right PIN returns to the page that asked, the cookie is unreadable from page JavaScript, the session survives a reload, and sign-out deletes the server session.
 
 - [ ] **T11: OTP service and forgot-PIN** (IDN-4, IDN-5)
   - Acceptance:

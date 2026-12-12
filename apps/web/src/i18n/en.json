@@ -9,7 +9,12 @@
     "phone": "WhatsApp number",
     "pin": "PIN",
     "submit": "Sign in",
-    "notYet": "Sign-in is coming soon."
+    "error": {
+      "invalid": "Wrong phone number or PIN.",
+      "rate_limited": "Too many attempts. Wait 15 minutes and try again.",
+      "error": "Something went wrong. Try again."
+    },
+    "logout": "Sign out"
   },
   "nav": {
     "home": "Home",

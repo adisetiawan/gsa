@@ -34,7 +34,14 @@ Operating the club app: one server running Docker Compose. Every command below r
    docker compose pull && docker compose up -d
    ```
 6. Check it (see [Health](#health)).
-7. Pair WhatsApp (see [WhatsApp](#whatsapp)).
+7. Create the owner Account. You are asked for the owner's name and a 4-digit PIN, twice; the PIN is not shown as you type:
+
+   ```bash
+   docker compose exec app bun run create-owner 0812xxxxxxxx
+   ```
+
+   Running it for a number that already has an Account makes that Account an owner and keeps its PIN.
+8. Sign in at `https://<domain>` with that number and PIN, then pair WhatsApp (see [WhatsApp](#whatsapp)).
 
 ## Update
 
@@ -45,6 +52,12 @@ docker compose pull app && docker compose up -d app
 ```
 
 Migrations run when the app starts. To roll back, set `APP_IMAGE` to an earlier `:sha-…` tag and run the same command. This only works if no migration has run since that commit: migrations are not reversed, so after a schema change restore from the replica instead (see [Restore](#restore-the-database)).
+
+## Sign-in protection
+
+- 5 wrong PINs in a row lock an Account for 15 minutes. The user sees only "wrong phone number or PIN". To unlock sooner, the owner can reset the PIN (arrives with account management, T13).
+- 20 failed sign-ins from one address within 15 minutes block that address until the 15 minutes are up. The block is kept in memory, so restarting `app` clears it.
+- The client address comes from Caddy's `X-Forwarded-For` (`TRUST_PROXY=true` in compose). If another proxy or a CDN is put in front of Caddy, configure Caddy's `trusted_proxies` for it; otherwise every visitor shares that proxy's address and its limit.
 
 ## Health
 

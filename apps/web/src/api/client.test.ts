@@ -55,7 +55,7 @@ describe('api client (Eden Treaty)', () => {
 
     expectTypeOf(data).toEqualTypeOf<Settings | null>()
     expectTypeOf<NonNullable<typeof error>['status']>().toEqualTypeOf<
-      400 | 401 | 403 | 404 | 409 | 422 | 502
+      400 | 401 | 403 | 404 | 409 | 422 | 429 | 502
     >()
     expect(data).toBeNull()
     expect(error?.status).toBe(403)

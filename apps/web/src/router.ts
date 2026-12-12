@@ -88,11 +88,26 @@ export function guard(
   return true
 }
 
+/** Only same-site paths: `?redirect=//evil.example` must not send anyone off-site. */
+export function safeRedirect(value: unknown): string | null {
+  return typeof value === 'string' &&
+    value.startsWith('/') &&
+    !value.startsWith('//') &&
+    !value.startsWith('/\\')
+    ? value
+    : null
+}
+
+/** `ready` resolves once the session is known, so the first navigation is guarded correctly. */
 export function createAppRouter(
   history: RouterHistory,
   currentRoles: () => readonly Role[] | null,
+  ready: Promise<unknown> = Promise.resolve(),
 ) {
   const router = createRouter({ history, routes })
-  router.beforeEach((to) => guard(to, currentRoles()))
+  router.beforeEach(async (to) => {
+    await ready.catch(() => {})
+    return guard(to, currentRoles())
+  })
   return router
 }

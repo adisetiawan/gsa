@@ -10,6 +10,7 @@ if (wahaUrl && !wahaKey) throw new Error('WAHA_API_KEY is required when WAHA_URL
 const { app, jobs, outbox } = bootstrap({
   databasePath,
   publicDir: process.env.PUBLIC_DIR,
+  trustProxy: process.env.TRUST_PROXY === 'true',
   waha:
     wahaUrl && wahaKey
       ? { url: wahaUrl, apiKey: wahaKey, session: process.env.WAHA_SESSION || undefined }

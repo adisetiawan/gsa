@@ -1,4 +1,6 @@
 import { Elysia, status } from 'elysia'
+import { identityRoutes, sessionActorResolver } from './modules/identity/routes'
+import { createIdentityService, type IdentityOptions } from './modules/identity/service'
 import type { WhatsAppGateway } from './modules/messaging/gateway'
 import { whatsappRoutes } from './modules/messaging/operations'
 import type { WhatsAppSender } from './modules/messaging/sender'
@@ -19,11 +21,12 @@ import { settingsRoutes } from './platform/settings.routes'
 export type AppDeps = {
   db: Db
   clock: Clock
-  /**
-   * Who is calling. Until sign-in exists (T10) nobody is, so every operation
-   * answers 401. Tests inject their own resolver.
-   */
+  /** Who is calling. Defaults to the session cookie (IDN-2); tests inject their own. */
   resolveActor?: ActorResolver
+  /** Take the client IP for login rate limiting from X-Forwarded-For (set behind Caddy). */
+  trustProxy?: boolean
+  /** argon2id cost for PIN hashes; tests lower it. */
+  argon2?: IdentityOptions['argon2']
   /**
    * The WhatsApp session (WAHA adapter): the owner's WhatsApp page and the
    * `gateway` field of `/api/health`. Without one, both report `not_configured`.
@@ -39,10 +42,23 @@ export type AppDeps = {
  * consumes through Eden Treaty, so every route must declare its input and
  * response schemas, and routes must stay statically chained.
  */
-export const buildApp = ({ db, clock, resolveActor = () => null, gateway, sender }: AppDeps) => {
+export const buildApp = ({
+  db,
+  clock,
+  resolveActor,
+  trustProxy,
+  argon2,
+  gateway,
+  sender,
+}: AppDeps) => {
   const authz = createAuthz()
   const audit = createAuditLog(db, clock)
-  const operations = createOperations({ authz, audit, resolveActor })
+  const identity = createIdentityService({ db, clock, argon2 })
+  const operations = createOperations({
+    authz,
+    audit,
+    resolveActor: resolveActor ?? sessionActorResolver(identity),
+  })
   const settings = createSettingsService(db, clock)
   const events = createEventBus(db)
   // Modules register their jobs here; `start()` is called by the server entry only.
@@ -54,6 +70,9 @@ export const buildApp = ({ db, clock, resolveActor = () => null, gateway, sender
   // Started by the server entry only, like the job runner.
   const outbox = sender ? createOutboxWorker({ db, clock, sender }) : undefined
   const jobs = createJobRunner({ db, clock, timezone: () => settings.getAll().timezone })
+  jobs.registerJob('identity.purgeSessions', { daily: '03:00' }, () => {
+    identity.purgeExpiredSessions()
+  })
 
   const app = new Elysia({ prefix: '/api' })
     .onError(({ code, error, set }) => {
@@ -76,10 +95,11 @@ export const buildApp = ({ db, clock, resolveActor = () => null, gateway, sender
       },
       { response: { 200: HealthSchema, 503: HealthSchema } },
     )
+    .use(identityRoutes(identity, { trustProxy }))
     .use(settingsRoutes(settings, operations))
     .use(whatsappRoutes(gateway, operations))
 
-  return { app, operations, authz, audit, events, jobs, settings, messaging, outbox }
+  return { app, operations, authz, audit, events, jobs, settings, messaging, outbox, identity }
 }
 
 export const createApp = (deps: AppDeps) => buildApp(deps).app

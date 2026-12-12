@@ -11,6 +11,8 @@ services:
     restart: unless-stopped
     environment:
       APP_URL: ${APP_URL:-https://localhost}
+      # Only Caddy can reach the app, so X-Forwarded-For is trustworthy (login rate limit).
+      TRUST_PROXY: "true"
       WAHA_URL: http://wa-gateway:3000
       WAHA_API_KEY: ${WAHA_API_KEY:?set WAHA_API_KEY in .env}
       WAHA_SESSION: ${WAHA_SESSION:-default}

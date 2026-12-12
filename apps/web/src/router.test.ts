@@ -1,7 +1,7 @@
 import type { Role } from '@gsa/shared'
 import { describe, expect, test } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
-import { createAppRouter } from './router'
+import { createAppRouter, safeRedirect } from './router'
 
 const at = async (path: string, roles: Role[] | null) => {
   const router = createAppRouter(createMemoryHistory(), () => roles)
@@ -60,5 +60,18 @@ describe('route guards', () => {
 
   test('unknown paths show not-found', async () => {
     expect((await at('/nope/here', null)).name).toBe('not-found')
+  })
+})
+
+describe('safeRedirect', () => {
+  test.each([
+    ['/admin/members?x=1', '/admin/members?x=1'],
+    ['//evil.example', null],
+    ['/\\evil.example', null],
+    ['https://evil.example', null],
+    [undefined, null],
+    [['/a'], null],
+  ])('%j → %j', (input, expected) => {
+    expect(safeRedirect(input)).toBe(expected)
   })
 })

@@ -1,6 +1,6 @@
 import type { Static, TObject, TSchema } from '@sinclair/typebox'
 import { Value } from '@sinclair/typebox/value'
-import { status, t } from 'elysia'
+import { type Context, status, t } from 'elysia'
 import type { AuditLog, AuditSource } from './audit'
 import { type Actor, type Authz, anyRole, isAdmin, type Role } from './authz'
 import { AppError, type ErrorBody, ErrorBodySchema } from './errors'
@@ -68,6 +68,8 @@ type Responses<R extends TSchema> = {
   404: ErrorSchema
   409: ErrorSchema
   422: ErrorSchema
+  /** Rate limited. */
+  429: ErrorSchema
   /** An upstream service (the WhatsApp gateway) failed or is unreachable. */
   502: ErrorSchema
 }
@@ -75,7 +77,10 @@ type RouteHook<M extends HttpMethod, I extends TObject, R extends TSchema> = M e
   ? { query: I; response: Responses<R>; detail: { summary: string } }
   : { body: I; response: Responses<R>; detail: { summary: string } }
 
-type RouteContext = { body: unknown; query: unknown; request: Request }
+/** Elysia's cookie jar for the request: read a cookie's `.value`, or `.set()` / `.remove()` it. */
+export type Cookies = Context['cookie']
+
+type RouteContext = { body: unknown; query: unknown; request: Request; cookie: Cookies }
 
 export type Outcome<T> = { ok: true; value: T } | { ok: false; status: number; body: ErrorBody }
 
@@ -87,7 +92,14 @@ export type McpTool = {
   inputSchema: TObject
 }
 
-export type ActorResolver = (request: Request) => MaybePromise<Actor | null>
+/**
+ * Who is calling a REST operation. The identity module's resolver reads the
+ * session cookie and may re-send it to extend the session (IDN-2).
+ */
+export type ActorResolver = (ctx: {
+  request: Request
+  cookie: Cookies
+}) => MaybePromise<Actor | null>
 
 export type OperationsDeps = {
   authz: Authz
@@ -185,9 +197,9 @@ export function createOperations({ authz, audit, resolveActor }: OperationsDeps)
     op: OperationDef<M, P, I, R>,
   ) {
     register(op)
-    const handler = async ({ body, query, request }: RouteContext) => {
+    const handler = async ({ body, query, request, cookie }: RouteContext) => {
       const input = (op.method === 'GET' ? query : body) as Static<I>
-      const outcome = await execute(op, await resolveActor(request), input, 'rest')
+      const outcome = await execute(op, await resolveActor({ request, cookie }), input, 'rest')
       if (outcome.ok) return outcome.value
       return status(outcome.status as 400, outcome.body)
     }
@@ -202,6 +214,7 @@ export function createOperations({ authz, audit, resolveActor }: OperationsDeps)
         404: error,
         409: error,
         422: error,
+        429: error,
         502: error,
       },
       detail: { summary: op.description },

@@ -10,7 +10,8 @@
     "test": "bun test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "bun src/scripts/migrate.ts",
-    "db:seed": "bun src/scripts/seed.ts"
+    "db:seed": "bun src/scripts/seed.ts",
+    "create-owner": "bun src/scripts/create-owner.ts"
   },
   "dependencies": {
     "@gsa/shared": "workspace:*",
