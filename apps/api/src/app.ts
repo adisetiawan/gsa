@@ -1,5 +1,7 @@
 import { fromUtc } from '@gsa/shared'
 import { Elysia, status } from 'elysia'
+import { createInvoicesService } from './modules/billing/invoices'
+import { billingRoutes } from './modules/billing/operations'
 import { createMembershipTypes } from './modules/catalog/membership-types'
 import { catalogRoutes } from './modules/catalog/operations'
 import { createCatalogService } from './modules/catalog/service'
@@ -153,6 +155,13 @@ export const buildApp = ({
     timezone: () => settings.getAll().timezone,
     onLeave: leave.onLeave,
   })
+  const invoices = createInvoicesService({
+    db,
+    clock,
+    events,
+    timezone: () => settings.getAll().timezone,
+    dueDays: () => settings.getAll().invoiceDueDays,
+  })
   const notices = createSessionNotices({
     db,
     clock,
@@ -208,6 +217,7 @@ export const buildApp = ({
     .use(schedulingRoutes(scheduling, assignment, cloner, notices, operations))
     .use(attendanceRoutes(attendance, members, operations))
     .use(leaveRoutes(leave, operations))
+    .use(billingRoutes(invoices, operations))
     .use(
       memberRoutes(
         members,
@@ -242,6 +252,7 @@ export const buildApp = ({
     attendance,
     notices,
     leave,
+    invoices,
   }
 }
 

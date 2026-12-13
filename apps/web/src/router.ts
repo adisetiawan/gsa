@@ -35,6 +35,7 @@ const views: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = 
   'admin.skills': () => import('@/views/admin/skills/SkillsView.vue'),
   'coach.members': () => import('@/views/coach/MembersView.vue'),
   'admin.schedule': () => import('@/views/admin/schedule/ScheduleView.vue'),
+  'admin.billing': () => import('@/views/admin/billing/InvoicesView.vue'),
   'coach.schedule': () => import('@/views/coach/ScheduleView.vue'),
   'coach.leave': () => import('@/views/coach/LeaveView.vue'),
   schedule: () => import('@/views/holder/ScheduleView.vue'),
@@ -187,6 +188,24 @@ export const routes: RouteRecordRaw[] = [
       name: 'admin.members.detail',
       component: () => import('@/views/admin/MemberDetailView.vue'),
       meta: { title: 'nav.members' },
+    },
+    {
+      path: 'billing/new',
+      name: 'admin.billing.new',
+      component: () => import('@/views/admin/billing/InvoiceFormView.vue'),
+      meta: { title: 'billing.new' },
+    },
+    {
+      path: 'billing/:id/edit',
+      name: 'admin.billing.edit',
+      component: () => import('@/views/admin/billing/InvoiceFormView.vue'),
+      meta: { title: 'billing.edit' },
+    },
+    {
+      path: 'billing/:id',
+      name: 'admin.billing.detail',
+      component: () => import('@/views/admin/billing/InvoiceView.vue'),
+      meta: { title: 'nav.billing' },
     },
     {
       path: 'accounts/new',

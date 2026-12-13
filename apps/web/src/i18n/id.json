@@ -767,5 +767,96 @@
         "error": "Izin tidak dapat ditarik. Silakan coba lagi."
       }
     }
+  },
+  "billing": {
+    "new": "Tagihan baru",
+    "edit": "Ubah tagihan",
+    "search": "Cari nomor, nama atau telepon",
+    "statusFilter": "Tampilkan tagihan",
+    "tabs": {
+      "all": "Semua",
+      "issued": "Belum lunas",
+      "overdue": "Terlambat",
+      "paid": "Lunas",
+      "draft": "Draf",
+      "void": "Batal"
+    },
+    "status": {
+      "draft": "Draf",
+      "issued": "Belum lunas",
+      "paid": "Lunas",
+      "void": "Batal",
+      "overdue": "Terlambat"
+    },
+    "loadFailed": "Tagihan tidak dapat dimuat.",
+    "empty": "Tidak ada tagihan di sini.",
+    "noNumber": "Draf",
+    "due": "jatuh tempo {date}",
+    "left": "sisa {amount}",
+    "shown": "{shown} dari {total}",
+    "more": "Tampilkan lagi",
+    "total": "Total",
+    "paid": "Dibayar",
+    "balance": "Sisa",
+    "notFound": "Tagihan ini tidak ditemukan.",
+    "issuedOn": "Terbit",
+    "dueOn": "Jatuh tempo",
+    "payments": "Pembayaran",
+    "recordedBy": "Dicatat oleh {name}",
+    "voidNote": "Tagihan ini dibatalkan: tidak lagi dihitung di total mana pun.",
+    "issue": "Terbitkan tagihan",
+    "issueHint": "Saat diterbitkan, tagihan mendapat nomor berikutnya dan tanggal hari ini. Kosongkan jatuh tempo untuk memakai bawaan klub.",
+    "dueDate": "Jatuh tempo",
+    "recordPayment": "Catat pembayaran",
+    "amount": "Jumlah ({currency})",
+    "payAll": "Seluruh sisa",
+    "paidOn": "Dibayar pada",
+    "method": "Cara bayar",
+    "methodPlaceholder": "mis. Transfer BCA",
+    "paidOnHint": "Kosongkan tanggal untuk hari ini.",
+    "void": "Batalkan tagihan",
+    "voidConfirm": "Batalkan tagihan ini? Tagihan tetap tercantum tetapi tidak lagi dihitung. Tidak bisa dikembalikan.",
+    "voidConfirmPaid": "Batalkan tagihan ini? Pembayaran yang sudah dicatat juga tidak lagi dihitung. Tidak bisa dikembalikan.",
+    "voidYes": "Ya, batalkan",
+    "keep": "Biarkan",
+    "done": {
+      "issued": "Tagihan diterbitkan.",
+      "paid": "Pembayaran dicatat.",
+      "voided": "Tagihan dibatalkan."
+    },
+    "backToInvoice": "Kembali ke tagihan",
+    "cannotEdit": "Tagihan ini tidak bisa diubah: sudah lunas, dibatalkan atau tidak ada.",
+    "family": "Keluarga",
+    "findFamily": "Cari Anggota dengan nama atau nomor",
+    "noneFound": "Tidak ada Anggota yang cocok.",
+    "change": "Ganti",
+    "lines": "Rincian",
+    "description": "Keterangan",
+    "descriptionPlaceholder": "mis. Seragam",
+    "member": "Anggota",
+    "noMember": "Tanpa Anggota",
+    "removeLine": "Hapus",
+    "addLine": "Tambah rincian",
+    "discountHint": "Awali jumlah dengan − (minus) untuk potongan.",
+    "dueHint": "Opsional. Kosong: jumlah hari bawaan klub setelah terbit.",
+    "saveIssue": "Simpan dan terbitkan",
+    "saveDraft": "Simpan sebagai draf",
+    "save": "Simpan",
+    "error": {
+      "error": "Gagal. Silakan coba lagi.",
+      "stale": "Tagihan berubah sementara itu; inilah keadaannya sekarang.",
+      "field": {
+        "dueDate": "Jatuh tempo tidak boleh sebelum tanggal terbit.",
+        "lines": "Periksa rincian: minimal satu, dan total tidak boleh di bawah 0 atau di bawah yang sudah dibayar.",
+        "amount": "Isi jumlah di atas 0, tidak lebih dari sisa.",
+        "paidOn": "Tanggal bayar tidak boleh di masa depan.",
+        "method": "Isi cara bayar (paling banyak 60 karakter)."
+      },
+      "line": {
+        "description": "Rincian {n}: isi keterangan (paling banyak 200 karakter).",
+        "amount": "Rincian {n}: isi jumlah selain 0.",
+        "memberId": "Rincian {n}: Anggota itu bukan dari keluarga ini."
+      }
+    }
   }
 }

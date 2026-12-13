@@ -4,6 +4,7 @@
  * its own `schema.ts` and re-exports it here.
  */
 
+export * from '../modules/billing/schema'
 export * from '../modules/catalog/schema'
 export * from '../modules/identity/schema'
 export * from '../modules/members/schema'

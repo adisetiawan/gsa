@@ -481,7 +481,7 @@ Every task is done only when:
 
 ## Phase 5 — Billing and coach pay (two parallel tracks)
 
-- [ ] **T28: Invoices and payments** (BIL-1, BIL-2, BIL-8)
+- [x] **T28: Invoices and payments** (BIL-1, BIL-2, BIL-8)
   - Acceptance:
     - Invoice and line tables, with `INV-YYYY-NNNN` sequence numbers.
     - Manual invoice create and edit.
@@ -490,6 +490,12 @@ Every task is done only when:
     - Admin invoice list (filters: status, overdue) and detail page.
   - Verify: tests for numbering across a year boundary, partial→paid, and that void is excluded from totals.
   - Files: `modules/billing/{schema,invoices,payments,operations}.ts`, `apps/web/src/routes/admin/invoices/*`
+  - Notes (done 2026-12-13):
+    - **Files:** `modules/billing/schema.ts` (`invoices`, `invoice_lines`, `payments`; migration 0016), `invoices.ts` (the service, payments included, so no separate `payments.ts`), `operations.ts`. Web: `views/admin/billing/InvoicesView.vue` (`/admin/billing`, the existing nav item), `InvoiceView.vue` (`/admin/billing/:id`), `InvoiceFormView.vue` (`/admin/billing/new` and `/:id/edit`), `components/billing/InvoiceStatus.vue`; `errorPath` in `api/errors.ts` (with its first tests).
+    - **API:** `invoices.list` (`GET /admin/invoices`: `status`, `overdue`, `accountId`, `q`, `limit`, `offset` → `{ items, total, sums }`), `invoices.get` (`GET /admin/invoices/one`), `invoices.create` (`POST /admin/invoices`), `invoices.update` (`PATCH /admin/invoices`), `invoices.issue` (`POST /admin/invoices/issue`), `invoices.void` (`POST /admin/invoices/void`, destructive), `invoices.pay` (`POST /admin/invoices/payments`). Owner and staff; all MCP tools; each audited with status, number and totals before and after. Details carry lines (with Member), payments (with who recorded them) and the Account's Members for the line picker. The event `invoice.issued` is declared and emitted.
+    - **Decisions within the spec:** numbered on issue, by club-local issue year (max seq + 1 in the issuing transaction; unique `(year, seq)` and `number`); `paid` and overdue are derived in SQL, not stored. A total below 0 cannot be issued; zero is paid at once. No overpayment and no payment edits or deletes; payment dates not in the future. A paid invoice cannot be voided or edited; a partly paid one can be voided (its payments then stop counting, and the confirmation says so). An issued invoice's lines can change but not below what is paid. Phone search accepts "0813…" and "+62 813…". The family is chosen through a Member search, and a new line defaults to the chosen Member (or the only Member).
+    - **Verified in the browser** at 375×812 against the real API: the list with sums, tabs, an overdue invoice in red with what is left; recorded the rest of a part-paid invoice with **Seluruh sisa** and it became **Lunas** without edit or void; created an invoice for Zahra's family with a discount line (total Rp 135.000), saved and issued it (INV-2026-0003, due in 7 days), voided it through the confirmation, and saw the sums leave it out; edited a draft's amount. Fixed on the way: the number and due date line was cut off on a phone, so it now wraps.
+    - **Mutation checks:** 51 API and 42 web mutations. Survivors led to tests for a draft with a negative total not counting as paid, due today not being overdue, paid invoices not being overdue, payment order by paid date, fractions and huge amounts refused by the service itself (the REST schema already refuses them), lines alone keeping the due date, a field error clearing after success, the void confirmation closing after a failure, a blank description, the only Member preselected on a new line, and `errorPath` taking the first issue. Equivalent and simplified: the "Membership without a Member" check (the lookup already fails) and the minus sign when loading a discount (`toMajor` keeps it).
 
 - [ ] **T29: Billing-day run** (BIL-3, BIL-4, BIL-5)
   - Acceptance:
@@ -498,6 +504,7 @@ Every task is done only when:
     - Prorated invoice when a mid-period Membership is assigned.
     - Sibling discount lines.
     - Period Memberships come from `memberships` (T20): a month is billed while the Membership has started and its end date (the last day that counts) is empty or in that month or later.
+    - Invoices from T28 (`createInvoicesService` in `modules/billing/invoices.ts`): lines have `kind` `period` and `discount` here (the service's `saveLines` writes `manual` only, so add a way to pass the kind). "Once per Account per period" needs its own constraint, e.g. a `period` column on `invoices` with a unique `(account_id, period)`. Issue through the same numbering (`issueIn`) so `invoice.issued` fires.
   - Verify: table-driven unit tests for proration and the sibling discount (1, 2 and 3 kids; adult plus kids; kid with a pack); job run-twice test.
   - Files: `modules/billing/{billing-run,proration,sibling-discount}.ts`, tests
 
@@ -506,6 +513,7 @@ Every task is done only when:
     - On `membership.assigned` for a pack: issued invoice plus credit grant.
     - On `session.completed` / `attendance.changed`: consume a credit, or reverse one, from the soonest-expiring eligible pack.
     - `absent_consumes_credit` honoured.
+    - The pack invoice uses T28's invoices with a `pack` line (`membershipId` set) and is issued in the same transaction as the assignment.
     - Flag `attended_without_membership`.
     - Subscribe to `membership.assigned` (T20) with `phase: 'inTransaction'`: the payload has `kind`, `startDate` and `endDate` (a pack's end is set at assignment and is when its credits expire). A pack's end date can later be moved by staff (`memberships.update`); decide whether that moves the grant's expiry.
     - Subscribe to `session.completed` and `attendance.changed` (T25) with `phase: 'inTransaction'`. `session.completed` carries only `sessionId`: read its marks from `attendance` (status per Member). `attendance.changed` lists `{ memberId, before, after }`; `before` is `null` for a Member marked for the first time, and equals `after` when only the remark changed (no credit change then).
@@ -517,6 +525,7 @@ Every task is done only when:
     - Holder sees invoices, lines, balance and pack credits remaining.
     - "Invoice issued" message.
     - Due-before, due-day and overdue-every-N reminder job.
+    - Subscribe to `invoice.issued` (T28, `{ invoiceId, accountId }`, emitted inside the issuing transaction) for the "invoice issued" message. Status is derived (`statusOf` in `invoices.ts`): remind only `issued` invoices with a balance, which already excludes paid and void ones.
   - Verify: test that a holder sees only their own invoices; job run-twice test; paid invoices get no reminders.
   - Files: `modules/billing/jobs.ts`, `apps/web/src/routes/holder/invoices*`
 

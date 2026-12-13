@@ -272,7 +272,11 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
   - status: `draft | issued | paid | void`
   - issue date and due date
   - total, amount paid and balance
+
+  A draft has no number; issuing gives it the next number in the club-local year of its issue date, so voided drafts leave no gaps. A voided issued invoice keeps its number. The issue date is today in club time. The due date is the one given, else the draft's, else `invoice_due_days` after issuing; it is never before the issue date. A total below 0 cannot be issued (a draft may hold one while staff work on it). `paid` is not stored: an `issued` invoice whose payments cover its total is `paid`, so a total of 0 is paid on issue, and an invoice is overdue while it is `issued`, unpaid, and past its due date. Lines carry a kind (`manual` here; `period`, `pack` and `discount` are for the billing run and packs). A line's Member must be one of the Account's, and its Membership that Member's. Amounts are whole minor units, non-zero, negative for a discount or credit.
 - BIL-2: Payments record amount, date, method (free text) and who recorded them. Partial payments are allowed. When the balance reaches 0 the invoice becomes `paid`. A `void` invoice is excluded from all totals.
+
+  A payment is above 0 and at most the balance (no overpayment, so no credit to carry), dated today or earlier in club time, with a method of up to 60 characters. Payments are recorded only on an `issued` invoice that is not yet paid; they cannot be edited or removed. Lists add up total, paid and balance without void invoices; a void invoice still shows what was paid on it.
 - BIL-3: The period billing job runs daily and acts only on `billing_day`. For each Account it creates one invoice for the coming period, with one line per current period Membership, and issues it with `due = billing_day + invoice_due_days`. It runs at most once per Account per period.
 - BIL-4: Proration: a period Membership that starts mid-period gets an invoice when it is assigned. Its line is prorated by days remaining: `price × remaining_days / days_in_period`, rounded to a whole currency unit.
 - BIL-5: Sibling discount, per invoice:
@@ -288,6 +292,8 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
 
   Changing attendance reverses the consumption. If no eligible pack or period Membership covers the session, the attendance is flagged `attended_without_membership`.
 - BIL-8: Staff can create manual invoices and lines, edit `draft` and `issued` invoices, void invoices, and record payments.
+
+  An invoice has 1–50 lines, each with a description (1–200 characters, trimmed). Editing replaces the lines and/or changes the due date; an issued invoice's new total cannot fall below what has been paid. Paid and void invoices cannot change (409 `invoice_paid`, `invoice_void`). Voiding is final; a paid invoice cannot be voided, a partly paid one can. Operations (owner and staff, all MCP tools): `invoices.list` (status, overdue, Account, search by number, name or phone; newest first, overdue oldest due first; paged, with the count and sums of every match), `invoices.get`, `invoices.create` (draft, or `issue: true`), `invoices.update`, `invoices.issue`, `invoices.void` (destructive) and `invoices.pay`. Issuing emits `invoice.issued` (`invoiceId`, `accountId`) for the message (BIL-10).
 - BIL-9: Holders see their Account's invoices, lines and balances, and their pack credits remaining.
 - BIL-10: Invoice messages:
   - An "invoice issued" WhatsApp message is sent when an invoice is issued.

@@ -107,6 +107,12 @@ Migrations run when the app starts. To roll back, set `APP_IMAGE` to an earlier 
 - Every change is kept in **Riwayat**; nothing is deleted. Saving without a change and without a note records nothing.
 - Parents see their child's level, the skills of that level, and the achievements with the coach's notes, from the child's page. They cannot change anything.
 
+## Billing
+
+- **Tagihan** lists every invoice, newest first, with the total, paid and balance (**Sisa**) of what is shown; void ones never count. Tabs: **Belum lunas**, **Terlambat** (oldest due first), **Lunas**, **Draf**, **Batal**. Search by invoice number, name or phone.
+- **Tagihan baru:** find the family by one of its Members, add lines (a Member per line is optional; start an amount with a minus for a discount), optionally a due date, then **Simpan dan terbitkan** or **Simpan sebagai draf**. Issuing gives the next number (`INV-2026-0001`, restarting each year) and today's date; an empty due date means the club's `invoiceDueDays` (7 by default).
+- On an invoice: **Terbitkan tagihan** for a draft; **Catat pembayaran** (amount, **Seluruh sisa** for the rest, date, how) for an unpaid one; it becomes **Lunas** when nothing is left. Payments cannot be undone; if one was wrong, void the invoice and make a new one. **Ubah tagihan** changes lines or the due date until it is paid. **Batalkan tagihan** voids it for good (not once paid).
+
 ## Accounts and invites
 
 - Admins add people under **Akun**. The new Account gets a WhatsApp invite with a link to `APP_URL/invite` and a code valid for 72 hours, so `APP_URL` must be the address people actually open.
