@@ -73,6 +73,16 @@ const cloned = computed(() => {
   return Number.isInteger(n) && n > 0 ? n : null
 })
 
+/** SCH-8: a scheduled session with a coach on leave needs cover. */
+const needsCover = (s: Session) => s.onLeave.length > 0
+const day = (d: string) => fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })
+const leavePeriod = (n: Week['leave'][number]) =>
+  n.kind === 'days'
+    ? `${day(n.startDate)} – ${day(n.endDate)}`
+    : n.kind === 'hours'
+      ? `${day(n.startDate)}, ${n.startTime}–${n.endTime}`
+      : day(n.startDate)
+
 const statusTone: Record<Session['status'], string> = {
   scheduled: '',
   cancelled: 'bg-slate-200 text-slate-700',
@@ -126,6 +136,15 @@ const statusTone: Record<Session['status'], string> = {
       {{ t('schedule.timezone', { tz: week.timezone }) }}
     </p>
 
+    <section v-if="week && week.leave.length > 0" class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3" data-test="leave">
+      <h2 class="text-sm font-medium text-amber-900">{{ t('schedule.leaveTitle') }}</h2>
+      <ul class="mt-1 flex flex-col gap-1 text-sm text-amber-900">
+        <li v-for="n in week.leave" :key="n.id" data-test="leave-notice">
+          <span class="font-medium">{{ n.coach.name }}</span> · <span class="tabular-nums">{{ leavePeriod(n) }}</span> · {{ n.reason }}
+        </li>
+      </ul>
+    </section>
+
     <p v-if="failed" role="alert" class="mt-4 text-sm text-red-700">{{ t('schedule.loadFailed') }}</p>
     <div v-else-if="!week" class="mt-4 text-slate-500">{{ t('app.loading') }}</div>
     <div v-else class="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-7 lg:gap-2">
@@ -156,7 +175,11 @@ const statusTone: Record<Session['status'], string> = {
               class="block w-full rounded-lg border bg-white px-3 py-2 text-left hover:bg-slate-50 disabled:cursor-not-allowed"
               :class="[
                 s.status === 'cancelled' ? 'opacity-60 line-through decoration-slate-400' : '',
-                selecting && selected.includes(s.id) ? 'border-primary ring-2 ring-primary' : 'border-slate-200',
+                selecting && selected.includes(s.id)
+                  ? 'border-primary ring-2 ring-primary'
+                  : needsCover(s)
+                    ? 'border-amber-400'
+                    : 'border-slate-200',
               ]"
               data-test="session"
             >
@@ -167,6 +190,9 @@ const statusTone: Record<Session['status'], string> = {
                 <span :class="s.memberCount > s.capacity ? 'font-medium text-amber-700' : ''" data-test="filled">{{ t('schedule.filled', { n: s.memberCount, capacity: s.capacity }) }}</span>
               </span>
               <span class="block truncate text-xs text-slate-500" data-test="coaches">{{ s.coaches.map((c) => c.name).join(', ') }}</span>
+              <span v-if="needsCover(s)" class="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900" data-test="needs-cover">
+                {{ t('schedule.needsCover') }}
+              </span>
               <span v-if="s.status !== 'scheduled'" class="mt-1 inline-block rounded-full px-2 py-0.5 text-xs no-underline" :class="statusTone[s.status]" data-test="status">
                 {{ t(`schedule.status.${s.status}`) }}
               </span>

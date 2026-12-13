@@ -683,7 +683,11 @@
       "keep": "Keep it",
       "done": "Session cancelled. {n} message is being sent. | Session cancelled. {n} messages are being sent.",
       "doneQuiet": "Session cancelled. Nobody was messaged."
-    }
+    },
+    "needsCover": "Needs cover",
+    "onLeave": "On leave: {names}. Choose another coach below, or cancel the session.",
+    "onLeaveTag": "on leave",
+    "leaveTitle": "Coaches on leave this week"
   },
   "attendance": {
     "title": "Attendance",
@@ -720,6 +724,48 @@
       "title": "Attendance",
       "empty": "No attendance recorded yet.",
       "more": "Show more"
+    }
+  },
+  "leave": {
+    "intro": "Tell the club when you can’t coach. Staff are told on WhatsApp and find cover for your sessions.",
+    "kind": "How long",
+    "kinds": {
+      "day": "One day",
+      "days": "Several days",
+      "hours": "Some hours"
+    },
+    "date": "Date",
+    "from": "From",
+    "until": "Until",
+    "startTime": "From",
+    "endTime": "Until",
+    "reason": "Reason",
+    "reasonPlaceholder": "e.g. Sick, family event",
+    "submit": "Send leave notice",
+    "sent": "Leave sent for {period}. Staff have been told.",
+    "noSessions": "None of your sessions fall in this time.",
+    "needCover": "This session needs cover: | These {n} sessions need cover:",
+    "mine": "Your leave",
+    "empty": "No leave coming up.",
+    "loadFailed": "Your leave could not be loaded.",
+    "withdraw": "Withdraw",
+    "withdrawConfirm": "Withdraw this leave?",
+    "withdrawYes": "Yes, withdraw",
+    "keep": "Keep it",
+    "started": "Started: ask staff to change it.",
+    "error": {
+      "error": "The leave could not be sent. Please try again.",
+      "field": {
+        "date": "Choose a date that is not over, at most a year ahead.",
+        "endDate": "The last day must come after the first, at most 60 days in all.",
+        "startTime": "Choose a start time.",
+        "endTime": "The end must be after the start, and not over yet.",
+        "reason": "Give a reason, up to 200 characters."
+      },
+      "withdraw": {
+        "started": "That leave has already started, so it can no longer be withdrawn.",
+        "error": "The leave could not be withdrawn. Please try again."
+      }
     }
   }
 }

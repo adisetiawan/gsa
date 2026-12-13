@@ -5,7 +5,7 @@ import { MemberStatusSchema } from '../members/operations'
 import type { AssignmentService } from './assignment'
 import { CLONE_LIMITS, type CloneService } from './clone'
 import type { SessionNotices } from './notices'
-import { SESSION_STATUSES } from './schema'
+import { LEAVE_KINDS, SESSION_STATUSES } from './schema'
 import type { SchedulingService } from './service'
 
 const ADMINS = ['owner', 'staff'] as const
@@ -32,6 +32,20 @@ export const SessionSchema = t.Object({
   ]),
   coaches: t.Array(Ref),
   memberCount: t.Number(),
+  /** SCH-8: ids of its coaches with leave during it; any means it needs cover. */
+  onLeave: t.Array(t.String()),
+})
+export const LeaveSchema = t.Object({
+  id: t.String(),
+  coach: Ref,
+  kind: t.Union([t.Literal(LEAVE_KINDS[0]), t.Literal(LEAVE_KINDS[1]), t.Literal(LEAVE_KINDS[2])]),
+  startDate: t.String(),
+  endDate: t.String(),
+  startTime: t.Union([t.String(), t.Null()]),
+  endTime: t.Union([t.String(), t.Null()]),
+  startsAt: t.String(),
+  endsAt: t.String(),
+  reason: t.String(),
 })
 const RosterSchema = t.Array(
   t.Object({
@@ -98,7 +112,7 @@ export const schedulingOperations = (
     week: defineOperation({
       name: 'sessions.week',
       description:
-        'The Monday–Sunday week (club timezone) containing a date (default today), with its sessions in start order. Times are club-local; startsAt and endsAt are UTC.',
+        'The Monday–Sunday week (club timezone) containing a date (default today), with its sessions in start order and the coaches’ leave notices during it. Times are club-local; startsAt and endsAt are UTC. A scheduled session whose onLeave lists coach ids needs cover (SCH-8).',
       method: 'GET',
       path: '/admin/sessions',
       roles: ADMINS,
@@ -109,6 +123,7 @@ export const schedulingOperations = (
         endDate: t.String(),
         timezone: t.String(),
         items: t.Array(SessionSchema),
+        leave: t.Array(LeaveSchema),
       }),
       handler: ({ input }) => service.week(input.week),
     }),

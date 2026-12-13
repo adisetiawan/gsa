@@ -95,3 +95,38 @@ export const attendance = sqliteTable(
     index('attendance_member_idx').on(table.memberId),
   ],
 )
+
+export const LEAVE_KINDS = ['day', 'days', 'hours'] as const
+export type LeaveKind = (typeof LEAVE_KINDS)[number]
+
+/**
+ * SCH-8 (ADR 0006): a coach's leave notice. It takes effect when submitted and
+ * needs no approval. The club-local dates and times are kept as entered; the
+ * UTC span is what overlap is judged on. Withdrawing deletes it (the audit
+ * log keeps the record). Needs-cover is not stored: a scheduled session needs
+ * cover while one of its coaches has a notice overlapping it.
+ */
+export const leaveNotices = sqliteTable(
+  'leave_notices',
+  {
+    id: text('id').primaryKey(),
+    accountId: text('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    kind: text('kind', { enum: LEAVE_KINDS }).notNull(),
+    /** Club-local `YYYY-MM-DD`; equal to `endDate` unless `kind` is `days`. */
+    startDate: text('start_date').notNull(),
+    endDate: text('end_date').notNull(),
+    /** Club-local `HH:mm`, only for `hours`. */
+    startTime: text('start_time'),
+    endTime: text('end_time'),
+    startsAt: text('starts_at').notNull(),
+    endsAt: text('ends_at').notNull(),
+    reason: text('reason').notNull(),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => [
+    index('leave_notices_account_idx').on(table.accountId, table.endsAt),
+    index('leave_notices_ends_at_idx').on(table.endsAt),
+  ],
+)

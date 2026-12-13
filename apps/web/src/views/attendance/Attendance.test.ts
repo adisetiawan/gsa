@@ -48,6 +48,7 @@ const session = (over: Record<string, unknown> = {}) => ({
   status: 'scheduled',
   coaches: [{ id: 'a1', name: 'Coach Budi' }],
   memberCount: 3,
+  onLeave: [] as string[],
   ...over,
 })
 const person = (id: string, name: string, over: Record<string, unknown> = {}) => ({

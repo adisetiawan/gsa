@@ -91,6 +91,7 @@ const session = (over: Record<string, unknown> = {}) => ({
   status: 'scheduled',
   coaches: [BUDI],
   memberCount: 0,
+  onLeave: [] as string[],
   members: [] as unknown[],
   ...over,
 })
@@ -99,6 +100,7 @@ const WEEK = (startDate = '2026-03-02', items: unknown[] = []) => ({
   endDate: startDate === '2026-03-02' ? '2026-03-08' : '2026-03-15',
   timezone: 'Asia/Jakarta',
   items,
+  leave: [] as unknown[],
 })
 
 async function open(path: string, component: unknown) {
@@ -498,6 +500,98 @@ describe('attendance link (SCH-6)', () => {
   test('not before the start, nor for a cancelled session', async () => {
     expect((await at('2026-03-04T08:59:59.999Z')).exists()).toBe(false)
     expect((await at('2026-03-05T00:00:00Z', { status: 'cancelled' })).exists()).toBe(false)
+  })
+})
+
+describe('needs cover (SCH-8)', () => {
+  const LEAVE = (over: Record<string, unknown> = {}) => ({
+    id: 'l1',
+    coach: BUDI,
+    kind: 'day',
+    startDate: '2026-03-04',
+    endDate: '2026-03-04',
+    startTime: null,
+    endTime: null,
+    startsAt: '2026-03-03T17:00:00.000Z',
+    endsAt: '2026-03-04T17:00:00.000Z',
+    reason: 'Sakit',
+    ...over,
+  })
+
+  test('a session with a coach on leave is marked; the week lists its leave with reasons', async () => {
+    fake.week.mockResolvedValue(
+      ok({
+        ...WEEK('2026-03-02', [
+          session({ onLeave: [BUDI.id] }),
+          session({ id: 's2', startTime: '18:00' }),
+        ]),
+        leave: [
+          LEAVE(),
+          LEAVE({
+            id: 'l2',
+            coach: CITRA,
+            kind: 'days',
+            startDate: '2026-03-01',
+            endDate: '2026-03-03',
+            reason: 'Keluarga',
+          }),
+          LEAVE({
+            id: 'l3',
+            kind: 'hours',
+            startDate: '2026-03-06',
+            endDate: '2026-03-06',
+            startTime: '13:00',
+            endTime: '15:00',
+            reason: 'Dokter',
+          }),
+        ],
+      }),
+    )
+    const { wrapper } = await open('/admin/schedule', ScheduleView)
+    const [flagged, other] = wrapper.findAll('[data-test=session]')
+    expect(flagged?.get('[data-test=needs-cover]').text()).toBe('Needs cover')
+    expect(flagged?.classes()).toContain('border-amber-400')
+    expect(other?.find('[data-test=needs-cover]').exists()).toBe(false)
+    expect(other?.classes()).toContain('border-slate-200')
+    expect(wrapper.get('[data-test=leave] h2').text()).toBe('Coaches on leave this week')
+    expect(texts(wrapper, '[data-test=leave-notice]')).toEqual([
+      'Coach Budi · Wed 4 Mar · Sakit',
+      'Coach Citra · Sun 1 Mar – Tue 3 Mar · Keluarga',
+      'Coach Budi · Fri 6 Mar, 13:00–15:00 · Dokter',
+    ])
+  })
+
+  test('no leave this week shows no list; a selected session shows as selected', async () => {
+    fake.week.mockResolvedValue(ok(WEEK('2026-03-02', [session({ onLeave: [BUDI.id] })])))
+    const { wrapper } = await open('/admin/schedule', ScheduleView)
+    expect(wrapper.find('[data-test=leave]').exists()).toBe(false)
+    await wrapper.get('[data-test=select]').trigger('click')
+    await wrapper.get('[data-test=session]').trigger('click')
+    expect(wrapper.get('[data-test=session]').classes()).toContain('border-primary')
+    expect(wrapper.get('[data-test=session]').classes()).not.toContain('border-amber-400')
+  })
+
+  test('the session page names the coaches on leave and tags them', async () => {
+    fake.one.mockResolvedValue(
+      ok(session({ coaches: [BUDI, CITRA], onLeave: [CITRA.id, BUDI.id] })),
+    )
+    const { wrapper } = await open('/admin/schedule/s1', SessionFormView)
+    expect(wrapper.get('[data-test=on-leave]').text()).toBe(
+      'On leave: Coach Budi, Coach Citra. Choose another coach below, or cancel the session.',
+    )
+    expect(wrapper.findAll('[data-test=leave-tag]')).toHaveLength(2)
+    fake.one.mockResolvedValue(ok(session({ coaches: [BUDI, CITRA], onLeave: [CITRA.id] })))
+    const one = (await open('/admin/schedule/s1', SessionFormView)).wrapper
+    expect(one.get('[data-test=on-leave]').text()).toContain('On leave: Coach Citra.')
+    const tagged = one
+      .findAll('fieldset label')
+      .filter((l) => l.find('[data-test=leave-tag]').exists())
+      .map((l) => l.text())
+    expect(tagged).toEqual(['Coach Citra on leave'])
+    fake.one.mockResolvedValue(ok(session()))
+    const none = (await open('/admin/schedule/s1', SessionFormView)).wrapper
+    expect(none.find('[data-test=on-leave]').exists()).toBe(false)
+    expect(none.find('[data-test=leave-tag]').exists()).toBe(false)
   })
 })
 

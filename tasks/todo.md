@@ -460,7 +460,7 @@ Every task is done only when:
     - **Verified in the browser** at 375×812 against the real API: one reminder run queued three messages for a session the next day (one holder with two children named together, another holder, the coach). Staff cancelled it from the session page with a reason; the page said three messages were going out and showed the session as cancelled with its Members, and the outbox held one notice each for the coach and the two holders, with the reason.
     - **Mutation checks:** 32 API and 13 web mutations caught. Survivors led to tests for dates when the server is west of UTC (the formatter is now built per call, so the test can change the timezone), coaches of another session hearing nothing, the count after a rerun, cancelled and completed sessions inside the window, reminding from the tick's time rather than its slot, and the error clearing after a failed try.
 
-- [ ] **T27: Leave notices and needs-cover** (SCH-8)
+- [x] **T27: Leave notices and needs-cover** (SCH-8)
   - Acceptance:
     - Coach submits a single-day, day-range or hour-range notice, and can withdraw a future one.
     - Staff get a WhatsApp alert.
@@ -470,6 +470,12 @@ Every task is done only when:
     - Cancelling (T26, `notices.cancel`) emits no event: clear `needs_cover` there, in the same transaction, or have needs-cover readers ignore cancelled sessions.
   - Verify: unit tests of the overlap matrix for the three range kinds; integration tests that flags set and clear.
   - Files: `modules/scheduling/leave.ts`, `apps/web/src/routes/coach/leave.vue`
+  - Notes (done 2026-12-13):
+    - **Files:** `modules/scheduling/leave.ts` (span, needs-cover lookup, the week's leave, the service) and `leave-operations.ts`; `leave_notices` table (migration 0015). Sessions gain `onLeave` (in `service.ts`), the week gains `leave`. Web: `views/coach/LeaveView.vue` at `/coach/leave` (the nav item already existed); the admin week grid marks **Needs cover** and lists the week's leave; the session page names the coaches on leave and tags them in the coach list.
+    - **API:** `leave.create` (`POST /coach/leave`, `{ kind: day | days | hours, date, endDate?, startTime?, endTime?, reason }`), `leave.mine` (`GET /coach/leave`), `leave.withdraw` (`POST /coach/leave/withdraw`, `{ id }`): coach only, so not MCP tools. `create` returns the notice and the sessions that now need cover, and audits the span, reason, session ids and how many were alerted; `withdraw` audits the notice it removed. `sessions.week` returns `leave` (notices overlapping the week, with coach and reason) and every session view has `onLeave` (its coaches with leave during it, scheduled sessions only). The clone service gets `onLeave` in `app.ts`.
+    - **Decisions within the spec:** needs-cover is derived, not a stored flag, so it clears on unassign, cancel (the T26 carry-over), completion and withdrawal without anyone writing to it; a session added during the leave is flagged too. A notice may be under way but not over, at most a year ahead; ranges are 2–60 days; a reason is required (200 characters). Withdrawing deletes the notice (the audit log keeps it) and tells nobody; only the coach's own, before it starts (409 `leave_started`). The alert goes to the owner and staff, never the coach themself, once per notice (dedupe `leave:<id>`), and links to the week of the leave's first day. The `leave.notice` template has no `{reason}`, so staff see the reason on the week grid, not in the message; no message type was added or changed. The coach list of the session form tags who is on leave.
+    - **Verified in the browser** at 375×812 against the real API: Coach Budi gave a day's leave for a Monday; the page listed his two sessions that day as needing cover (not Coach Citra's session in between), and the outbox held one alert each for the owner and staff with both sessions and the week link. He added an hours leave for Wednesday and withdrew it. Staff saw "Coaches on leave this week" with the reason and **Needs cover** on Budi's two sessions; the session page said who was on leave and tagged him; after Citra replaced him on one session, only the other stayed flagged. Checked in Indonesian too.
+    - **Mutation checks:** 52 API and 40 web mutations. Survivors led to tests for leave touching a session's end, the clone check's own coach and boundaries, an Account with both owner and staff roles (one alert), the alert count, a time range with only the end filled, a withdrawal error clearing, the date field's width, and the empty message with notices shown. Equivalent and simplified: counting alerts by enqueue result (a new notice is never deduped), and the explicit plural count on "need cover" (vue-i18n picks the form from `n`). Kept as defensive: the 404 for a coach Account that does not exist (the actor always does).
 
 **▶ Checkpoint D**
 
@@ -521,6 +527,7 @@ Every task is done only when:
     - Skip coaches whose leave overlaps.
     - Recalculate when a session is edited or reopened.
     - Subscribe to `session.completed` (T25). Attendance edits (`attendance.changed`) do not change pay; a session cannot be reopened yet, so recalculation starts with session edits.
+    - The leave check is `LeaveService.onLeave(accountId, startsAt, endsAt)` (T27). Withdrawn leave is deleted, so it never counts; leave given after a session was completed still overlaps it, so decide whether a recalculation should then drop the coach's row.
   - Verify: tests that a rate change leaves past rows unchanged, the leave skip, recalculation, and that staff cannot set rates.
   - Files: `modules/coach-pay/{schema,rates,pay}.ts`, admin rates UI
 
@@ -538,6 +545,7 @@ Every task is done only when:
 
 - [ ] **T34: Admin dashboard** (DSH-1)
   - Acceptance: every DSH-1 card, each with a count and a link to the filtered list.
+  - "Sessions that need cover" are scheduled sessions with a non-empty `onLeave` (T27); `coachesOnLeave(db, ids)` in `scheduling/leave.ts` answers it for many sessions at once, and the week grid (`/admin/schedule?week=`) is the list to link to.
   - Verify: integration test of the overview query; manual check against seed data.
   - Files: `modules/dashboard/*`, `apps/web/src/routes/admin/index.vue`
 

@@ -42,6 +42,7 @@ const coachSession = (over: Record<string, unknown> = {}) => ({
   status: 'scheduled',
   coaches: [BUDI],
   memberCount: 2,
+  onLeave: [] as string[],
   members: [
     { id: 'm1', name: 'Ayu', memberNo: 'GSA-0001', avatarUrl: '/api/members/avatar?file=a.webp' },
     { id: 'm2', name: 'Zahra', memberNo: 'GSA-0002', avatarUrl: null },

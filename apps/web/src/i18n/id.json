@@ -683,7 +683,11 @@
       "keep": "Jangan batalkan",
       "done": "Sesi dibatalkan. {n} pesan sedang dikirim. | Sesi dibatalkan. {n} pesan sedang dikirim.",
       "doneQuiet": "Sesi dibatalkan. Tidak ada pesan yang dikirim."
-    }
+    },
+    "needsCover": "Perlu pengganti",
+    "onLeave": "Sedang izin: {names}. Pilih pelatih lain di bawah, atau batalkan sesi.",
+    "onLeaveTag": "izin",
+    "leaveTitle": "Pelatih yang izin minggu ini"
   },
   "attendance": {
     "title": "Absensi",
@@ -720,6 +724,48 @@
       "title": "Absensi",
       "empty": "Belum ada absensi.",
       "more": "Tampilkan lebih banyak"
+    }
+  },
+  "leave": {
+    "intro": "Beri tahu klub saat Anda tidak bisa melatih. Staf diberi tahu lewat WhatsApp dan mencarikan pengganti untuk sesi Anda.",
+    "kind": "Berapa lama",
+    "kinds": {
+      "day": "Satu hari",
+      "days": "Beberapa hari",
+      "hours": "Beberapa jam"
+    },
+    "date": "Tanggal",
+    "from": "Dari",
+    "until": "Sampai",
+    "startTime": "Dari",
+    "endTime": "Sampai",
+    "reason": "Alasan",
+    "reasonPlaceholder": "mis. Sakit, acara keluarga",
+    "submit": "Kirim izin",
+    "sent": "Izin untuk {period} terkirim. Staf sudah diberi tahu.",
+    "noSessions": "Tidak ada sesi Anda pada waktu ini.",
+    "needCover": "Sesi ini perlu pengganti: | {n} sesi ini perlu pengganti:",
+    "mine": "Izin Anda",
+    "empty": "Belum ada izin mendatang.",
+    "loadFailed": "Izin Anda tidak dapat dimuat.",
+    "withdraw": "Tarik izin",
+    "withdrawConfirm": "Tarik izin ini?",
+    "withdrawYes": "Ya, tarik",
+    "keep": "Biarkan",
+    "started": "Sudah dimulai: minta staf untuk mengubahnya.",
+    "error": {
+      "error": "Izin tidak dapat dikirim. Silakan coba lagi.",
+      "field": {
+        "date": "Pilih tanggal yang belum lewat, paling lambat setahun lagi.",
+        "endDate": "Hari terakhir harus setelah hari pertama, paling lama 60 hari.",
+        "startTime": "Pilih jam mulai.",
+        "endTime": "Jam selesai harus setelah jam mulai dan belum lewat.",
+        "reason": "Isi alasan, paling banyak 200 karakter."
+      },
+      "withdraw": {
+        "started": "Izin itu sudah dimulai, jadi tidak bisa ditarik lagi.",
+        "error": "Izin tidak dapat ditarik. Silakan coba lagi."
+      }
     }
   }
 }

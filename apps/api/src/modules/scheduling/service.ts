@@ -6,6 +6,7 @@ import { AppError } from '../../platform/errors'
 import { classes, classTypes } from '../catalog/schema'
 import { type CatalogService, DURATION } from '../catalog/service'
 import { accounts } from '../identity/schema'
+import { coachesOnLeave, leaveDuring } from './leave'
 import { classSessions, type SessionStatus, sessionCoaches, sessionMembers } from './schema'
 
 export type SessionInput = {
@@ -83,6 +84,7 @@ export function createSchedulingService({
     const ids = rows.map((r) => r.class_sessions.id)
     const coaches = coachesOf(ids)
     const counts = memberCounts(ids)
+    const onLeave = coachesOnLeave(db, ids)
     return rows.map(({ class_sessions: s, classes: c, class_types: ct }) => {
       const start = fromUtc(new Date(s.startsAt), tz)
       return {
@@ -103,6 +105,8 @@ export function createSchedulingService({
         status: s.status as SessionStatus,
         coaches: coaches.get(s.id) ?? [],
         memberCount: counts.get(s.id) ?? 0,
+        /** SCH-8: coaches with leave during it; any means it needs cover. Scheduled sessions only. */
+        onLeave: onLeave.get(s.id) ?? [],
       }
     })
   }
@@ -166,14 +170,12 @@ export function createSchedulingService({
       const day = date ?? fromUtc(clock.now(), tz).date
       const { weekday } = fromUtc(toUtc(day, '12:00', tz), tz)
       const startDate = addDays(day, 1 - weekday)
-      const next = addDays(startDate, 7)
-      const items = views(
-        and(
-          gte(classSessions.startsAt, toUtc(startDate, '00:00', tz).toISOString()),
-          lt(classSessions.startsAt, toUtc(next, '00:00', tz).toISOString()),
-        ),
-      )
-      return { startDate, endDate: addDays(startDate, 6), timezone: tz, items }
+      const from = toUtc(startDate, '00:00', tz).toISOString()
+      const to = toUtc(addDays(startDate, 7), '00:00', tz).toISOString()
+      const items = views(and(gte(classSessions.startsAt, from), lt(classSessions.startsAt, to)))
+      // SCH-8: the coaches' leave notices during the week, with their reasons.
+      const leave = leaveDuring(db, from, to)
+      return { startDate, endDate: addDays(startDate, 6), timezone: tz, items, leave }
     },
 
     get: mustSession,

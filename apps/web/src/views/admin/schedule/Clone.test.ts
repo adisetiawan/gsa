@@ -58,6 +58,7 @@ const session = (over: Record<string, unknown> = {}) => ({
   status: 'scheduled',
   coaches: [BUDI],
   memberCount: 2,
+  onLeave: [] as string[],
   members: [],
   ...over,
 })
@@ -106,6 +107,7 @@ beforeEach(() => {
       startDate: query.week === '2026-03-09' ? '2026-03-09' : '2026-03-02',
       endDate: '2026-03-08',
       timezone: 'Asia/Jakarta',
+      leave: [],
       items:
         query.week === '2026-03-09'
           ? []

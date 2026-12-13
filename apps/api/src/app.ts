@@ -28,6 +28,8 @@ import { createAssignmentService } from './modules/scheduling/assignment'
 import { createAttendanceService } from './modules/scheduling/attendance'
 import { attendanceRoutes } from './modules/scheduling/attendance-operations'
 import { createCloneService } from './modules/scheduling/clone'
+import { createLeaveService } from './modules/scheduling/leave'
+import { leaveRoutes } from './modules/scheduling/leave-operations'
 import { createSessionNotices } from './modules/scheduling/notices'
 import { schedulingRoutes } from './modules/scheduling/operations'
 import { createSchedulingService } from './modules/scheduling/service'
@@ -135,13 +137,21 @@ export const buildApp = ({
   })
   const assignment = createAssignmentService({ db, clock, scheduling, members, memberships })
   const attendance = createAttendanceService({ db, clock, events, scheduling, assignment })
-  // Coach leave (SCH-8) plugs into onLeave with T27.
+  const leave = createLeaveService({
+    db,
+    clock,
+    messaging,
+    scheduling,
+    timezone: () => settings.getAll().timezone,
+    appUrl,
+  })
   const cloner = createCloneService({
     db,
     clock,
     scheduling,
     catalog,
     timezone: () => settings.getAll().timezone,
+    onLeave: leave.onLeave,
   })
   const notices = createSessionNotices({
     db,
@@ -197,6 +207,7 @@ export const buildApp = ({
     .use(progressRoutes(progress, members, operations))
     .use(schedulingRoutes(scheduling, assignment, cloner, notices, operations))
     .use(attendanceRoutes(attendance, members, operations))
+    .use(leaveRoutes(leave, operations))
     .use(
       memberRoutes(
         members,
@@ -230,6 +241,7 @@ export const buildApp = ({
     assignment,
     attendance,
     notices,
+    leave,
   }
 }
 

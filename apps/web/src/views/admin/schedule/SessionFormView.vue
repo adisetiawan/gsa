@@ -44,6 +44,12 @@ const confirmDelete = ref(false)
 const confirmCancel = ref(false)
 const reason = ref('')
 const cancelledNow = ref<number | null>(null)
+/** SCH-8: the session's coaches on leave during it; it needs cover until they are replaced. */
+const onLeave = computed(() =>
+  (existing.value?.coaches ?? [])
+    .filter((c) => existing.value?.onLeave.includes(c.id))
+    .map((c) => c.name),
+)
 const ended = computed(() => !!existing.value && Date.parse(existing.value.endsAt) <= Date.now())
 
 async function load() {
@@ -209,6 +215,9 @@ const field =
       <p v-if="existing && existing.status !== 'scheduled'" role="status" class="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-sm" data-test="status-note">
         {{ t(`schedule.statusNote.${existing.status}`) }}
       </p>
+      <p v-if="existing && onLeave.length > 0" role="status" class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" data-test="on-leave">
+        {{ t('schedule.onLeave', { names: onLeave.join(', ') }) }}
+      </p>
       <RouterLink
         v-if="existing && existing.status !== 'cancelled' && Date.parse(existing.startsAt) <= Date.now()"
         :to="{ name: 'admin.schedule.attendance', params: { id: existing.id } }"
@@ -279,6 +288,7 @@ const field =
           <label v-for="c in coaches" :key="c.id" class="flex items-center gap-2 text-sm">
             <input v-model="coachIds" type="checkbox" name="coachIds" :value="c.id" :data-test="`coach-${c.id}`" @change="touched.coaches = true" />
             {{ c.name }}
+            <span v-if="existing?.onLeave.includes(c.id)" class="rounded-full bg-amber-100 px-2 text-xs text-amber-900" data-test="leave-tag">{{ t('schedule.onLeaveTag') }}</span>
           </label>
         </fieldset>
         <p class="text-xs text-slate-500">{{ t('schedule.hint') }}</p>
