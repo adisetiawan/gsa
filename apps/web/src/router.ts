@@ -24,6 +24,7 @@ declare module 'vue-router' {
 const AppLayout = () => import('@/layouts/AppLayout.vue')
 const AuthLayout = () => import('@/layouts/AuthLayout.vue')
 const Placeholder = () => import('@/views/PlaceholderView.vue')
+const MemberProgress = () => import('@/views/progress/MemberProgressView.vue')
 
 /** Built pages by route name; every other nav item shows the placeholder until its task lands. */
 const views: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = {
@@ -32,6 +33,7 @@ const views: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = 
   'admin.members': () => import('@/views/admin/MembersView.vue'),
   'admin.classes': () => import('@/views/admin/classes/ClassesView.vue'),
   'admin.skills': () => import('@/views/admin/skills/SkillsView.vue'),
+  'coach.members': () => import('@/views/coach/MembersView.vue'),
   home: () => import('@/views/holder/HomeView.vue'),
 }
 
@@ -145,6 +147,13 @@ export const routes: RouteRecordRaw[] = [
       meta: { title: 'members.admin.new' },
     },
     {
+      path: 'members/:id/progress',
+      name: 'admin.members.progress',
+      component: MemberProgress,
+      props: { area: 'admin' },
+      meta: { title: 'progress.title' },
+    },
+    {
       path: 'members/:id',
       name: 'admin.members.detail',
       component: () => import('@/views/admin/MemberDetailView.vue'),
@@ -163,13 +172,27 @@ export const routes: RouteRecordRaw[] = [
       meta: { title: 'nav.accounts' },
     },
   ]),
-  area('/coach', ['coach'], coachNav),
+  area('/coach', ['coach'], coachNav, [
+    {
+      path: 'members/:id',
+      name: 'coach.members.detail',
+      component: MemberProgress,
+      props: { area: 'coach' },
+      meta: { title: 'progress.title' },
+    },
+  ]),
   area('/', ['holder'], holderNav, [
     {
       path: 'members/new',
       name: 'holder.members.new',
       component: () => import('@/views/holder/MemberNewView.vue'),
       meta: { title: 'members.home.add' },
+    },
+    {
+      path: 'members/:id/progress',
+      name: 'holder.progress',
+      component: () => import('@/views/holder/ProgressView.vue'),
+      meta: { title: 'progress.title' },
     },
     {
       path: 'members/:id',

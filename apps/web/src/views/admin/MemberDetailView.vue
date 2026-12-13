@@ -128,6 +128,15 @@ const dateOf = (iso: string) =>
         {{ t('members.admin.pendingDetail') }}
       </p>
 
+      <RouterLink
+        :to="{ name: 'admin.members.progress', params: { id: member.id } }"
+        class="mt-6 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 hover:bg-slate-50"
+        data-test="progress"
+      >
+        <span class="font-medium">{{ t('progress.title') }}</span>
+        <span aria-hidden="true" class="text-slate-400">›</span>
+      </RouterLink>
+
       <MemberMemberships
         class="mt-6"
         :member-id="member.id"

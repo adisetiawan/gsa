@@ -94,6 +94,15 @@ async function save({ isKid: _, ...profile }: MemberFormValue) {
         />
       </div>
 
+      <RouterLink
+        :to="{ name: 'holder.progress', params: { id: member.id } }"
+        class="mt-5 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 hover:bg-slate-50"
+        data-test="progress"
+      >
+        <span class="font-medium">{{ t('progress.title') }}</span>
+        <span aria-hidden="true" class="text-slate-400">›</span>
+      </RouterLink>
+
       <h2 class="mt-6 font-medium">{{ t('members.edit.title') }}</h2>
       <p v-if="saved" role="status" class="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800" data-test="saved">
         {{ t('members.edit.saved') }}

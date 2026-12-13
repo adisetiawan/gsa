@@ -87,6 +87,12 @@ Migrations run when the app starts. To roll back, set `APP_IMAGE` to an earlier 
 - Change the level order with the arrows on **Level**. A level can also be set on a class (on the class form).
 - Nothing here is deleted: archive instead. Coaches' progress records keep pointing at archived levels and skills.
 
+## Progress
+
+- Coaches open **Anggota** and search by name or member number. On a Member's page they set the **Level** and each skill: **Belum mulai**, **Sedang belajar** or **Sudah bisa**, with an optional note for the family. Staff do the same from the Member's page (**Perkembangan**).
+- Every change is kept in **Riwayat**; nothing is deleted. Saving without a change and without a note records nothing.
+- Parents see their child's level, the skills of that level, and the achievements with the coach's notes, from the child's page. They cannot change anything.
+
 ## Accounts and invites
 
 - Admins add people under **Akun**. The new Account gets a WhatsApp invite with a link to `APP_URL/invite` and a code valid for 72 hours, so `APP_URL` must be the address people actually open.

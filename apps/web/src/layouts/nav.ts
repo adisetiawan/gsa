@@ -40,6 +40,7 @@ export const holderNav: NavItem[] = [
 
 export const coachNav: NavItem[] = [
   { name: 'coach.today', to: '/coach', label: 'nav.today', icon: icon.clock },
+  { name: 'coach.members', to: '/coach/members', label: 'nav.members', icon: icon.users },
   { name: 'coach.schedule', to: '/coach/schedule', label: 'nav.schedule', icon: icon.calendar },
   { name: 'coach.leave', to: '/coach/leave', label: 'nav.leave', icon: icon.plane },
   { name: 'coach.earnings', to: '/coach/earnings', label: 'nav.earnings', icon: icon.wallet },

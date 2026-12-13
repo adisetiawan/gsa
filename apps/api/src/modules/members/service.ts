@@ -138,12 +138,20 @@ export function createMembersService({ db, clock, today }: MembersOptions) {
      * by status. Pending Members (the new-registrations queue) come oldest
      * first; otherwise newest first. `counts` covers the search, all statuses.
      */
-    search(input: { q?: string; status?: MemberStatus; limit?: number; offset?: number }) {
+    /** `byPhone: false` leaves the holder's phone out of the search (coaches, PRG). */
+    search(input: {
+      q?: string
+      status?: MemberStatus
+      limit?: number
+      offset?: number
+      byPhone?: boolean
+    }) {
       const q = input.q?.trim()
       const digits = q?.replace(/\D/g, '')
       // Only a phone-looking query with 6+ digits searches phones: "0002" or
       // "GSA-0002" is a member number, and would match many phones too.
-      const phoneLike = !!q && /^[\d\s+()-]+$/.test(q) && (digits?.length ?? 0) >= 6
+      const phoneLike =
+        input.byPhone !== false && !!q && /^[\d\s+()-]+$/.test(q) && (digits?.length ?? 0) >= 6
       const matches: SQL | undefined = q
         ? or(
             like(members.name, `%${q}%`),

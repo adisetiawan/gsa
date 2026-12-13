@@ -305,6 +305,9 @@ describe('member page', () => {
     expect(fake.one).toHaveBeenCalledWith({ query: { id: 'm1' } })
     expect(wrapper.get('h1').text()).toBe('Member 1')
     expect(wrapper.get('[data-test=member-no]').text()).toBe('GSA-0001')
+    expect(wrapper.get('[data-test=progress]').attributes('href')).toBe(
+      '/admin/members/m1/progress',
+    )
     expect(wrapper.get('[data-test=dob]').text()).toBe('14 May 2017 · 8 years')
     expect(wrapper.get('[data-test=medical]').text()).toBe('Asma ringan')
     expect(wrapper.get('[data-test=emergency]').attributes('href')).toBe('tel:+6281311112222')

@@ -142,6 +142,7 @@ describe('holder Member page', () => {
     fake.update.mockResolvedValue(ok(member({ name: 'Nadia Putri Ayu' })))
     const { wrapper } = await open('/members/m1')
     expect(fake.one).toHaveBeenCalledWith({ query: { id: 'm1' } })
+    expect(wrapper.get('[data-test=progress]').attributes('href')).toBe('/members/m1/progress')
     expect(wrapper.find('[data-test=kind-kid]').exists()).toBe(false)
     expect((wrapper.get('input[name=name]').element as HTMLInputElement).value).toBe('Nadia Putri')
     expect((wrapper.get('textarea[name=medicalNotes]').element as HTMLTextAreaElement).value).toBe(

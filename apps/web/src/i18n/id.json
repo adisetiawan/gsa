@@ -521,5 +521,44 @@
       },
       "error": "Terjadi kesalahan. Coba lagi."
     }
+  },
+  "progress": {
+    "title": "Perkembangan",
+    "level": "Level",
+    "noLevel": "Belum ada level",
+    "changeLevel": "Ubah level",
+    "note": "Catatan (opsional)",
+    "noteForFamily": "Catatan untuk keluarga (opsional)",
+    "filter": "Saring menurut level",
+    "allLevels": "Semua",
+    "withoutLevel": "Tanpa level",
+    "count": "{achieved} dari {total} keterampilan sudah bisa",
+    "noSkills": "Belum ada keterampilan di sini.",
+    "statusLabel": "Status",
+    "updateSkill": "Ubah {name}",
+    "loadFailed": "Perkembangan tidak dapat dimuat.",
+    "backToMember": "Kembali ke anggota",
+    "coachIntro": "Cari anggota untuk mencatat level dan keterampilannya.",
+    "search": "Cari nama atau nomor anggota",
+    "noMembers": "Tidak ada anggota yang cocok.",
+    "status": {
+      "not_started": "Belum mulai",
+      "learning": "Sedang belajar",
+      "achieved": "Sudah bisa"
+    },
+    "timeline": {
+      "title": "Riwayat",
+      "achievements": "Pencapaian",
+      "level": "Naik ke {level}",
+      "levelCleared": "Level dihapus",
+      "skill": "{skill}: {status}",
+      "empty": "Belum ada perubahan.",
+      "noAchievements": "Belum ada pencapaian. Pelatih mencatatnya setelah latihan."
+    },
+    "error": {
+      "level": "Pilih level yang tidak diarsipkan.",
+      "skill": "Keterampilan ini sudah diarsipkan. Muat ulang halaman.",
+      "error": "Terjadi kesalahan. Coba lagi."
+    }
   }
 }

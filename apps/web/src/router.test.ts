@@ -9,6 +9,19 @@ const at = async (path: string, roles: Role[] | null) => {
   return router.currentRoute.value
 }
 
+describe('progress pages (PRG)', () => {
+  test.each([
+    ['/coach/members', ['coach'], 'coach.members'],
+    ['/coach/members/m1', ['coach'], 'coach.members.detail'],
+    ['/coach/members/m1', ['holder'], 'home'],
+    ['/admin/members/m1/progress', ['staff'], 'admin.members.progress'],
+    ['/admin/members/m1/progress', ['coach'], 'coach.today'],
+    ['/members/m1/progress', ['holder'], 'holder.progress'],
+  ] as const)('%s as %j opens %s', async (path, roles, name) => {
+    expect((await at(path, [...roles])).name).toBe(name)
+  })
+})
+
 describe('route guards', () => {
   test('a signed-out visitor is sent to login and brought back afterwards', async () => {
     const route = await at('/admin/members', null)

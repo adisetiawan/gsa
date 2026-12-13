@@ -521,5 +521,44 @@
       },
       "error": "Something went wrong. Try again."
     }
+  },
+  "progress": {
+    "title": "Progress",
+    "level": "Level",
+    "noLevel": "No level yet",
+    "changeLevel": "Change level",
+    "note": "Note (optional)",
+    "noteForFamily": "Note for the family (optional)",
+    "filter": "Filter by level",
+    "allLevels": "All",
+    "withoutLevel": "No level",
+    "count": "{achieved} of {total} skills achieved",
+    "noSkills": "No skills here yet.",
+    "statusLabel": "Status",
+    "updateSkill": "Update {name}",
+    "loadFailed": "Progress could not be loaded.",
+    "backToMember": "Back to member",
+    "coachIntro": "Find a member to record their level and skills.",
+    "search": "Search by name or member number",
+    "noMembers": "No matching members.",
+    "status": {
+      "not_started": "Not started",
+      "learning": "Learning",
+      "achieved": "Achieved"
+    },
+    "timeline": {
+      "title": "History",
+      "achievements": "Achievements",
+      "level": "Reached {level}",
+      "levelCleared": "Level cleared",
+      "skill": "{skill}: {status}",
+      "empty": "No changes yet.",
+      "noAchievements": "No achievements yet. Coaches record them after class."
+    },
+    "error": {
+      "level": "Choose a level that is not archived.",
+      "skill": "This skill was archived. Reload the page.",
+      "error": "Something went wrong. Try again."
+    }
   }
 }

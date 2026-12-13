@@ -361,7 +361,7 @@ Every task is done only when:
     - **Verified in the browser** at 375×812 against the real API as staff: a pending kid was given a 90-day pack, whose end date was shown before saving; the badge turned Active and the pending hint went away. A monthly one was added, an end before its start was explained at the field, and ending it today kept it current (the end day counts).
     - **Mutation checks:** 20 API and 15 web mutations, all caught. Survivors on the way led to tests that the job uses its slot's date (a run just after midnight, before 00:15), that "today" is the club's and not the browser's UTC date, and that the member page's badge follows the section.
 
-- [ ] **T21: Progress** (PRG-1…3)
+- [x] **T21: Progress** (PRG-1…3)
   - Acceptance:
     - Coach and staff set a Member's Level and skill statuses with a note, with history appended.
     - Coaches can read the Levels, skill categories and skills they need for the skill sheet (T19's operations are owner and staff only).
@@ -369,6 +369,12 @@ Every task is done only when:
     - Holder progress view shows the current Level, skills grouped by category, and a timeline. The attendance section is added in T25.
   - Verify: tests that holders have read-only access and that history is appended.
   - Files: `modules/progress/*`, `apps/web/src/routes/{coach,holder}/progress*`
+  - Notes (done 2026-12-13):
+    - **Files:** `modules/progress/{schema,service,operations}.ts`, migration `0011_progress` (`member_levels`, `member_level_history`, `member_skills`, `member_skill_history`); `SKILL_STATUSES` in `@gsa/shared`. UI: `components/progress/{SkillSheet,ProgressTimeline}.vue`; `views/coach/MembersView` (a new **Anggota** coach nav item), `views/progress/MemberProgressView` (coach at `/coach/members/:id`, staff at `/admin/members/:id/progress`, linked from the member page) and `views/holder/ProgressView` (`/members/:id/progress`, linked from the holder's member page).
+    - **API:** `progress.members` (`GET /progress/members?q`), `progress.get` (`GET /progress?memberId`, the sheet), `progress.history` (`GET /progress/history?memberId`), `progress.setLevel` (`POST /progress/level`, `levelId: null` clears) and `progress.setSkill` (`POST /progress/skill`). Coaches, staff and the owner; holders also read the sheet and history of their own Members (404 for others). All five are MCP tools.
+    - **Decisions within the spec:** coaches can reach every Member, since rosters do not exist yet; T23 links the roster to the sheet. Coach search leaves the parent's phone out (`members.search` gained `byPhone: false`) and returns only name, number, status and Level. Coaches get the Levels and Skills through the sheet, not through T19's admin operations. A save with the same value and no note records nothing, so retries over MCP are harmless; it is still audited as a call, without a change. One timeline merges Level and skill history, newest first. The holder sees achievements only, without who recorded them.
+    - **Verified in the browser** at 375×812 against the real API: a coach found a kid by name (not by the parent's phone), set Level 1 with a note, and marked a skill achieved with a note for the family; the sheet narrowed to Level 1 and the timeline showed both. Signed in as the parent: the read-only sheet, the achievement and its note, and a 403 from the coach search.
+    - **Mutation checks:** 21 API and 27 web mutations, all caught. Survivors on the way led to tests for the order of two changes in the same moment, and for timeline dates in the club's timezone when it differs from the device's.
 
 **▶ Checkpoint C**
 
@@ -390,6 +396,7 @@ Every task is done only when:
     - Warnings for over capacity and for no covering Membership.
     - Coach "my sessions" view and holder "upcoming" view.
     - The admin member list filters by Membership type (deferred from T14 and T20).
+    - From the coach's session roster, link each Member to their skill sheet (`coach.members.detail`, T21). Coach search (`progress.members`) reaches every Member until then; decide whether to narrow it to the coach's rosters.
   - Verify: tests for each rule; authorization tests (a coach sees only their own sessions).
   - Files: `modules/scheduling/assignment.ts`, `apps/web/src/routes/{coach,holder}/schedule.vue`
 
@@ -407,6 +414,7 @@ Every task is done only when:
     - Submit sets the session to `completed` and emits `session.completed`.
     - Staff can edit later, with an audit entry and `attendance.changed`.
     - Holder views show remarks.
+    - Add the attendance history with remarks to the holder's progress page (`views/holder/ProgressView.vue`, T21), as PRG-3 asks.
   - Verify: tests that only an assigned coach or staff can submit, and that events are emitted; Vitest test of the sheet.
   - Files: `modules/scheduling/attendance.ts`, `apps/web/src/routes/coach/attendance/*`
 
