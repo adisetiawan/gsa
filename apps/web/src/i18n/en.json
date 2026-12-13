@@ -637,6 +637,40 @@
       "intro": "Sessions your Members are in, for the next four weeks.",
       "empty": "None of your Members is in a session in the next four weeks."
     },
-    "details": "Session details"
+    "details": "Session details",
+    "clone": {
+      "start": "Copy sessions",
+      "pickHint": "Tap the sessions to copy, then Next.",
+      "selected": "No sessions chosen | 1 session chosen | {n} sessions chosen",
+      "next": "Next",
+      "title": "Copy sessions",
+      "missing": "These sessions no longer exist.",
+      "sources": "Copying {n} session | Copying {n} sessions",
+      "when": "Copy to",
+      "weekly": "The same day every week",
+      "until": "Until",
+      "onDates": "These dates",
+      "addDate": "Date to add",
+      "add": "Add",
+      "removeDate": "Remove {date}",
+      "preview": "Preview",
+      "nothing": "No week falls before that date. Choose a later one.",
+      "summary": "{n} session will be created. | {n} sessions will be created.",
+      "withConflicts": "{n} has a conflict. | {n} have conflicts.",
+      "confirm": "Create {n} session | Create {n} sessions",
+      "done": "{n} session created. | {n} sessions created.",
+      "conflict": {
+        "coach_busy": "{name} is in another session then",
+        "member_busy": "{name} is in another session then",
+        "coach_on_leave": "{name} is on leave",
+        "over_capacity": "{n} Members for {capacity} places"
+      },
+      "error": {
+        "dates": "Check the dates: real dates, at most a year ahead.",
+        "until": "Choose an end date at most a year ahead.",
+        "sources": "A session can no longer be copied: it was cancelled or deleted, its class archived, or a coach no longer coaches. Go back and choose again.",
+        "error": "Something went wrong. Try again."
+      }
+    }
   }
 }

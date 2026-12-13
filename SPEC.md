@@ -236,6 +236,8 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
   - a Member is double-booked
   - a coach is on leave
   - the session is over capacity
+
+  Copies keep the source's club-local times (so a copy across a clock change starts at the same local time), class, capacity, coaches and Members, and start `scheduled`. Weekly copies go on the source's weekday from the next week through the end date. A conflict is an overlap with another session that is not cancelled, or with another copy in the same clone; sessions that only touch do not clash. Conflicts warn but do not block. The preview and the clone work the plan out afresh from the same input, and the clone creates every copy or none. Limits: 50 sessions, 60 dates, 500 copies, dates at most 365 days ahead. A cancelled session cannot be cloned, nor one whose class is archived or with a coach who no longer has the coach role. Owner and staff clone, over REST and MCP (`sessions.clonePreview`, then `sessions.clone`).
 - SCH-4: When staff assign or remove Members on a session:
   - pending Members are blocked
   - going over capacity gives a warning

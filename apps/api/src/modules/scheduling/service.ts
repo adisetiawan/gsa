@@ -178,6 +178,9 @@ export function createSchedulingService({
 
     get: mustSession,
 
+    /** The UTC span of club-local times (SCH-1 rules), for clone. */
+    span,
+
     /** Sessions by id, in start order. */
     byIds(ids: string[]) {
       return views(inArray(classSessions.id, ids))

@@ -25,6 +25,7 @@ import { createOutboxWorker } from './modules/messaging/worker'
 import { progressRoutes } from './modules/progress/operations'
 import { createProgressService } from './modules/progress/service'
 import { createAssignmentService } from './modules/scheduling/assignment'
+import { createCloneService } from './modules/scheduling/clone'
 import { schedulingRoutes } from './modules/scheduling/operations'
 import { createSchedulingService } from './modules/scheduling/service'
 import { createAuditLog } from './platform/audit'
@@ -130,6 +131,14 @@ export const buildApp = ({
     timezone: () => settings.getAll().timezone,
   })
   const assignment = createAssignmentService({ db, clock, scheduling, members, memberships })
+  // Coach leave (SCH-8) plugs into onLeave with T27.
+  const cloner = createCloneService({
+    db,
+    clock,
+    scheduling,
+    catalog,
+    timezone: () => settings.getAll().timezone,
+  })
   jobs.registerJob('memberships.lapse', { daily: '00:15' }, ({ slot, timezone }) => {
     const lapsed = memberships.lapse(fromUtc(slot, timezone).date)
     if (lapsed.length > 0) console.info(`[memberships] ${lapsed.length} Member(s) now inactive`)
@@ -168,7 +177,7 @@ export const buildApp = ({
     .use(skillRoutes(skills, operations))
     .use(membershipRoutes(memberships, operations))
     .use(progressRoutes(progress, members, operations))
-    .use(schedulingRoutes(scheduling, assignment, operations))
+    .use(schedulingRoutes(scheduling, assignment, cloner, operations))
     .use(
       memberRoutes(
         members,

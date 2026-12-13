@@ -94,6 +94,12 @@ export const routes: RouteRecordRaw[] = [
   },
   area('/admin', ['owner', 'staff'], adminNav, [
     {
+      path: 'schedule/clone',
+      name: 'admin.schedule.clone',
+      component: () => import('@/views/admin/schedule/CloneView.vue'),
+      meta: { title: 'schedule.clone.title' },
+    },
+    {
       path: 'schedule/new',
       name: 'admin.schedule.new',
       component: () => import('@/views/admin/schedule/SessionFormView.vue'),

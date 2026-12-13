@@ -3,6 +3,7 @@ import { defineOperation, type Operations } from '../../platform/operations'
 import { changes } from '../catalog/operations'
 import { MemberStatusSchema } from '../members/operations'
 import type { AssignmentService } from './assignment'
+import { CLONE_LIMITS, type CloneService } from './clone'
 import { SESSION_STATUSES } from './schema'
 import type { SchedulingService } from './service'
 
@@ -54,7 +55,42 @@ const Fields = {
 }
 
 /** SCH-1, SCH-2. Admin operations, so also MCP tools; delete needs confirm there. */
-export const schedulingOperations = (service: SchedulingService, assignment: AssignmentService) => {
+const CloneInputSchema = t.Object({
+  sessionIds: t.Array(Id, { minItems: 1, maxItems: CLONE_LIMITS.sessions }),
+  dates: t.Optional(
+    t.Array(t.String({ maxLength: 10 }), { minItems: 1, maxItems: CLONE_LIMITS.dates }),
+  ),
+  until: t.Optional(t.String({ maxLength: 10 })),
+})
+const Person = t.Object({ id: t.String(), name: t.String() })
+const CopySchema = t.Object({
+  sourceId: t.String(),
+  class: Person,
+  date: t.String(),
+  startTime: t.String(),
+  endTime: t.String(),
+  startsAt: t.String(),
+  endsAt: t.String(),
+  capacity: t.Number(),
+  coaches: t.Array(Person),
+  members: t.Array(Person),
+  conflicts: t.Array(
+    t.Union([
+      t.Object({ kind: t.Literal('coach_busy'), id: t.String(), name: t.String() }),
+      t.Object({ kind: t.Literal('member_busy'), id: t.String(), name: t.String() }),
+      t.Object({ kind: t.Literal('coach_on_leave'), id: t.String(), name: t.String() }),
+      t.Object({ kind: t.Literal('over_capacity'), members: t.Number(), capacity: t.Number() }),
+    ]),
+  ),
+})
+const CLONE_HELP =
+  'Give sessionIds and either dates (each session copied to each date) or until (each session copied to its weekday every week after it, up to that date). Copies keep the time, class, capacity, coaches and Members. Conflicts: coach_busy and member_busy (an overlapping session, existing or another copy), coach_on_leave, over_capacity.'
+
+export const schedulingOperations = (
+  service: SchedulingService,
+  assignment: AssignmentService,
+  cloner: CloneService,
+) => {
   const detail = (id: string) => ({ ...service.get(id), members: assignment.roster(id) })
   return {
     week: defineOperation({
@@ -217,6 +253,40 @@ export const schedulingOperations = (service: SchedulingService, assignment: Ass
       },
     }),
 
+    clonePreview: defineOperation({
+      name: 'sessions.clonePreview',
+      description: `What cloning sessions would create, with conflicts; creates nothing (SCH-3). ${CLONE_HELP}`,
+      method: 'POST',
+      path: '/admin/sessions/clone/preview',
+      roles: ADMINS,
+      destructive: false,
+      input: CloneInputSchema,
+      response: t.Object({ copies: t.Array(CopySchema) }),
+      handler: ({ input }) => ({ copies: cloner.preview(input) }),
+    }),
+
+    clone: defineOperation({
+      name: 'sessions.clone',
+      description: `Clone sessions, all copies or none, as the preview shows them (SCH-3). Preview first and confirm with staff. ${CLONE_HELP}`,
+      method: 'POST',
+      path: '/admin/sessions/clone',
+      roles: ADMINS,
+      destructive: false,
+      input: CloneInputSchema,
+      response: t.Object({
+        copies: t.Array(t.Composite([t.Object({ id: t.String() }), CopySchema])),
+      }),
+      handler: ({ actor, input, audit }) => {
+        const copies = cloner.clone(actor.accountId, input)
+        audit({
+          entityType: 'session',
+          entityId: input.sessionIds.join(','),
+          after: { created: copies.map((c) => c.id) },
+        })
+        return { copies }
+      },
+    }),
+
     forCoach: defineOperation({
       name: 'sessions.mine',
       description: 'The signed-in coach’s upcoming sessions (SCH-5), with who is in each.',
@@ -276,15 +346,18 @@ export const schedulingOperations = (service: SchedulingService, assignment: Ass
 export const schedulingRoutes = (
   service: SchedulingService,
   assignment: AssignmentService,
+  cloner: CloneService,
   ops: Operations,
 ) => {
-  const op = schedulingOperations(service, assignment)
+  const op = schedulingOperations(service, assignment, cloner)
   return new Elysia()
     .get(op.week.path, ...ops.route(op.week))
     .get(op.get.path, ...ops.route(op.get))
     .post(op.create.path, ...ops.route(op.create))
     .patch(op.update.path, ...ops.route(op.update))
     .post(op.remove.path, ...ops.route(op.remove))
+    .post(op.clonePreview.path, ...ops.route(op.clonePreview))
+    .post(op.clone.path, ...ops.route(op.clone))
     .post(op.assignMember.path, ...ops.route(op.assignMember))
     .post(op.unassignMember.path, ...ops.route(op.unassignMember))
     .get(op.forCoach.path, ...ops.route(op.forCoach))

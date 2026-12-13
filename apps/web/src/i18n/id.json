@@ -637,6 +637,40 @@
       "intro": "Sesi yang diikuti Anggota Anda, untuk empat minggu ke depan.",
       "empty": "Belum ada Anggota Anda yang ikut sesi dalam empat minggu ke depan."
     },
-    "details": "Detail sesi"
+    "details": "Detail sesi",
+    "clone": {
+      "start": "Salin sesi",
+      "pickHint": "Ketuk sesi yang akan disalin, lalu Lanjut.",
+      "selected": "Belum ada sesi dipilih | 1 sesi dipilih | {n} sesi dipilih",
+      "next": "Lanjut",
+      "title": "Salin sesi",
+      "missing": "Sesi ini sudah tidak ada.",
+      "sources": "Menyalin {n} sesi | Menyalin {n} sesi",
+      "when": "Salin ke",
+      "weekly": "Hari yang sama setiap minggu",
+      "until": "Sampai",
+      "onDates": "Tanggal-tanggal ini",
+      "addDate": "Tanggal yang ditambahkan",
+      "add": "Tambah",
+      "removeDate": "Hapus {date}",
+      "preview": "Pratinjau",
+      "nothing": "Tidak ada minggu sebelum tanggal itu. Pilih tanggal yang lebih akhir.",
+      "summary": "{n} sesi akan dibuat. | {n} sesi akan dibuat.",
+      "withConflicts": "{n} bentrok. | {n} bentrok.",
+      "confirm": "Buat {n} sesi | Buat {n} sesi",
+      "done": "{n} sesi dibuat. | {n} sesi dibuat.",
+      "conflict": {
+        "coach_busy": "{name} ada di sesi lain pada jam itu",
+        "member_busy": "{name} ada di sesi lain pada jam itu",
+        "coach_on_leave": "{name} sedang cuti",
+        "over_capacity": "{n} Anggota untuk {capacity} tempat"
+      },
+      "error": {
+        "dates": "Periksa tanggalnya: tanggal yang benar, paling lama setahun ke depan.",
+        "until": "Pilih tanggal akhir paling lama setahun ke depan.",
+        "sources": "Ada sesi yang tidak bisa disalin lagi: dibatalkan atau dihapus, kelasnya diarsipkan, atau pelatihnya bukan pelatih lagi. Kembali dan pilih ulang.",
+        "error": "Terjadi kesalahan. Coba lagi."
+      }
+    }
   }
 }

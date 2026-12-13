@@ -414,13 +414,19 @@ Every task is done only when:
     - **Verified in the browser** at 375×812 against the real API: staff filled a two-place group session with three Members from the search (the pending Member shown but not pickable; the over-capacity warning on the third), and gave a private session its one Member, warned of no covering Membership, after which the search is gone. As the coach, both sessions with their Members, a Member opening their skill sheet; as the holder, both sessions naming the right children; as staff, the member list narrowed by membership type. Found and fixed: the roster was below the whole edit form on a phone. The photos on the coach's chips are covered by tests only (the seeded Members had none).
     - **Mutation checks:** 40 API and 36 web mutations, all caught. Survivors on the way led to tests for each Member's own coverage, the coverage lookup returning only the Members asked about, a session exactly at capacity not shown as over, a slower older search answer, search waiting for typing to pause, club dates when the browser is west of UTC, and photo access for a former coach and for a coach whose session has other Members. Four empty-list guards turned out equivalent (this Drizzle turns `inArray(x, [])` into false) and were removed.
 
-- [ ] **T24: Clone with preview** (SCH-3)
+- [x] **T24: Clone with preview** (SCH-3)
   - Acceptance:
     - Select sessions, then choose dates or "weekly until X".
     - The preview lists conflicts: coach or Member double-booked, coach on leave, over capacity.
     - Confirming creates independent copies in one transaction.
   - Verify: unit tests of conflict detection; integration test that the copies are independent.
   - Files: `modules/scheduling/clone.ts`, `apps/web/src/routes/admin/schedule/CloneDialog.vue`
+  - Notes (done 2026-12-13):
+    - **Files:** `modules/scheduling/clone.ts` (plan, conflicts, clone); the scheduling service exposes `span`. Pages: selection on the week grid (`ScheduleView`: **Salin sesi**, tap sessions, **Lanjut**) and `views/admin/schedule/CloneView.vue` at `/admin/schedule/clone?ids=&week=`, a page rather than a dialog so it fits a phone.
+    - **API:** `sessions.clonePreview` (`POST /admin/sessions/clone/preview`) and `sessions.clone` (`POST /admin/sessions/clone`), both `{ sessionIds, dates }` or `{ sessionIds, until }`, both returning the copies with their conflicts (`coach_busy`, `member_busy`, `coach_on_leave`, `over_capacity`); the clone adds each copy's id and audits the created ids. Both MCP tools, not destructive.
+    - **Decisions within the spec:** each session goes to each chosen date; weekly goes to the source's weekday every week after it up to the end date. Copies keep club-local times, class, capacity, coaches and Members and start `scheduled`, whatever the source's status. Conflicts count overlaps with live sessions and with the other copies, both ways; touching is not a clash; a copy on its source's own day clashes with the source. Conflicts warn; staff decide. No stored preview: the clone recomputes the plan, and the page drops the preview whenever the input changes, so staff confirm what they saw. Limits are 50 sessions, 60 dates, 500 copies, 365 days ahead. Cancelled sources, archived classes and coaches who lost the role are refused. **Coach on leave** is detected through an `onLeave` check that has nothing to ask until leave notices exist (T27).
+    - **Verified in the browser** at 375×812 against the real API as staff: chose this week's two sessions on the grid (the bar stays above the bottom navigation), copied them weekly to 28 December, saw five copies with the one on 21 December flagged because the coach already teaches then, confirmed, and landed on the first copy's week with "5 sessions created" and the copies carrying their Members.
+    - **Mutation checks:** 35 API and 28 web mutations caught. Survivors led to tests for roster order, sessions touching or after the copy, class-name order of same-time copies, copies that only touch, the audit of created ids, a bad "created" count in the link, and a link where some sessions are gone. A bug found on the way: dates were sorted before being checked, so an error pointed at the wrong date. Equivalent and kept: the coach and Member id filters in the busy lookup (they narrow the query; conflicts are only reported for the copy's own people). Equivalent and simplified: the end-date check on the page (a date input holds a full date or nothing).
 
 - [ ] **T25: Attendance** (SCH-6, PRG-3 attendance part)
   - Acceptance:
@@ -447,6 +453,7 @@ Every task is done only when:
     - Staff get a WhatsApp alert.
     - Overlapping sessions are flagged; the flag clears when the coach is unassigned or the session is cancelled.
     - Flag visible in the week grid.
+    - Pass the leave check to `createCloneService({ onLeave })` in `app.ts` (T24), so the clone preview flags `coach_on_leave`; it is called with the coach's id and the copy's UTC start and end.
   - Verify: unit tests of the overlap matrix for the three range kinds; integration tests that flags set and clear.
   - Files: `modules/scheduling/leave.ts`, `apps/web/src/routes/coach/leave.vue`
 
