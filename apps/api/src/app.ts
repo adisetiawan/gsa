@@ -7,6 +7,7 @@ import { createRegistration } from './modules/identity/registration'
 import { identityRoutes, sessionActorResolver } from './modules/identity/routes'
 import { createIdentityService, type IdentityOptions } from './modules/identity/service'
 import { createMemberAdmin } from './modules/members/admin-service'
+import { createAvatarStore } from './modules/members/avatar'
 import { memberRoutes } from './modules/members/operations'
 import { createMembersService } from './modules/members/service'
 import type { WhatsAppGateway } from './modules/messaging/gateway'
@@ -44,6 +45,8 @@ export type AppDeps = {
   gateway?: WhatsAppGateway
   /** WhatsApp sender (the same WAHA adapter in production). Without one, messages stay queued. */
   sender?: WhatsAppSender
+  /** The uploads volume (`UPLOADS_DIR`): avatars live in its `avatars/` folder (ADR 0010). */
+  uploadsDir?: string
 }
 
 /**
@@ -61,6 +64,7 @@ export const buildApp = ({
   argon2,
   gateway,
   sender,
+  uploadsDir = './uploads',
 }: AppDeps) => {
   const authz = createAuthz()
   const audit = createAuditLog(db, clock)
@@ -127,7 +131,7 @@ export const buildApp = ({
     .use(settingsRoutes(settings, operations))
     .use(whatsappRoutes(gateway, operations))
     .use(accountRoutes(accountAdmin, operations))
-    .use(memberRoutes(members, memberAdmin, operations))
+    .use(memberRoutes(members, memberAdmin, createAvatarStore(uploadsDir), operations))
 
   return {
     app,

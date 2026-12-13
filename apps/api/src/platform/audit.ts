@@ -24,6 +24,8 @@ const REDACTED = '[redacted]'
 /** Deep-copies a value with secret-looking keys replaced, so PINs, OTPs, tokens and medical notes never reach the log. */
 export function redact(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(redact)
+  // An upload: what it was, never its bytes.
+  if (value instanceof Blob) return { type: value.type, bytes: value.size }
   if (value && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value).map(([k, v]) => [k, SECRET_KEY.test(k) ? REDACTED : redact(v)]),

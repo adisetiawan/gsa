@@ -27,6 +27,14 @@ describe('redact', () => {
     })
   })
 
+  test('an uploaded file is recorded by type and size, never its bytes', () => {
+    const file = new File([new Uint8Array(1234)], 'me.jpg', { type: 'image/jpeg' })
+    expect(redact({ id: 'm1', file })).toEqual({
+      id: 'm1',
+      file: { type: 'image/jpeg', bytes: 1234 },
+    })
+  })
+
   test('keeps keys that merely contain "code"', () => {
     expect(redact({ currencyCode: 'IDR' })).toEqual({ currencyCode: 'IDR' })
   })

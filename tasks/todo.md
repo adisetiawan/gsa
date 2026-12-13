@@ -271,13 +271,21 @@ Every task is done only when:
     - **Verified in the browser** at 375×812 and desktop, against the real API with a scratch sender: list, pending queue, phone search with counts, walk-in with a new number (one invite, Member GSA-0004 pending), a second adult on an existing Account refused, a kid added to it with no message sent, detail page with holder link and the other Members, Indonesian and English.
     - **Mutation checks:** 23 API and 20 web mutations, all caught. Two survivors between the two member-number matches were one rule written twice; merged into the digits match with a new test.
 
-* [ ] **T16: Holder member views and avatars** (MEM-5, MEM-6)
+* [x] **T16: Holder member views and avatars** (MEM-5, MEM-6)
   - Acceptance:
     - Holder home lists their Members; holders edit their Members' profiles.
     - Avatar upload: up to 5 MB, resized by `sharp` to 256 px WebP, random file name.
     - Authorization-checked avatar route.
   - Verify: a test that a holder cannot read another Account's Member or avatar; the resize produces a 256 px WebP.
   - Files: `modules/members/avatar.ts`, `apps/web/src/routes/holder/*`
+  - Notes (done 2026-12-12):
+    - **Files:** the store is `modules/members/avatar.ts` as planned. Pages are `views/holder/` (`HomeView`, `MemberView`, `MemberNewView`), not `routes/holder/*`. Shared pieces: `components/members/AvatarPicker.vue`, `MemberAvatar.vue` (photo or initials) and `errors.ts` (one mapping of Member errors to messages). `MemberForm` gained an edit mode (`initial`): it starts from the Member, does not ask kid-or-adult, and saves only a change.
+    - **API:** `members.getOwn` (`GET /members/one`), `members.updateOwn` (`PATCH /members`), `members.update` (`PATCH /admin/members`, MCP tool), `members.setAvatar` (`POST /members/avatar`, multipart `id` + `file`) and `members.avatar` (`GET /members/avatar?file=`). Members now carry `avatarUrl`. `UPLOADS_DIR` (already set to `/uploads` in the image) is now read; avatars go in its `avatars/` folder.
+    - **Decisions within the spec:** kid-or-adult cannot be edited (it would break the one-adult rule). Holders and admins upload through the same route; a holder asking about another Account's Member gets 404, a coach 403 until rosters exist (T22). There is no "remove photo" yet: a new photo replaces the old one and deletes its file. Holders add further Members from home (`/members/new`); the admin list shows no photos.
+    - **Off MCP:** operations gained `mcp: false` for actions that mean nothing to an AI assistant. Only the two avatar operations use it; the parity test pins that list, so another opt-out is a visible decision. The audit log records an upload as `{ type, bytes }`, never its content.
+    - **Caching, found in the browser:** I first served photos as `private, max-age=1 year, immutable` (the name changes with each photo). The browser then showed a child's photo after sign-out, and to another holder on the same device, without asking the server, while the server itself answered 401 and 404. Photos are now `private, no-store`; the browser check confirmed 401 after sign-out.
+    - **Verified in the browser** at 375×812 against the real API with a scratch uploads folder: holder home lists only Sari's Members; a 900×600 PNG became a 256×256 WebP with no EXIF; a profile save normalised the phone and the audit row lists only changed fields with health notes redacted; Raka's page and edit are 404 for Sari; staff replaced the photo (old file deleted, one file on disk) and edited health notes; no sideways scroll.
+    - **Mutation checks:** 20 API and 18 web mutations. All real ones fail a test; four needed new tests first (EXIF rotation with a two-colour photo, the stored-name check on the store itself, the form reloading the server's normalised values, the self_exists message on the holder's add page). One is equivalent by design: `update` drops kid-or-adult before writing.
 
 * [ ] **T17: Class types and classes** (CAT-1, CAT-2)
   - Acceptance:

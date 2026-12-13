@@ -245,6 +245,29 @@ describe('MCP registry', () => {
     expect(audit.recent()).toMatchObject([{ source: 'mcp', action: 'demo.list', status: 'ok' }])
   })
 
+  test('an admin operation can stay off MCP', async () => {
+    const { ops } = setup()
+    ops.route(
+      defineOperation({
+        name: 'demo.upload',
+        description: 'Upload a file.',
+        method: 'POST',
+        path: '/admin/upload',
+        roles: ['owner', 'staff'],
+        destructive: false,
+        mcp: false,
+        input: t.Object({}),
+        response: t.Object({}),
+        handler: () => ({}),
+      }),
+    )
+    expect(ops.tools().map((tool) => tool.name)).not.toContain('demo_upload')
+    expect(await ops.callTool('demo_upload', actor('owner'), {})).toMatchObject({
+      ok: false,
+      status: 404,
+    })
+  })
+
   test('coach operations and unknown names are not tools', async () => {
     const { ops } = setup()
     expect(await ops.callTool('demo_coachNote', actor('coach'), { text: 'x' })).toMatchObject({

@@ -22,6 +22,9 @@ export type MemberInput = {
   emergencyPhone: string
 }
 
+/** What a holder or admin may change on a profile. Kid or adult stays as created. */
+export type ProfileInput = Omit<MemberInput, 'isKid'>
+
 export type MembersOptions = {
   db: Db
   clock: Clock
@@ -45,8 +48,15 @@ export function createMembersService({ db, clock, today }: MembersOptions) {
     emergencyName: row.emergencyName,
     emergencyPhone: row.emergencyPhone,
     status: row.status,
+    /** A new photo has a new random name, so a new URL. */
+    avatarUrl: row.avatarFile ? `/api/members/avatar?file=${row.avatarFile}` : null,
     createdAt: row.createdAt,
   })
+  const row = (id: string) => {
+    const found = db.select().from(members).where(eq(members.id, id)).get()
+    if (!found) throw new AppError(404, 'not_found', 'No such Member')
+    return found
+  }
 
   function check(input: MemberInput) {
     const name = input.name.trim()
@@ -115,9 +125,7 @@ export function createMembersService({ db, clock, today }: MembersOptions) {
           })
           .run()
       })
-      return view(
-        db.select().from(members).where(eq(members.id, id)).get() as typeof members.$inferSelect,
-      )
+      return view(row(id))
     },
 
     /** Throws the same 422 `add` would, without writing: lets a caller check before creating an Account. */
@@ -197,6 +205,56 @@ export function createMembersService({ db, clock, today }: MembersOptions) {
           .all()
           .map(view),
       }
+    },
+
+    /**
+     * One of the Account's own Members. Another Account's Member is 404, as if
+     * it did not exist (MEM-5).
+     */
+    getOwn(accountId: string, id: string) {
+      const found = row(id)
+      if (found.accountId !== accountId) throw new AppError(404, 'not_found', 'No such Member')
+      return view(found)
+    },
+
+    /** Edits the profile (MEM-5); returns the Member before and after. */
+    update(id: string, input: ProfileInput) {
+      const before = row(id)
+      const { isKid: _, ...fields } = check({ ...input, isKid: before.isKid })
+      db.update(members)
+        .set({ ...fields, updatedAt: clock.now().toISOString() })
+        .where(eq(members.id, id))
+        .run()
+      return { before: view(before), after: view(row(id)) }
+    },
+
+    /** Points the Member at a newly stored avatar; returns the file it replaces, if any. */
+    setAvatar(id: string, file: string) {
+      const before = row(id)
+      db.update(members)
+        .set({ avatarFile: file, updatedAt: clock.now().toISOString() })
+        .where(eq(members.id, id))
+        .run()
+      return { member: view(row(id)), replaced: before.avatarFile }
+    },
+
+    /** The Account that owns a Member, or null when there is no such Member. */
+    ownerOf(id: string) {
+      return (
+        db.select({ accountId: members.accountId }).from(members).where(eq(members.id, id)).get()
+          ?.accountId ?? null
+      )
+    },
+
+    /** Whose avatar a file is: the Member's id and holder, or null. */
+    avatarOwner(file: string) {
+      return (
+        db
+          .select({ id: members.id, accountId: members.accountId })
+          .from(members)
+          .where(eq(members.avatarFile, file))
+          .get() ?? null
+      )
     },
 
     /** The Account's own Members, oldest first. Never another Account's (MEM-5). */

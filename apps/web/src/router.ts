@@ -30,6 +30,7 @@ const views: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = 
   'admin.whatsapp': () => import('@/views/admin/WhatsAppView.vue'),
   'admin.accounts': () => import('@/views/admin/AccountsView.vue'),
   'admin.members': () => import('@/views/admin/MembersView.vue'),
+  home: () => import('@/views/holder/HomeView.vue'),
 }
 
 /** An area: one page per nav item, plus pages reached from them (`extra`). */
@@ -111,7 +112,20 @@ export const routes: RouteRecordRaw[] = [
     },
   ]),
   area('/coach', ['coach'], coachNav),
-  area('/', ['holder'], holderNav),
+  area('/', ['holder'], holderNav, [
+    {
+      path: 'members/new',
+      name: 'holder.members.new',
+      component: () => import('@/views/holder/MemberNewView.vue'),
+      meta: { title: 'members.home.add' },
+    },
+    {
+      path: 'members/:id',
+      name: 'holder.member',
+      component: () => import('@/views/holder/MemberView.vue'),
+      meta: { title: 'nav.home' },
+    },
+  ]),
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',

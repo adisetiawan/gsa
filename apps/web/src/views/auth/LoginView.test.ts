@@ -18,6 +18,7 @@ vi.mock('@/api/client', () => ({
     api: {
       auth: { me: { get: fake.me }, login: { post: fake.login }, logout: { post: fake.logout } },
       settings: { public: { get: async () => ({ data: null, error: null }) } },
+      members: Object.assign(() => {}, { get: async () => ({ data: { items: [] }, error: null }) }),
       admin: {
         whatsapp: Object.assign(() => {}, {
           get: async () => ({ data: { state: 'not_configured', account: null }, error: null }),

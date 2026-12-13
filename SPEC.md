@@ -162,10 +162,14 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
 
   The admin enters the holder's phone and name with the Member; no OTP is needed. A number without an Account gets a new `holder` Account and the set-PIN invite (IDN-7). A number with an Account gets the Member added to it, and the `holder` role if it lacked it; staff may do that only for coach and holder Accounts (IDN-8). The Member is checked before any Account is created, so a refused Member leaves nothing behind.
 - MEM-5: A holder can view and edit their own Members' profiles and avatars. A holder can never see another Account's Members.
+
+  Editable: name, date of birth, gender, health notes and emergency contact, with the same checks as at registration. Whether a Member is a kid or the adult holder stays as created (ADR 0003's one adult per Account). Admins edit any Member's profile the same way (`members.update`, also an MCP tool). Another Account's Member answers 404, as if it did not exist.
 - MEM-6: Avatar upload:
   - Accepts JPEG, PNG or WebP, up to 5 MB.
   - The image is resized to 256 px WebP and saved under a random name on the `uploads` volume.
   - It is served only to users allowed to see that Member.
+
+  The server checks the bytes, not the file name or browser type: anything sharp cannot read as JPEG, PNG or WebP is refused (422 `unsupported_image`), as is a file over 5 MB (422 `file_too_large`) or over 40 megapixels. The photo is turned upright from its EXIF orientation, cropped to a 256 px square, and saved without any metadata (camera, GPS). A new photo replaces and deletes the old file. Holders upload for their own Members, admins for any. Photos are served with `Cache-Control: private, no-store`, so a shared device keeps no copy after sign-out. Coaches will see the photos of Members in their sessions once rosters exist (T22).
 - MEM-7: Admins can search and filter Members by name, member number, phone, status and Membership type.
 
   One search box matches the name, the member number by its digits (`GSA-0002`, `gsa 0002` and `0002` all find GSA-0002), and the holder's phone when the text is only phone characters with at least 6 digits. The status filter shows a count per status; `pending` is the new-registrations queue, oldest first, while the other views show the newest first. Pages of 50. The Membership-type filter comes with Memberships in T20.

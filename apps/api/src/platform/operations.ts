@@ -40,6 +40,11 @@ export type OperationDef<
   roles: readonly Role[]
   /** Over MCP, requires `confirm: true` (MCP-4). */
   destructive: boolean
+  /**
+   * `false` keeps an admin operation off MCP: a file upload or an image
+   * response means nothing to an AI assistant. Default true.
+   */
+  mcp?: boolean
   /** Query for GET, JSON body otherwise. */
   input: I
   response: R
@@ -109,6 +114,9 @@ export type OperationsDeps = {
 
 /** MCP tool names allow `[a-zA-Z0-9_-]`; operation names use dots. */
 export const toolName = (operation: string) => operation.replaceAll('.', '_')
+
+/** Admin operations are MCP tools unless they opt out. */
+const onMcp = (op: AnyOperation) => isAdmin(op.roles) && op.mcp !== false
 
 const fail = (error: AppError): Outcome<never> => ({
   ok: false,
@@ -223,19 +231,17 @@ export function createOperations({ authz, audit, resolveActor }: OperationsDeps)
   }
 
   function tools(): McpTool[] {
-    return [...operations.values()]
-      .filter((op) => isAdmin(op.roles))
-      .map((op) => ({
-        name: toolName(op.name),
-        operation: op.name,
-        description: op.destructive
-          ? `${op.description} Destructive: pass confirm: true.`
-          : op.description,
-        destructive: op.destructive,
-        inputSchema: op.destructive
-          ? t.Object({ ...op.input.properties, confirm: t.Literal(true) })
-          : op.input,
-      }))
+    return [...operations.values()].filter(onMcp).map((op) => ({
+      name: toolName(op.name),
+      operation: op.name,
+      description: op.destructive
+        ? `${op.description} Destructive: pass confirm: true.`
+        : op.description,
+      destructive: op.destructive,
+      inputSchema: op.destructive
+        ? t.Object({ ...op.input.properties, confirm: t.Literal(true) })
+        : op.input,
+    }))
   }
 
   /**
@@ -247,7 +253,7 @@ export function createOperations({ authz, audit, resolveActor }: OperationsDeps)
     actor: Actor | null,
     args: Record<string, unknown>,
   ): Promise<Outcome<unknown>> {
-    const op = [...operations.values()].find((o) => toolName(o.name) === name && isAdmin(o.roles))
+    const op = [...operations.values()].find((o) => toolName(o.name) === name && onMcp(o))
     if (!op) return fail(new AppError(404, 'unknown_tool', `Unknown tool: ${name}`))
 
     const { confirm, ...input } = args

@@ -65,6 +65,7 @@ Migrations run when the app starts. To roll back, set `APP_IMAGE` to an earlier 
 - **Anggota** lists every Member. Search by name, member number (`0002` is enough) or the holder's phone. The **Menunggu** tab is the queue of new registrations, oldest first: they wait there until a membership is assigned.
 - **Tambah anggota** is for sign-ups at the club. Enter the parent's (or adult member's) WhatsApp number and name, then the Member. A new number gets an account and a WhatsApp invite to set a PIN; a known number gets the Member added to its account, with no message.
 - Staff cannot add Members to a staff or owner account; the owner can.
+- **Photos and profiles:** parents change their children's details and photos from their home page; staff can do it from the Member's page (**Ubah profil**, **Ganti foto**). Photos are JPEG, PNG or WebP up to 5 MB and are stored small (256 px) in the `uploads` volume, which is not backed up: after losing the host, people upload them again.
 
 ## Accounts and invites
 

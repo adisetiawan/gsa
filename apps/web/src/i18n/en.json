@@ -300,6 +300,41 @@
         "error": "Something went wrong. Try again."
       },
       "medical": "Health notes"
+    },
+    "home": {
+      "hello": "Hello, {name}",
+      "title": "Family members",
+      "add": "Add member",
+      "empty": "No members yet. Add your children or yourself.",
+      "loadFailed": "The member list could not be loaded."
+    },
+    "edit": {
+      "title": "Edit profile",
+      "profile": "Profile",
+      "save": "Save changes",
+      "saved": "Changes saved.",
+      "cancel": "Cancel"
+    },
+    "avatar": {
+      "add": "Add photo",
+      "change": "Change photo",
+      "uploading": "Uploading…",
+      "hint": "JPEG, PNG or WebP, up to 5 MB.",
+      "error": {
+        "unsupported_image": "Use a JPEG, PNG or WebP photo.",
+        "file_too_large": "The photo is larger than 5 MB.",
+        "error": "The photo could not be uploaded. Try again."
+      }
+    },
+    "error": {
+      "self_exists": "Your own profile is already here. Another adult needs an account of their own.",
+      "field": {
+        "dateOfBirth": "Not a valid date of birth.",
+        "emergencyPhone": "Not a valid emergency contact number.",
+        "name": "A name is required.",
+        "emergencyName": "An emergency contact name is required."
+      },
+      "error": "Something went wrong. Try again."
     }
   }
 }

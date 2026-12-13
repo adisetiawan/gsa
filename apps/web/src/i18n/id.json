@@ -300,6 +300,41 @@
         "error": "Terjadi kesalahan. Coba lagi."
       },
       "medical": "Catatan kesehatan"
+    },
+    "home": {
+      "hello": "Halo, {name}",
+      "title": "Anggota keluarga",
+      "add": "Tambah anggota",
+      "empty": "Belum ada anggota. Tambahkan anak Anda atau diri Anda sendiri.",
+      "loadFailed": "Daftar anggota tidak dapat dimuat."
+    },
+    "edit": {
+      "title": "Ubah profil",
+      "profile": "Profil",
+      "save": "Simpan perubahan",
+      "saved": "Perubahan disimpan.",
+      "cancel": "Batal"
+    },
+    "avatar": {
+      "add": "Tambah foto",
+      "change": "Ganti foto",
+      "uploading": "Mengunggah…",
+      "hint": "JPEG, PNG atau WebP, maks. 5 MB.",
+      "error": {
+        "unsupported_image": "Gunakan foto JPEG, PNG atau WebP.",
+        "file_too_large": "Foto lebih dari 5 MB.",
+        "error": "Foto tidak dapat diunggah. Coba lagi."
+      }
+    },
+    "error": {
+      "self_exists": "Profil Anda sendiri sudah ada. Orang dewasa lain perlu akun sendiri.",
+      "field": {
+        "dateOfBirth": "Tanggal lahir tidak valid.",
+        "emergencyPhone": "Nomor kontak darurat tidak valid.",
+        "name": "Nama wajib diisi.",
+        "emergencyName": "Nama kontak darurat wajib diisi."
+      },
+      "error": "Terjadi kesalahan. Coba lagi."
     }
   }
 }

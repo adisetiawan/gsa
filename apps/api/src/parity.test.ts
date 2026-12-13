@@ -26,8 +26,18 @@ describe('operation parity', () => {
   )
 
   test('every admin operation is an MCP tool, and nothing else is', () => {
-    const expected = ops.filter((op) => isAdmin(op.roles)).map((op) => toolName(op.name))
+    const expected = ops
+      .filter((op) => isAdmin(op.roles) && op.mcp !== false)
+      .map((op) => toolName(op.name))
     expect(operations.tools().map((tool) => tool.name)).toEqual(expected)
+  })
+
+  test('only file uploads and image responses stay off MCP', () => {
+    // A new entry here is a decision: an admin action AI assistants cannot take.
+    expect(ops.filter((op) => isAdmin(op.roles) && op.mcp === false).map((op) => op.name)).toEqual([
+      'members.setAvatar',
+      'members.avatar',
+    ])
   })
 
   test('every destructive tool requires confirm', () => {

@@ -3,6 +3,9 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { api } from '@/api/client'
+import AvatarPicker from '@/components/members/AvatarPicker.vue'
+import { memberFailure } from '@/components/members/errors'
+import MemberForm, { type MemberFormValue } from '@/components/members/MemberForm.vue'
 import MemberStatusBadge from '@/components/members/MemberStatus.vue'
 
 type Member = NonNullable<Awaited<ReturnType<typeof api.api.admin.members.one.get>>['data']>
@@ -26,6 +29,53 @@ async function load() {
   else missing.value = true
 }
 watch(() => route.params.id, load, { immediate: true })
+
+// Profile editing (MEM-5 for admins)
+const editing = ref(false)
+const busy = ref(false)
+const error = ref<string | null>(null)
+const invalidField = ref<string | undefined>()
+const saved = ref(false)
+
+function startEditing() {
+  editing.value = true
+  saved.value = false
+  error.value = null
+  invalidField.value = undefined
+}
+const formValue = (m: Member): MemberFormValue => ({
+  name: m.name,
+  dateOfBirth: m.dateOfBirth,
+  gender: m.gender,
+  isKid: m.isKid,
+  medicalNotes: m.medicalNotes,
+  emergencyName: m.emergencyName,
+  emergencyPhone: m.emergencyPhone,
+})
+
+async function save({ isKid: _, ...profile }: MemberFormValue) {
+  if (!member.value) return
+  busy.value = true
+  error.value = null
+  invalidField.value = undefined
+  try {
+    const { data, error: failure } = await api.api.admin.members.patch({
+      id: member.value.id,
+      ...profile,
+    })
+    if (data) {
+      member.value = { ...member.value, ...data }
+      editing.value = false
+      saved.value = true
+      return
+    }
+    const { key, field } = memberFailure(failure)
+    error.value = key
+    invalidField.value = field
+  } finally {
+    busy.value = false
+  }
+}
 
 /** Whole years on the given date; dates are `YYYY-MM-DD`. */
 function age(dob: string) {
@@ -55,6 +105,15 @@ const dateOf = (iso: string) =>
       </div>
       <p class="text-slate-500 tabular-nums" data-test="member-no">{{ member.memberNo }}</p>
 
+      <div class="mt-4">
+        <AvatarPicker
+          :member-id="member.id"
+          :name="member.name"
+          :url="member.avatarUrl"
+          @changed="(url) => member && (member.avatarUrl = url)"
+        />
+      </div>
+
       <p
         v-if="notice"
         role="status"
@@ -68,7 +127,38 @@ const dateOf = (iso: string) =>
         {{ t('members.admin.pendingDetail') }}
       </p>
 
-      <dl class="mt-5 grid grid-cols-1 gap-x-6 gap-y-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
+      <div class="mt-6 flex items-center justify-between gap-3">
+        <h2 class="font-medium">{{ t('members.edit.profile') }}</h2>
+        <button
+          v-if="!editing"
+          type="button"
+          data-test="edit"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium"
+          @click="startEditing"
+        >
+          {{ t('members.edit.title') }}
+        </button>
+      </div>
+      <p v-if="saved" role="status" class="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800" data-test="saved">
+        {{ t('members.edit.saved') }}
+      </p>
+      <div v-if="editing" class="mt-3 rounded-xl border border-slate-200 bg-white p-4">
+        <MemberForm
+          :initial="formValue(member)"
+          :busy="busy"
+          :invalid-field="invalidField"
+          :submit-label="t('members.edit.save')"
+          @submit="save"
+        >
+          <template #error>
+            <p v-if="error" role="alert" class="text-sm text-red-700">{{ t(`members.error.${error}`) }}</p>
+          </template>
+        </MemberForm>
+        <button type="button" data-test="cancel" class="mt-2 w-full py-2 text-sm text-slate-600" @click="editing = false">
+          {{ t('members.edit.cancel') }}
+        </button>
+      </div>
+      <dl v-else class="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
         <div>
           <dt class="text-xs text-slate-500">{{ t('members.form.dateOfBirth') }}</dt>
           <dd data-test="dob">{{ dateOf(member.dateOfBirth) }} · {{ t('members.admin.age', { n: age(member.dateOfBirth) }) }}</dd>

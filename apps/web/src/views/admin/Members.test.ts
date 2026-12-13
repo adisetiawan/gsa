@@ -28,6 +28,7 @@ vi.mock('@/api/client', () => ({
     api: {
       auth: { me: { get: fake.me }, logout: { post: async () => ok({ ok: true }) } },
       settings: { public: { get: async () => ok(null) } },
+      members: Object.assign(() => {}, { get: async () => ok({ items: [] }) }),
       admin: {
         members: Object.assign(() => {}, {
           get: fake.list,

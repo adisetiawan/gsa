@@ -17,6 +17,8 @@ export type ServerConfig = {
   trustProxy?: boolean
   /** Public address, for links in WhatsApp messages (`APP_URL`). */
   appUrl?: string
+  /** Avatars and other uploads (`UPLOADS_DIR`). */
+  uploadsDir?: string
 }
 
 /** Opens the database, applies migrations, then builds the app. */
@@ -39,6 +41,7 @@ export function bootstrap(config: ServerConfig) {
     sender: waha,
     trustProxy: config.trustProxy,
     appUrl: config.appUrl,
+    uploadsDir: config.uploadsDir,
   })
   const app = new Elysia().use(api).use(
     spaRoutes({
