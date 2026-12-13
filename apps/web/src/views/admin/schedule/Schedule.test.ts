@@ -23,6 +23,7 @@ const fake = vi.hoisted(() => ({
   create: vi.fn<(b: Record<string, unknown>) => Promise<Reply>>(),
   update: vi.fn<(b: Record<string, unknown>) => Promise<Reply>>(),
   remove: vi.fn<(b: { id: string }) => Promise<Reply>>(),
+  cancel: vi.fn<(b: { id: string; reason: string }) => Promise<Reply>>(),
   classes: vi.fn<() => Promise<Reply>>(),
   assign: vi.fn<(b: { sessionId: string; memberId: string }) => Promise<Reply>>(),
   unassign: vi.fn<(b: { sessionId: string; memberId: string }) => Promise<Reply>>(),
@@ -39,6 +40,7 @@ vi.mock('@/api/client', () => ({
           patch: fake.update,
           one: { get: fake.one },
           delete: { post: fake.remove },
+          cancel: { post: fake.cancel },
           members: Object.assign(() => {}, {
             post: fake.assign,
             remove: { post: fake.unassign },
@@ -380,6 +382,98 @@ describe('editing a session', () => {
     fake.one.mockResolvedValue(fail(404, 'not_found'))
     const { wrapper } = await open('/admin/schedule/nope', SessionFormView)
     expect(wrapper.find('[data-test=missing]').exists()).toBe(true)
+  })
+})
+
+describe('cancelling a session (SCH-7)', () => {
+  afterEach(() => vi.useRealTimers())
+  const openAt = async (now: string, over: Record<string, unknown> = {}) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(now))
+    fake.one.mockResolvedValue(ok(session(over)))
+    return (await open('/admin/schedule/s1', SessionFormView)).wrapper
+  }
+
+  test('asks first, says who is told, sends the trimmed reason and shows the result', async () => {
+    fake.cancel.mockResolvedValue(ok({ session: session({ status: 'cancelled' }), notified: 3 }))
+    const w = await openAt('2026-03-04T08:00:00Z')
+    expect(w.find('[data-test=confirm-cancel]').exists()).toBe(false)
+    await w.get('[data-test=cancel]').trigger('click')
+    expect(w.get('[data-test=confirm-cancel]').text()).toContain('get a WhatsApp message')
+    await w.get('[data-test=cancel-keep]').trigger('click')
+    expect(w.find('[data-test=confirm-cancel]').exists()).toBe(false)
+    expect(fake.cancel).not.toHaveBeenCalled()
+    await w.get('[data-test=cancel]').trigger('click')
+    await w.get('[data-test=cancel-reason]').setValue('  Gedung tutup  ')
+    await w.get('[data-test=cancel-yes]').trigger('click')
+    await flushPromises()
+    expect(fake.cancel).toHaveBeenCalledWith({ id: 's1', reason: 'Gedung tutup' })
+    expect(w.get('[data-test=cancelled-now]').text()).toBe(
+      'Session cancelled. 3 messages are being sent.',
+    )
+    expect(w.get('[data-test=status-note]').text()).toContain('cancelled')
+    expect(w.find('[data-test=cancel]').exists()).toBe(false)
+    expect(w.find('[data-test=delete]').exists()).toBe(false)
+  })
+
+  test('a failed try’s message goes when the next one works', async () => {
+    fake.cancel.mockResolvedValueOnce(fail(500))
+    fake.cancel.mockResolvedValueOnce(
+      ok({ session: session({ status: 'cancelled' }), notified: 1 }),
+    )
+    const w = await openAt('2026-03-04T08:00:00Z')
+    await w.get('[data-test=cancel]').trigger('click')
+    await w.get('[data-test=cancel-yes]').trigger('click')
+    await flushPromises()
+    expect(w.find('[role=alert]').exists()).toBe(true)
+    await w.get('[data-test=cancel]').trigger('click')
+    await w.get('[data-test=cancel-yes]').trigger('click')
+    await flushPromises()
+    expect(w.find('[role=alert]').exists()).toBe(false)
+    expect(w.get('[data-test=cancelled-now]').text()).toBe(
+      'Session cancelled. 1 message is being sent.',
+    )
+  })
+
+  test('a session that has ended: nobody is messaged, and the page says so', async () => {
+    fake.cancel.mockResolvedValue(ok({ session: session({ status: 'cancelled' }), notified: 0 }))
+    const w = await openAt('2026-03-04T10:30:00.000Z')
+    await w.get('[data-test=cancel]').trigger('click')
+    expect(w.get('[data-test=confirm-cancel]').text()).toContain('nobody is messaged')
+    await w.get('[data-test=cancel-yes]').trigger('click')
+    await flushPromises()
+    expect(w.get('[data-test=cancelled-now]').text()).toBe(
+      'Session cancelled. Nobody was messaged.',
+    )
+  })
+
+  test('a minute before the end it still warns about messages', async () => {
+    const w = await openAt('2026-03-04T10:29:59.999Z')
+    await w.get('[data-test=cancel]').trigger('click')
+    expect(w.get('[data-test=confirm-cancel]').text()).toContain('get a WhatsApp message')
+  })
+
+  test.each([
+    ['not_cancellable', fail(409, 'not_cancellable'), 'Attendance was taken'],
+    ['session_cancelled', fail(409, 'session_cancelled'), 'A cancelled session cannot be changed.'],
+    ['anything else', fail(500), 'Something went wrong'],
+  ])('%s: says so and closes the question', async (_, reply, message) => {
+    fake.cancel.mockResolvedValue(reply)
+    const w = await openAt('2026-03-04T08:00:00Z')
+    await w.get('[data-test=cancel]').trigger('click')
+    await w.get('[data-test=cancel-yes]').trigger('click')
+    await flushPromises()
+    expect(w.get('[role=alert]').text()).toContain(message)
+    expect(w.find('[data-test=confirm-cancel]').exists()).toBe(false)
+    expect(w.find('[data-test=cancelled-now]').exists()).toBe(false)
+  })
+
+  test('only a scheduled session offers it', async () => {
+    expect(
+      (await openAt('2026-03-05T00:00:00Z', { status: 'completed' }))
+        .find('[data-test=cancel]')
+        .exists(),
+    ).toBe(false)
   })
 })
 

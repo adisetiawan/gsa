@@ -253,10 +253,14 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
 
   The sheet lists the session's Members, by name, flagging any whose membership does not cover the date. Attendance is taken from the session's start time, once: every Member is marked, remarks (up to 500 characters, trimmed) are for the family, and a session nobody is in can be completed too. A cancelled session has no attendance. Afterwards only staff change it; they send just the Members that change, including one added since, and `attendance.changed` lists each change with the status before and after (the same when only the remark changed). An edit that changes nothing records nothing. A Member with attendance cannot be taken out of the session, and a session with attendance cannot be deleted. A coach's list also keeps their unsubmitted sessions from the last 14 days. Over REST and MCP: `attendance.get`, `attendance.submit`, `attendance.update`, `attendance.history`.
 - SCH-7: Cancelling a session sends a WhatsApp notice to its coaches and to its Members' holders. Cancelled sessions are excluded from pay and credits.
+
+  Only a `scheduled` session can be cancelled: a completed one (attendance taken) cannot, so a cancelled session never has credits or pay to undo. Cancelling is final and keeps the roster. Staff may add a reason (up to 200 characters, trimmed) that goes into the message. Each coach and each holder gets one notice, even with several Members in the session or with both roles; a session that has already ended is cancelled without notices. Over REST and MCP (`sessions.cancel`, destructive).
 - SCH-8: A leave notice covers either a single day, a range of days, or an hour range on one day, plus a reason. It takes effect immediately. Staff are alerted by WhatsApp, and each overlapping assigned session is flagged `needs_cover`.
   - The flag clears when the coach is unassigned or the session is cancelled.
   - The coach can withdraw a future leave notice, which clears its flags.
 - SCH-9: A session reminder job sends a WhatsApp message `session_reminder_hours` before each `scheduled` session, to its coaches and to its Members' holders. Each holder gets one message per session, even with several Members in it.
+
+  The job runs every 15 minutes and reminds about each `scheduled` session that starts after the run and within `session_reminder_hours` of it, so a session created closer to its start than that is still reminded about at the next run. A holder's message names all their Members in the session; a coach's gives the number of Members. Each holder and coach is reminded once per session, and once more if the session moves to another start. Messages give the date in Bahasa Indonesia and the club-local time.
 
 ### billing
 

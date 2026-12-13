@@ -446,12 +446,19 @@ Every task is done only when:
     - **Verified in the browser** at 375×812 against the real API: the coach saw yesterday's session with **Take attendance** (and none on a future one), marked one Member absent, added a remark, marked the rest present and submitted; the sheet turned read-only. Staff opened it from the session page, changed the absent Member to present with a remark and saved. The holder saw the attendance and the remark on their child's progress page.
     - **Mutation checks:** 38 API and 35 web mutations caught. Survivors led to tests for a status change with the same remark, the audit's absent count, the saved notice clearing on a new mark, and an unknown error code. Equivalent and simplified: the page's "not started" check no longer looks at submission (a submitted session has started), and readiness no longer repeats the start check (the button only shows after the start); the history mapping no longer filters sessions the foreign key guarantees.
 
-- [ ] **T26: Cancel and session reminders** (SCH-7, SCH-9)
+- [x] **T26: Cancel and session reminders** (SCH-7, SCH-9)
   - Acceptance:
     - Cancel sends notices to coaches and holders (one per holder).
     - Reminder job runs `session_reminder_hours` ahead, with dedupe per session per recipient.
   - Verify: job run-twice test; a holder with 2 kids in the session gets 1 message.
   - Files: `modules/scheduling/{cancel,jobs}.ts`, templates
+  - Notes (done 2026-12-13):
+    - **Files:** `modules/scheduling/notices.ts` (cancel and reminders in one place, sharing the recipient lookups) instead of separate `cancel.ts` and `jobs.ts`; job `sessions.remind` registered in `app.ts`. The templates already existed (`session.cancelled`, `session.reminder`, `session.reminderCoach`), so no message type was added. Web: **Cancel session** on the session page (`SessionFormView`).
+    - **API:** `sessions.cancel` (`POST /admin/sessions/cancel`, `{ id, reason? }`, owner and staff, destructive), returning the session with its roster and `notified`, the number of messages queued. Audited with the reason and that number.
+    - **Decisions within the spec:** completed sessions cannot be cancelled (409 `not_cancellable`), so SCH-7's "excluded from pay and credits" holds without undoing anything. No notices for a session that has already ended. Notices are queued in the same transaction as the cancel. Dedupe keys: `session:<id>` for the notice (one per account, so a coach who is also a holder in it hears once), `session:<id>:<startsAt>` for reminders (a moved session is reminded about again). The job runs every 15 minutes from the tick's own time, so a session that has just started is not reminded about. The reason is kept in the audit only, not on the session. An empty reason leaves a trailing space after "dibatalkan." because the template's `{reason}` follows a space.
+    - **Not built:** a place for the owner to change `session_reminder_hours` in the app; it is set through `settings.update` (REST or MCP) until a settings page exists. No task in this list builds that page yet.
+    - **Verified in the browser** at 375×812 against the real API: one reminder run queued three messages for a session the next day (one holder with two children named together, another holder, the coach). Staff cancelled it from the session page with a reason; the page said three messages were going out and showed the session as cancelled with its Members, and the outbox held one notice each for the coach and the two holders, with the reason.
+    - **Mutation checks:** 32 API and 13 web mutations caught. Survivors led to tests for dates when the server is west of UTC (the formatter is now built per call, so the test can change the timezone), coaches of another session hearing nothing, the count after a rerun, cancelled and completed sessions inside the window, reminding from the tick's time rather than its slot, and the error clearing after a failed try.
 
 - [ ] **T27: Leave notices and needs-cover** (SCH-8)
   - Acceptance:
@@ -460,6 +467,7 @@ Every task is done only when:
     - Overlapping sessions are flagged; the flag clears when the coach is unassigned or the session is cancelled.
     - Flag visible in the week grid.
     - Pass the leave check to `createCloneService({ onLeave })` in `app.ts` (T24), so the clone preview flags `coach_on_leave`; it is called with the coach's id and the copy's UTC start and end.
+    - Cancelling (T26, `notices.cancel`) emits no event: clear `needs_cover` there, in the same transaction, or have needs-cover readers ignore cancelled sessions.
   - Verify: unit tests of the overlap matrix for the three range kinds; integration tests that flags set and clear.
   - Files: `modules/scheduling/leave.ts`, `apps/web/src/routes/coach/leave.vue`
 

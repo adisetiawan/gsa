@@ -605,7 +605,8 @@
       },
       "cancelled": "A cancelled session cannot be changed.",
       "notDeletable": "Only a scheduled session can be deleted.",
-      "error": "Something went wrong. Try again."
+      "error": "Something went wrong. Try again.",
+      "notCancellable": "Attendance was taken for this session, so it cannot be cancelled."
     },
     "coaches": "Coaches",
     "filled": "{n}/{capacity} members",
@@ -671,6 +672,17 @@
         "sources": "A session can no longer be copied: it was cancelled or deleted, its class archived, or a coach no longer coaches. Go back and choose again.",
         "error": "Something went wrong. Try again."
       }
+    },
+    "cancel": {
+      "start": "Cancel session",
+      "hint": "Its coaches and the families of its Members get a WhatsApp message. This cannot be undone.",
+      "hintEnded": "It has already ended, so nobody is messaged. This cannot be undone.",
+      "reason": "Reason (optional, sent with the message)",
+      "reasonPlaceholder": "For example: the hall is closed",
+      "yes": "Cancel session",
+      "keep": "Keep it",
+      "done": "Session cancelled. {n} message is being sent. | Session cancelled. {n} messages are being sent.",
+      "doneQuiet": "Session cancelled. Nobody was messaged."
     }
   },
   "attendance": {

@@ -40,6 +40,11 @@ const busy = ref(false)
 const error = ref<string | null>(null)
 const invalidField = ref<string | undefined>()
 const confirmDelete = ref(false)
+/** SCH-7: cancelling tells coaches and families, unless the session has ended. */
+const confirmCancel = ref(false)
+const reason = ref('')
+const cancelledNow = ref<number | null>(null)
+const ended = computed(() => !!existing.value && Date.parse(existing.value.endsAt) <= Date.now())
 
 async function load() {
   const [classRes, coachRes, sessionRes] = await Promise.all([
@@ -156,6 +161,33 @@ async function remove() {
   }
 }
 
+async function cancel() {
+  if (!id || !existing.value) return
+  busy.value = true
+  error.value = null
+  try {
+    const { data, error: failure } = await api.api.admin.sessions.cancel.post({
+      id,
+      reason: reason.value.trim(),
+    })
+    if (data) {
+      existing.value = data.session
+      cancelledNow.value = data.notified
+      return
+    }
+    const code = errorCode(failure)
+    error.value =
+      code === 'not_cancellable'
+        ? 'notCancellable'
+        : code === 'session_cancelled'
+          ? 'cancelled'
+          : 'error'
+  } finally {
+    busy.value = false
+    confirmCancel.value = false
+  }
+}
+
 const back = computed(() => ({
   name: 'admin.schedule',
   query: existing.value ? { week: existing.value.date } : date.value ? { week: date.value } : {},
@@ -171,6 +203,9 @@ const field =
 
     <p v-if="missing" class="mt-4 text-slate-500" data-test="missing">{{ t('schedule.missing') }}</p>
     <template v-else>
+      <p v-if="cancelledNow !== null" role="status" class="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800" data-test="cancelled-now">
+        {{ cancelledNow ? t('schedule.cancel.done', { n: cancelledNow }, cancelledNow) : t('schedule.cancel.doneQuiet') }}
+      </p>
       <p v-if="existing && existing.status !== 'scheduled'" role="status" class="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-sm" data-test="status-note">
         {{ t(`schedule.statusNote.${existing.status}`) }}
       </p>
@@ -260,6 +295,35 @@ const field =
       </form>
 
       <template v-if="existing?.status === 'scheduled'">
+        <button
+          v-if="!confirmCancel"
+          type="button"
+          data-test="cancel"
+          class="mt-3 w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium"
+          @click="confirmCancel = true"
+        >
+          {{ t('schedule.cancel.start') }}
+        </button>
+        <div v-else class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3" data-test="confirm-cancel">
+          <p class="text-sm text-amber-900">{{ ended ? t('schedule.cancel.hintEnded') : t('schedule.cancel.hint') }}</p>
+          <label class="mt-2 block text-sm">
+            {{ t('schedule.cancel.reason') }}
+            <textarea
+              v-model="reason"
+              rows="2"
+              maxlength="200"
+              class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+              :placeholder="t('schedule.cancel.reasonPlaceholder')"
+              data-test="cancel-reason"
+            />
+          </label>
+          <div class="mt-2 flex gap-2">
+            <button type="button" data-test="cancel-yes" :disabled="busy" class="rounded-lg bg-amber-700 px-3 py-1.5 text-sm font-medium text-white" @click="cancel">
+              {{ t('schedule.cancel.yes') }}
+            </button>
+            <button type="button" class="px-3 py-1.5 text-sm text-slate-600" data-test="cancel-keep" @click="confirmCancel = false">{{ t('schedule.cancel.keep') }}</button>
+          </div>
+        </div>
         <button
           v-if="!confirmDelete"
           type="button"

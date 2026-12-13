@@ -4,6 +4,7 @@ import { changes } from '../catalog/operations'
 import { MemberStatusSchema } from '../members/operations'
 import type { AssignmentService } from './assignment'
 import { CLONE_LIMITS, type CloneService } from './clone'
+import type { SessionNotices } from './notices'
 import { SESSION_STATUSES } from './schema'
 import type { SchedulingService } from './service'
 
@@ -90,6 +91,7 @@ export const schedulingOperations = (
   service: SchedulingService,
   assignment: AssignmentService,
   cloner: CloneService,
+  notices: SessionNotices,
 ) => {
   const detail = (id: string) => ({ ...service.get(id), members: assignment.roster(id) })
   return {
@@ -253,6 +255,28 @@ export const schedulingOperations = (
       },
     }),
 
+    cancel: defineOperation({
+      name: 'sessions.cancel',
+      description:
+        'Cancel a scheduled session (SCH-7). Unless it has already ended, its coaches and each holder of its Members get a WhatsApp notice, with the reason if given (up to 200 characters). Final: a cancelled session cannot be changed. A session with attendance cannot be cancelled.',
+      method: 'POST',
+      path: '/admin/sessions/cancel',
+      roles: ADMINS,
+      destructive: true,
+      input: t.Object({ id: Id, reason: t.Optional(t.String({ maxLength: 1000 })) }),
+      response: t.Object({ session: SessionDetailSchema, notified: t.Number() }),
+      handler: ({ input, audit }) => {
+        const { before, notified } = notices.cancel(input.id, input.reason)
+        audit({
+          entityType: 'session',
+          entityId: input.id,
+          before: { status: before.status },
+          after: { status: 'cancelled', reason: input.reason?.trim() ?? '', notified },
+        })
+        return { session: detail(input.id), notified }
+      },
+    }),
+
     clonePreview: defineOperation({
       name: 'sessions.clonePreview',
       description: `What cloning sessions would create, with conflicts; creates nothing (SCH-3). ${CLONE_HELP}`,
@@ -347,15 +371,17 @@ export const schedulingRoutes = (
   service: SchedulingService,
   assignment: AssignmentService,
   cloner: CloneService,
+  notices: SessionNotices,
   ops: Operations,
 ) => {
-  const op = schedulingOperations(service, assignment, cloner)
+  const op = schedulingOperations(service, assignment, cloner, notices)
   return new Elysia()
     .get(op.week.path, ...ops.route(op.week))
     .get(op.get.path, ...ops.route(op.get))
     .post(op.create.path, ...ops.route(op.create))
     .patch(op.update.path, ...ops.route(op.update))
     .post(op.remove.path, ...ops.route(op.remove))
+    .post(op.cancel.path, ...ops.route(op.cancel))
     .post(op.clonePreview.path, ...ops.route(op.clonePreview))
     .post(op.clone.path, ...ops.route(op.clone))
     .post(op.assignMember.path, ...ops.route(op.assignMember))

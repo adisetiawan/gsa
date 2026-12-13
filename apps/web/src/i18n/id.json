@@ -605,7 +605,8 @@
       },
       "cancelled": "Sesi yang dibatalkan tidak bisa diubah.",
       "notDeletable": "Hanya sesi terjadwal yang bisa dihapus.",
-      "error": "Terjadi kesalahan. Coba lagi."
+      "error": "Terjadi kesalahan. Coba lagi.",
+      "notCancellable": "Absensi sesi ini sudah diisi, jadi sesi tidak dapat dibatalkan."
     },
     "coaches": "Pelatih",
     "filled": "{n}/{capacity} anggota",
@@ -671,6 +672,17 @@
         "sources": "Ada sesi yang tidak bisa disalin lagi: dibatalkan atau dihapus, kelasnya diarsipkan, atau pelatihnya bukan pelatih lagi. Kembali dan pilih ulang.",
         "error": "Terjadi kesalahan. Coba lagi."
       }
+    },
+    "cancel": {
+      "start": "Batalkan sesi",
+      "hint": "Pelatih dan keluarga anggotanya akan menerima pesan WhatsApp. Tindakan ini tidak dapat dibatalkan.",
+      "hintEnded": "Sesi sudah berakhir, jadi tidak ada pesan yang dikirim. Tindakan ini tidak dapat dibatalkan.",
+      "reason": "Alasan (opsional, ikut dikirim)",
+      "reasonPlaceholder": "Misalnya: gedung sedang tutup",
+      "yes": "Batalkan sesi",
+      "keep": "Jangan batalkan",
+      "done": "Sesi dibatalkan. {n} pesan sedang dikirim. | Sesi dibatalkan. {n} pesan sedang dikirim.",
+      "doneQuiet": "Sesi dibatalkan. Tidak ada pesan yang dikirim."
     }
   },
   "attendance": {

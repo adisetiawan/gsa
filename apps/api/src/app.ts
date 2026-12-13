@@ -28,6 +28,7 @@ import { createAssignmentService } from './modules/scheduling/assignment'
 import { createAttendanceService } from './modules/scheduling/attendance'
 import { attendanceRoutes } from './modules/scheduling/attendance-operations'
 import { createCloneService } from './modules/scheduling/clone'
+import { createSessionNotices } from './modules/scheduling/notices'
 import { schedulingRoutes } from './modules/scheduling/operations'
 import { createSchedulingService } from './modules/scheduling/service'
 import { createAuditLog } from './platform/audit'
@@ -142,6 +143,20 @@ export const buildApp = ({
     catalog,
     timezone: () => settings.getAll().timezone,
   })
+  const notices = createSessionNotices({
+    db,
+    clock,
+    events,
+    messaging,
+    scheduling,
+    clubName: () => settings.getAll().clubName,
+    reminderHours: () => settings.getAll().sessionReminderHours,
+  })
+  // From the tick's own time, so a session that has just started is not reminded.
+  jobs.registerJob('sessions.remind', { every: 15 }, ({ now }) => {
+    const queued = notices.remind(now)
+    if (queued > 0) console.info(`[sessions] ${queued} reminder(s) queued`)
+  })
   jobs.registerJob('memberships.lapse', { daily: '00:15' }, ({ slot, timezone }) => {
     const lapsed = memberships.lapse(fromUtc(slot, timezone).date)
     if (lapsed.length > 0) console.info(`[memberships] ${lapsed.length} Member(s) now inactive`)
@@ -180,7 +195,7 @@ export const buildApp = ({
     .use(skillRoutes(skills, operations))
     .use(membershipRoutes(memberships, operations))
     .use(progressRoutes(progress, members, operations))
-    .use(schedulingRoutes(scheduling, assignment, cloner, operations))
+    .use(schedulingRoutes(scheduling, assignment, cloner, notices, operations))
     .use(attendanceRoutes(attendance, members, operations))
     .use(
       memberRoutes(
@@ -214,6 +229,7 @@ export const buildApp = ({
     scheduling,
     assignment,
     attendance,
+    notices,
   }
 }
 
