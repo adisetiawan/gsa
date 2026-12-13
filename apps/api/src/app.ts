@@ -15,6 +15,8 @@ import { createMemberAdmin } from './modules/members/admin-service'
 import { createAvatarStore } from './modules/members/avatar'
 import { memberRoutes } from './modules/members/operations'
 import { createMembersService } from './modules/members/service'
+import { membershipRoutes } from './modules/memberships/operations'
+import { createMembershipsService } from './modules/memberships/service'
 import type { WhatsAppGateway } from './modules/messaging/gateway'
 import { whatsappRoutes } from './modules/messaging/operations'
 import type { WhatsAppSender } from './modules/messaging/sender'
@@ -99,16 +101,26 @@ export const buildApp = ({
   })
   const pins = createPinFlows(identity, otp)
   const registration = createRegistration(identity, otp)
-  const members = createMembersService({
-    db,
-    clock,
-    today: () => fromUtc(clock.now(), settings.getAll().timezone).date,
-  })
+  const today = () => fromUtc(clock.now(), settings.getAll().timezone).date
+  const members = createMembersService({ db, clock, today })
   const skills = createSkillsService({ db, clock })
   const catalog = createCatalogService({ db, clock, skills })
   const membershipTypes = createMembershipTypes({ db, clock })
+  const memberships = createMembershipsService({
+    db,
+    clock,
+    events,
+    members,
+    types: membershipTypes,
+    today,
+  })
   const accountAdmin = createAccountAdmin({ db, clock, authz, identity, otp, appUrl })
   const memberAdmin = createMemberAdmin({ authz, identity, accounts: accountAdmin, members })
+  // MSH-2: just after local midnight, Members whose last Membership ended yesterday lapse.
+  jobs.registerJob('memberships.lapse', { daily: '00:15' }, ({ slot, timezone }) => {
+    const lapsed = memberships.lapse(fromUtc(slot, timezone).date)
+    if (lapsed.length > 0) console.info(`[memberships] ${lapsed.length} Member(s) now inactive`)
+  })
   jobs.registerJob('identity.cleanup', { daily: '03:00' }, () => {
     identity.purgeExpiredSessions()
     otp.purge()
@@ -141,6 +153,7 @@ export const buildApp = ({
     .use(accountRoutes(accountAdmin, operations))
     .use(catalogRoutes(catalog, membershipTypes, operations))
     .use(skillRoutes(skills, operations))
+    .use(membershipRoutes(memberships, operations))
     .use(memberRoutes(members, memberAdmin, createAvatarStore(uploadsDir), operations))
 
   return {
@@ -159,6 +172,7 @@ export const buildApp = ({
     catalog,
     membershipTypes,
     skills,
+    memberships,
   }
 }
 

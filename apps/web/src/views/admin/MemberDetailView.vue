@@ -6,6 +6,7 @@ import { api } from '@/api/client'
 import AvatarPicker from '@/components/members/AvatarPicker.vue'
 import { memberFailure } from '@/components/members/errors'
 import MemberForm, { type MemberFormValue } from '@/components/members/MemberForm.vue'
+import MemberMemberships from '@/components/members/MemberMemberships.vue'
 import MemberStatusBadge from '@/components/members/MemberStatus.vue'
 
 type Member = NonNullable<Awaited<ReturnType<typeof api.api.admin.members.one.get>>['data']>
@@ -126,6 +127,12 @@ const dateOf = (iso: string) =>
       <p v-if="member.status === 'pending'" class="mt-4 text-sm text-slate-600" data-test="pending-hint">
         {{ t('members.admin.pendingDetail') }}
       </p>
+
+      <MemberMemberships
+        class="mt-6"
+        :member-id="member.id"
+        @status="(status) => member && (member.status = status)"
+      />
 
       <div class="mt-6 flex items-center justify-between gap-3">
         <h2 class="font-medium">{{ t('members.edit.profile') }}</h2>

@@ -215,6 +215,8 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
 - MSH-3: Ending a Membership (setting its end date) stops future period invoices. Past invoices are not changed.
 - MSH-4: Assigning a `pack` Membership creates its invoice and its credit grant. Both are handled by `billing` (BIL-6), triggered by an event emitted when the Membership is assigned.
 
+  Dates are club-local days, and the end date is the last day that counts. A Membership is *upcoming* before its start, *current* from its start through its end, and *ended* after it. A Member stays `active` while they hold any Membership that has not ended, an upcoming one included, so a Member waiting for next month's start is not lapsed. Assigning, or changing dates so that a not-ended Membership exists, makes a `pending` or `inactive` Member `active`. A pack's end date is its start plus its valid days, minus one; it is set when assigned and can be moved but never removed. The type of a Membership never changes, and Memberships are not deleted: end one instead. Only membership types that are not archived can be assigned. The nightly job runs at 00:15 club time, works as of its slot's date (so a late run gives the same result), and is not audited; assigning and date changes are. `membership.assigned` is emitted inside the assignment's transaction, carrying the Membership, Member, holder Account, type, kind and dates. Owner and staff manage Memberships, over REST and MCP.
+
 ### scheduling
 
 - SCH-1: A session has:

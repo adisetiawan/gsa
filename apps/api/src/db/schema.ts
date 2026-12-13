@@ -7,6 +7,7 @@
 export * from '../modules/catalog/schema'
 export * from '../modules/identity/schema'
 export * from '../modules/members/schema'
+export * from '../modules/memberships/schema'
 export * from '../modules/messaging/schema'
 export * from '../platform/audit.schema'
 export * from '../platform/jobs.schema'

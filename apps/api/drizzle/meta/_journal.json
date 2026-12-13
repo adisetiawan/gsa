@@ -71,6 +71,13 @@
       "when": 1797126963977,
       "tag": "0009_levels_and_skills",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797127755918,
+      "tag": "0010_memberships",
+      "breakpoints": true
     }
   ]
 }

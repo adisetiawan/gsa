@@ -246,6 +246,25 @@ export function createMembersService({ db, clock, today }: MembersOptions) {
       )
     },
 
+    /** A Member's holder and status, or null when there is no such Member. */
+    statusOf(id: string) {
+      return (
+        db
+          .select({ accountId: members.accountId, status: members.status })
+          .from(members)
+          .where(eq(members.id, id))
+          .get() ?? null
+      )
+    },
+
+    /** Lifecycle changes made by memberships (MSH-2). */
+    setStatus(id: string, status: MemberStatus) {
+      db.update(members)
+        .set({ status, updatedAt: clock.now().toISOString() })
+        .where(eq(members.id, id))
+        .run()
+    },
+
     /** Whose avatar a file is: the Member's id and holder, or null. */
     avatarOwner(file: string) {
       return (

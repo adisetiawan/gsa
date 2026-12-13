@@ -1,12 +1,22 @@
 import type { Role } from '@gsa/shared'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import App from '@/App.vue'
 import { createAppI18n } from '@/i18n'
 import { createAppRouter } from '@/router'
 import { useSessionStore } from '@/stores/session'
+
+// Offline: every API call answers "no data", so the shell renders without a server.
+vi.mock('@/api/client', () => {
+  const offline = (): unknown =>
+    new Proxy(() => {}, {
+      get: (_, key) => (key === 'then' ? undefined : offline()),
+      apply: async () => ({ data: null, error: { status: 503 } }),
+    })
+  return { api: offline() }
+})
 
 async function render(path: string, roles: Role[]) {
   const pinia = createPinia()

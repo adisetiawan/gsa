@@ -75,6 +75,12 @@ Migrations run when the app starts. To roll back, set `APP_IMAGE` to an earlier 
 - **Keanggotaan** lists what members can buy. Only the owner adds or changes these; staff see the list. Type prices in whole rupiah (no dots). A new price only affects invoices made afterwards.
 - Monthly or pack is chosen once. To switch, add a new membership type and archive the old one. A membership type can be deleted only until a member has it; after that, archive it.
 
+## Memberships
+
+- Open a Member (**Anggota**) and use **Berikan keanggotaan** in **Keanggotaan**. Choose the type and the start date (today by default). A monthly membership can have an end date; leave it empty to keep it going. A pack ends by itself after its valid days; the form shows the date.
+- The first membership makes a waiting Member **Aktif**. Each night at 00:15 club time, Members whose memberships have all ended become **Tidak aktif**. A membership starting later still counts, so nobody is lapsed while waiting for it to start.
+- **Akhiri** ends a membership today (the end day still counts); **Ubah** changes its dates. Moving the end date later, or giving a new membership, makes an inactive Member active again. Memberships are never deleted, and their type cannot be changed: end one and give the new one.
+
 ## Levels and skills
 
 - **Keterampilan** (under **Lainnya** on phones) has three tabs: skills, **Level** and **Kategori**. Add the levels and categories first; a skill needs a category and may belong to a level.

@@ -33,6 +33,8 @@ vi.mock('@/api/client', () => ({
         invite: { verify: { post: fake.inviteVerify }, 'set-pin': { post: fake.inviteSetPin } },
       },
       settings: { public: { get: async () => ({ data: null, error: null }) } },
+      // The holder home a signed-in user lands on.
+      members: Object.assign(() => {}, { get: async () => ({ data: { items: [] }, error: null }) }),
     },
   },
 }))

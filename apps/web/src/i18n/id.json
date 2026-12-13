@@ -488,5 +488,38 @@
       },
       "error": "Terjadi kesalahan. Coba lagi."
     }
+  },
+  "memberships": {
+    "title": "Keanggotaan",
+    "assign": "Berikan keanggotaan",
+    "assignShort": "Berikan",
+    "editDates": "Ubah tanggal",
+    "type": "Jenis keanggotaan",
+    "pickType": "Pilih jenis keanggotaan",
+    "noTypes": "Belum ada jenis keanggotaan. Pemilik menambahkannya di Kelas › Keanggotaan.",
+    "start": "Mulai",
+    "end": "Berakhir (opsional)",
+    "endPack": "Berakhir",
+    "packEnds": "Berakhir {date}",
+    "packHint": "Paket berlaku sejak tanggal mulai sesuai masa berlakunya, dan ditagih saat diberikan.",
+    "endHint": "Tanggal berakhir adalah hari terakhir yang masih dihitung. Setelah itu tagihan bulanan berhenti.",
+    "endPackHint": "Tanggal berakhir adalah hari terakhir sesi paket bisa dipakai.",
+    "endShort": "Akhiri",
+    "ongoing": "berlanjut",
+    "none": "Belum ada keanggotaan. Berikan satu agar anggota aktif.",
+    "loadFailed": "Keanggotaan tidak dapat dimuat.",
+    "state": {
+      "current": "Berjalan",
+      "upcoming": "Akan datang",
+      "ended": "Selesai"
+    },
+    "error": {
+      "field": {
+        "membershipTypeId": "Pilih jenis keanggotaan yang tidak diarsipkan.",
+        "startDate": "Tanggal mulai tidak valid.",
+        "endDate": "Tanggal berakhir harus sama atau setelah tanggal mulai."
+      },
+      "error": "Terjadi kesalahan. Coba lagi."
+    }
   }
 }

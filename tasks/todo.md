@@ -341,7 +341,7 @@ Every task is done only when:
 
 ## Phase 3 — Memberships and progress
 
-- [ ] **T20: Membership assignment** (MSH-1…4)
+- [x] **T20: Membership assignment** (MSH-1…4)
   - Acceptance:
     - Staff assign, edit and end Memberships.
     - The first assignment activates a pending Member.
@@ -352,6 +352,14 @@ Every task is done only when:
     - Only non-archived membership types can be assigned.
   - Verify: tests cover activation, the inactive job (run twice) and the emitted event.
   - Files: `modules/memberships/*`, `apps/web/src/routes/admin/members/[id]/memberships.vue`
+  - Notes (done 2026-12-13):
+    - **Files:** `modules/memberships/{schema,service,operations}.ts`, migration `0010_memberships`; `members/service.ts` gains `statusOf` and `setStatus`. The UI is a **Memberships** section on the admin member page, `components/members/MemberMemberships.vue`, not a separate route.
+    - **API:** `memberships.list` (`GET /admin/memberships?memberId`), `memberships.assign` (`POST /admin/memberships`) and `memberships.update` (`PATCH /admin/memberships {id, startDate?, endDate?}`, `endDate: null` reopens a period Membership). Assign and update answer with the Membership (with `state` upcoming, current or ended), the Member's status and whether it was just activated. All owner and staff, all MCP tools, both writes audited.
+    - **Decisions within the spec:** a Member stays active while any Membership has not ended, upcoming ones included (otherwise the nightly job would lapse someone who has paid for next month). Re-opening or extending a Membership, or a new one, re-activates an inactive Member. A pack's end is start + valid days − 1, copied at assignment, movable but never empty; a pack takes no end date when assigned. The type is fixed and there is no delete: end a Membership instead. The event is emitted inside the transaction, so a failing in-transaction handler (billing, T30) undoes the Membership and the activation. The job (`memberships.lapse`, daily 00:15) lapses as of its slot's date, not the clock's, and only touches `active` Members.
+    - **Tests:** the web suite had unhandled errors from earlier tasks: the forgot-PIN and login tests landed on pages whose requests were not mocked, and the layout tests made a real request to port 3000. Each now has a mock, and the run is clean.
+    - **Still deferred:** the member list's Membership-type filter (from T14), now added to T23.
+    - **Verified in the browser** at 375×812 against the real API as staff: a pending kid was given a 90-day pack, whose end date was shown before saving; the badge turned Active and the pending hint went away. A monthly one was added, an end before its start was explained at the field, and ending it today kept it current (the end day counts).
+    - **Mutation checks:** 20 API and 15 web mutations, all caught. Survivors on the way led to tests that the job uses its slot's date (a run just after midnight, before 00:15), that "today" is the club's and not the browser's UTC date, and that the member page's badge follows the section.
 
 - [ ] **T21: Progress** (PRG-1…3)
   - Acceptance:
@@ -381,6 +389,7 @@ Every task is done only when:
     - Pending Members blocked; Private sessions limited to 1 Member.
     - Warnings for over capacity and for no covering Membership.
     - Coach "my sessions" view and holder "upcoming" view.
+    - The admin member list filters by Membership type (deferred from T14 and T20).
   - Verify: tests for each rule; authorization tests (a coach sees only their own sessions).
   - Files: `modules/scheduling/assignment.ts`, `apps/web/src/routes/{coach,holder}/schedule.vue`
 
@@ -437,6 +446,7 @@ Every task is done only when:
     - One invoice per Account per period (unique constraint).
     - Prorated invoice when a mid-period Membership is assigned.
     - Sibling discount lines.
+    - Period Memberships come from `memberships` (T20): a month is billed while the Membership has started and its end date (the last day that counts) is empty or in that month or later.
   - Verify: table-driven unit tests for proration and the sibling discount (1, 2 and 3 kids; adult plus kids; kid with a pack); job run-twice test.
   - Files: `modules/billing/{billing-run,proration,sibling-discount}.ts`, tests
 
@@ -446,6 +456,7 @@ Every task is done only when:
     - On `session.completed` / `attendance.changed`: consume a credit, or reverse one, from the soonest-expiring eligible pack.
     - `absent_consumes_credit` honoured.
     - Flag `attended_without_membership`.
+    - Subscribe to `membership.assigned` (T20) with `phase: 'inTransaction'`: the payload has `kind`, `startDate` and `endDate` (a pack's end is set at assignment and is when its credits expire). A pack's end date can later be moved by staff (`memberships.update`); decide whether that moves the grant's expiry.
   - Verify: tests for the selection rule, correction producing a reversal, expiry, class-type eligibility, and the flag.
   - Files: `modules/billing/credits.ts`, tests
 

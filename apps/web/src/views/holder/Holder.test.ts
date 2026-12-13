@@ -41,6 +41,9 @@ vi.mock('@/api/client', () => ({
       }),
       admin: {
         members: Object.assign(() => {}, { patch: fake.adminUpdate, one: { get: fake.adminOne } }),
+        memberships: Object.assign(() => {}, {
+          get: async () => ({ data: { items: [] }, error: null }),
+        }),
       },
     },
   },

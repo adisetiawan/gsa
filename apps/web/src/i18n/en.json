@@ -488,5 +488,38 @@
       },
       "error": "Something went wrong. Try again."
     }
+  },
+  "memberships": {
+    "title": "Memberships",
+    "assign": "Assign membership",
+    "assignShort": "Assign",
+    "editDates": "Change dates",
+    "type": "Membership type",
+    "pickType": "Choose a membership type",
+    "noTypes": "No membership types yet. The owner adds them under Classes › Memberships.",
+    "start": "Starts",
+    "end": "Ends (optional)",
+    "endPack": "Ends",
+    "packEnds": "Ends {date}",
+    "packHint": "A pack lasts its validity from the start date, and is invoiced when assigned.",
+    "endHint": "The end date is the last day it counts. Monthly invoices stop after it.",
+    "endPackHint": "The end date is the last day the pack’s sessions can be used.",
+    "endShort": "End",
+    "ongoing": "ongoing",
+    "none": "No memberships yet. Assign one to make the member active.",
+    "loadFailed": "The memberships could not be loaded.",
+    "state": {
+      "current": "Current",
+      "upcoming": "Upcoming",
+      "ended": "Ended"
+    },
+    "error": {
+      "field": {
+        "membershipTypeId": "Choose a membership type that is not archived.",
+        "startDate": "Not a valid start date.",
+        "endDate": "The end date must be on or after the start date."
+      },
+      "error": "Something went wrong. Try again."
+    }
   }
 }

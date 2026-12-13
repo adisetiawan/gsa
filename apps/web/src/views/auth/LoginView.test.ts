@@ -23,6 +23,13 @@ vi.mock('@/api/client', () => ({
         whatsapp: Object.assign(() => {}, {
           get: async () => ({ data: { state: 'not_configured', account: null }, error: null }),
         }),
+        // The admin page a signed-in owner may land on.
+        members: Object.assign(() => {}, {
+          get: async () => ({
+            data: { items: [], total: 0, counts: { pending: 0, active: 0, inactive: 0 } },
+            error: null,
+          }),
+        }),
       },
     },
   },

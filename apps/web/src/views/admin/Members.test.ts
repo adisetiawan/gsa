@@ -35,6 +35,30 @@ vi.mock('@/api/client', () => ({
           post: fake.create,
           one: { get: fake.one },
         }),
+        memberships: Object.assign(() => {}, {
+          get: async () => ok({ items: [] }),
+          post: async () =>
+            ok({
+              membership: {
+                id: 'ms1',
+                memberId: 'm1',
+                type: { id: 'mt1', name: 'Bulanan', kind: 'period', archived: false },
+                startDate: '2026-03-04',
+                endDate: null,
+                state: 'current',
+              },
+              memberStatus: 'active',
+              activated: true,
+            }),
+        }),
+        'membership-types': Object.assign(() => {}, {
+          get: async () =>
+            ok({
+              items: [
+                { id: 'mt1', name: 'Bulanan', kind: 'period', priceMinor: 450000, validDays: null },
+              ],
+            }),
+        }),
         accounts: Object.assign(() => {}, {
           get: async () => ok({ items: [] }),
           one: { get: async () => fail(404, 'not_found') },
@@ -289,6 +313,19 @@ describe('member page', () => {
     const other = wrapper.get('[data-test=other]')
     expect(other.text()).toContain('Ibu Sari')
     expect(other.attributes('href')).toBe('/admin/members/m2')
+  })
+
+  test('assigning the first membership turns the badge active and drops the pending hint', async () => {
+    fake.one.mockResolvedValue(ok({ ...member(1), others: [] }))
+    const { wrapper } = await open('/admin/members/m1')
+    expect(wrapper.get('h1 + [data-test=status]').text()).toBe('Pending')
+    await wrapper.get('[data-test=assign]').trigger('click')
+    await flushPromises()
+    await wrapper.get('select[name=membershipTypeId]').setValue('mt1')
+    await wrapper.get('[data-test=membership-form]').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('h1 + [data-test=status]').text()).toBe('Active')
+    expect(wrapper.find('[data-test=pending-hint]').exists()).toBe(false)
   })
 
   test('an unknown id says so', async () => {
