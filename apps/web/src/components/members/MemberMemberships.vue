@@ -27,10 +27,18 @@ const items = ref<Membership[] | null>(null)
 const failed = ref(false)
 const types = ref<MembershipType[]>([])
 
+/** BIL-7: credits per pack Membership id. */
+const credits = ref<Record<string, { left: number; granted: number }>>({})
+
 async function load() {
   const { data } = await api.api.admin.memberships.get({ query: { memberId: props.memberId } })
   failed.value = !data
   items.value = data?.items ?? []
+  if (!items.value.some((m) => m.type.kind === 'pack')) return
+  const { data: packs } = await api.api.admin.credits.get({ query: { memberId: props.memberId } })
+  credits.value = Object.fromEntries(
+    (packs?.items ?? []).map((p) => [p.membershipId, { left: p.left, granted: p.granted }]),
+  )
 }
 watch(() => props.memberId, load, { immediate: true })
 
@@ -241,6 +249,9 @@ const field =
           </span>
           <span class="block text-sm text-slate-500" data-test="dates">
             {{ formatDate(m.startDate) }} – {{ m.endDate ? formatDate(m.endDate) : t('memberships.ongoing') }}
+          </span>
+          <span v-if="credits[m.id]" class="block text-sm" :class="credits[m.id]?.left === 0 ? 'text-red-700' : 'text-slate-600'" data-test="credits">
+            {{ t('memberships.creditsLeft', { left: credits[m.id]?.left, granted: credits[m.id]?.granted }) }}
           </span>
         </span>
         <span class="flex shrink-0 gap-2">

@@ -1,7 +1,8 @@
-import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 import { accounts } from '../identity/schema'
 import { members } from '../members/schema'
 import { memberships } from '../memberships/schema'
+import { classSessions } from '../scheduling/schema'
 
 /**
  * Stored states (BIL-1). `paid` is not stored: an issued invoice is paid once
@@ -99,4 +100,58 @@ export const payments = sqliteTable(
     recordedAt: text('recorded_at').notNull(),
   },
   (table) => [index('payments_invoice_idx').on(table.invoiceId)],
+)
+
+export const CREDIT_KINDS = ['grant', 'consume', 'reverse'] as const
+export type CreditKind = (typeof CREDIT_KINDS)[number]
+
+/**
+ * The credit ledger (BIL-7, ADR 0004): a pack's credits are the sum of its
+ * entries, never a counter. A grant adds the pack's credits; a consume takes
+ * one for a Member's attendance at a session; a reverse gives that one back
+ * and names the consume it undoes. Entries are never changed or deleted.
+ */
+export const creditEntries = sqliteTable(
+  'credit_entries',
+  {
+    id: text('id').primaryKey(),
+    /** The pack Membership whose credits these are. */
+    membershipId: text('membership_id')
+      .notNull()
+      .references(() => memberships.id),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => members.id),
+    kind: text('kind', { enum: CREDIT_KINDS }).notNull(),
+    /** + for a grant or a reverse, −1 for a consume. */
+    amount: integer('amount').notNull(),
+    /** The session attended (consume, reverse). */
+    sessionId: text('session_id').references(() => classSessions.id),
+    /** A reverse: the consume it undoes (at most one). */
+    reversesId: text('reverses_id').unique(),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => [
+    index('credit_entries_membership_idx').on(table.membershipId),
+    index('credit_entries_session_idx').on(table.sessionId, table.memberId),
+  ],
+)
+
+/**
+ * BIL-7: a Member marked present at a session that no period Membership
+ * covered and no pack paid for (`attended_without_membership`). It goes when
+ * the attendance no longer counts, or a credit is taken for it.
+ */
+export const uncoveredAttendance = sqliteTable(
+  'uncovered_attendance',
+  {
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => classSessions.id),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => members.id),
+    flaggedAt: text('flagged_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.sessionId, table.memberId] })],
 )

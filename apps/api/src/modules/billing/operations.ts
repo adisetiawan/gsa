@@ -1,5 +1,6 @@
 import { Elysia, t } from 'elysia'
 import { defineOperation, type Operations } from '../../platform/operations'
+import type { CreditsService } from './credits'
 import { INVOICE_LIMITS, type InvoicesService } from './invoices'
 import { INVOICE_STATUSES, LINE_KINDS } from './schema'
 
@@ -232,9 +233,67 @@ export const billingOperations = (service: InvoicesService) => ({
   }),
 })
 
-export const billingRoutes = (service: InvoicesService, ops: Operations) => {
+export const creditOperations = (credits: CreditsService) => ({
+  list: defineOperation({
+    name: 'credits.list',
+    description:
+      "A Member's packs (BIL-7): credits granted, used (net of reversals) and left, with each pack's start and end date (credits are usable only within them). Newest first.",
+    method: 'GET',
+    path: '/admin/credits',
+    roles: ADMINS,
+    destructive: false,
+    input: t.Object({ memberId: Id }),
+    response: t.Object({
+      items: t.Array(
+        t.Object({
+          membershipId: t.String(),
+          name: t.String(),
+          startDate: t.String(),
+          endDate: t.String(),
+          granted: t.Number(),
+          used: t.Number(),
+          left: t.Number(),
+        }),
+      ),
+    }),
+    handler: ({ input }) => ({ items: credits.forMember(input.memberId) }),
+  }),
+
+  uncovered: defineOperation({
+    name: 'credits.uncovered',
+    description:
+      'Attendance flagged attended_without_membership (BIL-7): Members marked present at a session that no period Membership covered and no pack had a credit for. Newest session first, with the total count.',
+    method: 'GET',
+    path: '/admin/credits/uncovered',
+    roles: ADMINS,
+    destructive: false,
+    input: t.Object({ limit: t.Optional(t.Integer({ minimum: 1, maximum: 200 })) }),
+    response: t.Object({
+      items: t.Array(
+        t.Object({
+          sessionId: t.String(),
+          startsAt: t.String(),
+          className: t.String(),
+          member: Ref,
+          flaggedAt: t.String(),
+        }),
+      ),
+      total: t.Number(),
+    }),
+    handler: ({ input }) => credits.uncovered(input.limit),
+  }),
+})
+
+export const billingRoutes = (
+  service: InvoicesService,
+  credits: CreditsService,
+  ops: Operations,
+) => {
   const op = billingOperations(service)
+  const cr = creditOperations(credits)
   return new Elysia()
+    .get(cr.list.path, ...ops.route(cr.list))
+    .get(cr.uncovered.path, ...ops.route(cr.uncovered))
     .get(op.list.path, ...ops.route(op.list))
     .get(op.get.path, ...ops.route(op.get))
     .post(op.create.path, ...ops.route(op.create))

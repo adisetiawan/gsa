@@ -12,7 +12,7 @@ import { siblingDiscounts } from './sibling-discount'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 /** "1 Mar 2026" (club language: Indonesian, as in the messages). */
-const day = (date: LocalDate) =>
+export const day = (date: LocalDate) =>
   `${Number(date.slice(8, 10))} ${MONTHS[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`
 
 /** "Bulanan · 1 Mar 2026 – 31 Mar 2026", and "(prorata 22/31 hari)" for part of a period. */

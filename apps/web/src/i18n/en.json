@@ -502,6 +502,7 @@
     "start": "Starts",
     "end": "Ends (optional)",
     "endPack": "Ends",
+    "creditsLeft": "{left} of {granted} sessions left",
     "packEnds": "Ends {date}",
     "packHint": "A pack lasts its validity from the start date, and is invoiced when assigned.",
     "endHint": "The end date is the last day it counts. Monthly invoices stop after it.",

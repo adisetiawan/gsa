@@ -1,6 +1,7 @@
 import { fromUtc } from '@gsa/shared'
 import { Elysia, status } from 'elysia'
 import { createBillingRun, periodToRun } from './modules/billing/billing-run'
+import { createCreditsService } from './modules/billing/credits'
 import { createInvoicesService } from './modules/billing/invoices'
 import { billingRoutes } from './modules/billing/operations'
 import { createMembershipTypes } from './modules/catalog/membership-types'
@@ -172,8 +173,19 @@ export const buildApp = ({
     dueDays: () => settings.getAll().invoiceDueDays,
     siblingPct: () => settings.getAll().siblingDiscountPct,
   })
-  // BIL-4: a period Membership's own invoice commits with the assignment, or neither does.
+  const credits = createCreditsService({ db, clock, scheduling, invoices })
+  // BIL-4, BIL-6: a Membership's invoice (and a pack's credits) commit with the assignment, or neither does.
   events.on('membership.assigned', (e, { tx }) => void billingRun.onAssigned(tx, e.membershipId), {
+    phase: 'inTransaction',
+  })
+  events.on('membership.assigned', (e, { tx }) => void credits.onAssigned(tx, e.membershipId), {
+    phase: 'inTransaction',
+  })
+  // BIL-7: credits follow attendance in the same transaction.
+  events.on('session.completed', (e, { tx }) => credits.onCompleted(tx, e.sessionId), {
+    phase: 'inTransaction',
+  })
+  events.on('attendance.changed', (e, { tx }) => credits.onChanged(tx, e.sessionId, e.changes), {
     phase: 'inTransaction',
   })
   const notices = createSessionNotices({
@@ -242,7 +254,7 @@ export const buildApp = ({
     .use(schedulingRoutes(scheduling, assignment, cloner, notices, operations))
     .use(attendanceRoutes(attendance, members, operations))
     .use(leaveRoutes(leave, operations))
-    .use(billingRoutes(invoices, operations))
+    .use(billingRoutes(invoices, credits, operations))
     .use(
       memberRoutes(
         members,
@@ -279,6 +291,7 @@ export const buildApp = ({
     leave,
     invoices,
     billingRun,
+    credits,
   }
 }
 

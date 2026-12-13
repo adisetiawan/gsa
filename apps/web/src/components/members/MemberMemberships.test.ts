@@ -20,6 +20,7 @@ const fake = vi.hoisted(() => ({
   assign: vi.fn<(b: Record<string, unknown>) => Promise<Reply>>(),
   update: vi.fn<(b: Record<string, unknown>) => Promise<Reply>>(),
   types: vi.fn<(o: { query: Record<string, unknown> }) => Promise<Reply>>(),
+  credits: vi.fn<(o: { query: { memberId: string } }) => Promise<Reply>>(),
 }))
 vi.mock('@/api/client', () => ({
   api: {
@@ -31,6 +32,7 @@ vi.mock('@/api/client', () => ({
           patch: fake.update,
         }),
         'membership-types': Object.assign(() => {}, { get: fake.types }),
+        credits: Object.assign(() => {}, { get: fake.credits }),
       },
     },
   },
@@ -97,6 +99,21 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
   fake.types.mockResolvedValue(ok({ items: TYPES }))
+  fake.credits.mockResolvedValue(
+    ok({
+      items: [
+        {
+          membershipId: 'p',
+          name: 'Paket 10',
+          startDate: '2026-04-01',
+          endDate: '2026-06-29',
+          granted: 10,
+          used: 3,
+          left: 7,
+        },
+      ],
+    }),
+  )
   fake.list.mockResolvedValue(
     ok({
       items: [
@@ -117,6 +134,60 @@ afterEach(() => {
   vi.useRealTimers()
   vi.resetAllMocks()
   document.body.innerHTML = ''
+})
+
+describe('pack credits (BIL-7)', () => {
+  test('a pack shows its credits left; others show none', async () => {
+    const w = await render()
+    expect(fake.credits).toHaveBeenCalledWith({ query: { memberId: 'm1' } })
+    const rows = w.findAll('[data-test=membership]')
+    expect(rows.map((r) => r.find('[data-test=credits]').exists())).toEqual([false, false, true])
+    expect(texts(w, '[data-test=credits]')).toEqual(['7 of 10 sessions left'])
+    expect(w.get('[data-test=credits]').classes()).toContain('text-slate-600')
+  })
+
+  test('a used-up pack is shown in red', async () => {
+    fake.credits.mockResolvedValue(
+      ok({
+        items: [
+          {
+            membershipId: 'p',
+            name: 'Paket 10',
+            startDate: '2026-04-01',
+            endDate: '2026-06-29',
+            granted: 10,
+            used: 10,
+            left: 0,
+          },
+        ],
+      }),
+    )
+    const w = await render()
+    expect(texts(w, '[data-test=credits]')).toEqual(['0 of 10 sessions left'])
+    expect(w.get('[data-test=credits]').classes()).toContain('text-red-700')
+  })
+
+  test('without a pack, credits are not asked for', async () => {
+    fake.list.mockResolvedValue(ok({ items: [membership()] }))
+    const w = await render()
+    expect(fake.credits).not.toHaveBeenCalled()
+    expect(w.find('[data-test=credits]').exists()).toBe(false)
+  })
+
+  test('credits reload after assigning', async () => {
+    fake.list.mockResolvedValueOnce(ok({ items: [membership()] }))
+    fake.assign.mockResolvedValue(
+      ok({ membership: membership({ id: 'p' }), memberStatus: 'active' }),
+    )
+    const w = await render()
+    expect(fake.credits).not.toHaveBeenCalled()
+    await w.get('[data-test=assign]').trigger('click')
+    await flushPromises()
+    await fill(w, 'select[name=membershipTypeId]', 'mt2')
+    await w.get('[data-test=membership-form]').trigger('submit')
+    await flushPromises()
+    expect(texts(w, '[data-test=credits]')).toEqual(['7 of 10 sessions left'])
+  })
 })
 
 describe('member memberships (MSH-1…3)', () => {

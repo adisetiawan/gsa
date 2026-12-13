@@ -514,7 +514,7 @@ Every task is done only when:
     - **Verified in the browser** at 375×812 against the real API, with billing day 13: three Memberships back-dated to 13 November each got one invoice catching up November and December; a Membership starting 20 December got a prorated one (24/31 days); the January run issued one invoice per Account, with Ayu's 10% sibling discount on Ibu Sari's (Rp 1.170.000), adult not discounted, due in 7 days. Lines wrap cleanly on a phone.
     - **Mutation checks:** 41 API mutations. Survivors led to tests for the run's start-date rule (hidden by dedupe until an assignment invoice is voided), who created an assignment invoice, a name tie decided against id order, editing a catch-up invoice keeping each period, and an edited discount line becoming manual. Earlier, both new migration tests failed without the foreign-key fix.
 
-- [ ] **T30: Packs and credit ledger** (BIL-6, BIL-7)
+- [x] **T30: Packs and credit ledger** (BIL-6, BIL-7)
   - Acceptance:
     - On `membership.assigned` for a pack: issued invoice plus credit grant.
     - On `session.completed` / `attendance.changed`: consume a credit, or reverse one, from the soonest-expiring eligible pack.
@@ -525,12 +525,19 @@ Every task is done only when:
     - Subscribe to `session.completed` and `attendance.changed` (T25) with `phase: 'inTransaction'`. `session.completed` carries only `sessionId`: read its marks from `attendance` (status per Member). `attendance.changed` lists `{ memberId, before, after }`; `before` is `null` for a Member marked for the first time, and equals `after` when only the remark changed (no credit change then).
   - Verify: tests for the selection rule, correction producing a reversal, expiry, class-type eligibility, and the flag.
   - Files: `modules/billing/credits.ts`, tests
+  - Notes (done 2026-12-13):
+    - **Files:** `modules/billing/credits.ts` (the pack invoice and grant, `settle` for one Member's mark, `forMember`, `uncovered`) and `credits.test.ts`; schema `credit_entries` (kind `grant`/`consume`/`reverse`, amount, session, `reverses_id` unique) and `uncovered_attendance` (session, Member) in migration 0018; `operations.ts` gains `credits.list` (`GET /admin/credits?memberId=`) and `credits.uncovered` (`GET /admin/credits/uncovered`); `app.ts` subscribes to `membership.assigned`, `session.completed` and `attendance.changed` in the transaction. Web: `MemberMemberships.vue` shows "Sisa 7 dari 8 sesi" on each pack (red at 0).
+    - **API:** two read operations, owner and staff, MCP tools. No message type added. New foreign keys are safe: sessions can be deleted only while scheduled, before any credit or flag exists.
+    - **Decisions within the spec:** see the SPEC note under BIL-7. In short: a covering period Membership comes first (no credit); the soonest-ending eligible pack, then the earliest start; the pack's end date is its expiry, so moving it (`memberships.update`) moves the expiry; Free and Trial (not billable) never use a credit or get flagged; absences are never flagged; a correction keeps the credit when the new mark still uses that pack, and otherwise reverses it and chooses again; the flag is a row, set and cleared as marks change, and assigning any Membership re-settles that Member's flagged attendance (so a back-dated Membership, already billed by T29, clears it at once). `memberships.update` emits no event, so moving dates later does not re-settle. `onChanged` settles every change and relies on `settle` being idempotent (a remark-only change leaves the ledger alone).
+    - **Verified in the browser** at 375×812 against the real API: Ayu had an 8-session pack and a stricter 4-session pack ending sooner. Present on 11 December and absent on 12 December both came from the 4-session pack: the member page showed "Sisa 8 dari 8 sesi" and "Sisa 2 dari 4 sesi". Both pack invoices showed under Tagihan (Rp 400.000 and Rp 220.000, due 20 Dec). Zahra, with no cover for Group, was flagged for both sessions in `credits.uncovered`.
+    - **Mutation checks:** 40 mutations on `credits.ts`. Survivors led to two tests with two Members (each Member's credit and flag are their own; completing a session settles only its own marks; assigning one Member a pack leaves another's flag) and to dropping the redundant status filter in `onChanged`. One equivalent mutant is kept: the `pack` kind filter in `pickPack`, because a covering period Membership has already returned.
 
 - [ ] **T31: Holder billing view and invoice reminders** (BIL-9, BIL-10)
   - Acceptance:
     - Holder sees invoices, lines, balance and pack credits remaining.
     - "Invoice issued" message.
     - Due-before, due-day and overdue-every-N reminder job.
+    - Pack credits: `credits.forMember(memberId)` (T30) gives each pack's name, start and end, granted, used and left; the holder route needs its own ownership check, as `credits.list` is admin-only.
     - Subscribe to `invoice.issued` (T28, `{ invoiceId, accountId }`, emitted inside the issuing transaction) for the "invoice issued" message. The billing run (T29) issues many at 00:30 and assignment invoices come with `memberships.assign`; both emit it. Run-made invoices have `created_by` null. Status is derived (`statusOf` in `invoices.ts`): remind only `issued` invoices with a balance, which already excludes paid and void ones.
   - Verify: test that a holder sees only their own invoices; job run-twice test; paid invoices get no reminders.
   - Files: `modules/billing/jobs.ts`, `apps/web/src/routes/holder/invoices*`
@@ -560,6 +567,7 @@ Every task is done only when:
 
 - [ ] **T34: Admin dashboard** (DSH-1)
   - Acceptance: every DSH-1 card, each with a count and a link to the filtered list.
+  - "Attendances without a valid membership": `credits.uncovered(limit)` (T30) returns `{ items, total }`, newest session first; there is no list page yet, so link to one or add it here.
   - "Sessions that need cover" are scheduled sessions with a non-empty `onLeave` (T27); `coachesOnLeave(db, ids)` in `scheduling/leave.ts` answers it for many sessions at once, and the week grid (`/admin/schedule?week=`) is the list to link to.
   - Verify: integration test of the overview query; manual check against seed data.
   - Files: `modules/dashboard/*`, `apps/web/src/routes/admin/index.vue`

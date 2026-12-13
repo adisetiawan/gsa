@@ -150,7 +150,7 @@ describe('assigning a period Membership (BIL-4)', () => {
     ])
   })
 
-  test('a pack is not billed here (T30), nor a free period type', async () => {
+  test('a pack gets no period line (its own invoice is T30’s), nor does a free period type', async () => {
     const { assign, all, ayu, pack, membershipTypes } = await setup()
     assign(ayu.id, pack.id, '2026-03-10')
     const free = membershipTypes.create({
@@ -160,7 +160,7 @@ describe('assigning a period Membership (BIL-4)', () => {
       classTypeIds: ['group'],
     })
     assign(ayu.id, free.id, '2026-03-10')
-    expect(await all()).toEqual([])
+    expect((await all()).flatMap((i) => i.rows.map((r: Json) => r[0]))).toEqual(['pack'])
   })
 
   test('if the invoice cannot be made, the Membership is not assigned either', async () => {

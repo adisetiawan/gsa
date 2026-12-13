@@ -502,6 +502,7 @@
     "start": "Mulai",
     "end": "Berakhir (opsional)",
     "endPack": "Berakhir",
+    "creditsLeft": "Sisa {left} dari {granted} sesi",
     "packEnds": "Berakhir {date}",
     "packHint": "Paket berlaku sejak tanggal mulai sesuai masa berlakunya, dan ditagih saat diberikan.",
     "endHint": "Tanggal berakhir adalah hari terakhir yang masih dihitung. Setelah itu tagihan bulanan berhenti.",
