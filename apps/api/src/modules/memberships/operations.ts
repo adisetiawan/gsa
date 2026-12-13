@@ -85,7 +85,8 @@ export const membershipOperations = (service: MembershipsService) => ({
     method: 'PATCH',
     path: '/admin/memberships',
     roles: ADMINS,
-    destructive: false,
+    // MCP-4: ending a Membership needs confirm: true over MCP.
+    destructive: true,
     input: t.Object({
       id: Id,
       startDate: t.Optional(LocalDate),

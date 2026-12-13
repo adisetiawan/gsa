@@ -1,0 +1,49 @@
+import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { classes } from '../catalog/schema'
+import { accounts } from '../identity/schema'
+
+export const SESSION_STATUSES = ['scheduled', 'cancelled', 'completed'] as const
+export type SessionStatus = (typeof SESSION_STATUSES)[number]
+
+/**
+ * A dated session of a class (SCH-1, ADR 0005). Named `class_sessions` so it
+ * never meets the sign-in `sessions` table of `identity`. Times are UTC instants,
+ * entered in club time. There is no recurring template: clones are rows.
+ */
+export const classSessions = sqliteTable(
+  'class_sessions',
+  {
+    id: text('id').primaryKey(),
+    classId: text('class_id')
+      .notNull()
+      .references(() => classes.id),
+    /** ISO 8601 UTC, e.g. `2026-03-04T09:00:00.000Z`: sorts and compares as text. */
+    startsAt: text('starts_at').notNull(),
+    endsAt: text('ends_at').notNull(),
+    capacity: integer('capacity').notNull(),
+    status: text('status').$type<SessionStatus>().notNull().default('scheduled'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [
+    index('class_sessions_starts_at_idx').on(table.startsAt),
+    index('class_sessions_class_idx').on(table.classId),
+  ],
+)
+
+/** A class session's coaches (one or more): Accounts with the coach role when assigned. */
+export const sessionCoaches = sqliteTable(
+  'session_coaches',
+  {
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => classSessions.id, { onDelete: 'cascade' }),
+    accountId: text('account_id')
+      .notNull()
+      .references(() => accounts.id),
+  },
+  (table) => [
+    primaryKey({ columns: [table.sessionId, table.accountId] }),
+    index('session_coaches_account_idx').on(table.accountId),
+  ],
+)

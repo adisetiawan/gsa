@@ -560,5 +560,52 @@
       "skill": "Keterampilan ini sudah diarsipkan. Muat ulang halaman.",
       "error": "Terjadi kesalahan. Coba lagi."
     }
+  },
+  "schedule": {
+    "new": "Tambah sesi",
+    "edit": "Ubah sesi",
+    "create": "Jadwalkan",
+    "prev": "Minggu sebelumnya",
+    "next": "Minggu berikutnya",
+    "thisWeek": "Minggu ini",
+    "timezone": "Waktu klub ({tz})",
+    "loadFailed": "Jadwal tidak dapat dimuat.",
+    "none": "Tidak ada sesi",
+    "newOn": "Tambah sesi pada {day}",
+    "capacity": "kapasitas {n}",
+    "class": "Kelas",
+    "pickClass": "Pilih kelas",
+    "noClasses": "Belum ada kelas. Tambahkan di Kelas.",
+    "date": "Tanggal",
+    "start": "Mulai",
+    "end": "Selesai",
+    "hint": "Durasi, kapasitas dan pelatih mengikuti kelas sampai Anda mengubahnya. Waktu dalam zona waktu klub.",
+    "missing": "Sesi ini tidak ada.",
+    "delete": "Hapus sesi",
+    "deleteConfirm": "Hapus sesi ini? Ini tidak bisa dibatalkan.",
+    "deleteYes": "Ya, hapus",
+    "status": {
+      "scheduled": "Terjadwal",
+      "cancelled": "Dibatalkan",
+      "completed": "Selesai"
+    },
+    "statusNote": {
+      "cancelled": "Sesi ini dibatalkan dan tidak bisa diubah.",
+      "completed": "Sesi ini sudah selesai. Perubahan tetap tercatat."
+    },
+    "error": {
+      "field": {
+        "classId": "Pilih kelas yang tidak diarsipkan.",
+        "date": "Tanggal tidak valid.",
+        "startTime": "Jam mulai tidak valid.",
+        "endTime": "Sesi harus selesai setelah mulai, di hari yang sama, 15 menit sampai 8 jam.",
+        "capacity": "Kapasitas 1–100.",
+        "coachIds": "Pilih setidaknya satu pelatih (akun dengan peran Pelatih)."
+      },
+      "cancelled": "Sesi yang dibatalkan tidak bisa diubah.",
+      "notDeletable": "Hanya sesi terjadwal yang bisa dihapus.",
+      "error": "Terjadi kesalahan. Coba lagi."
+    },
+    "coaches": "Pelatih"
   }
 }

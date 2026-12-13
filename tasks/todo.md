@@ -380,7 +380,7 @@ Every task is done only when:
 
 ## Phase 4 — Scheduling
 
-- [ ] **T22: Sessions and week grid** (SCH-1, SCH-2)
+- [x] **T22: Sessions and week grid** (SCH-1, SCH-2)
   - Acceptance:
     - Session CRUD with coaches (one or more).
     - Week grid (Mon–Sun, club timezone) with previous/next week navigation.
@@ -388,6 +388,13 @@ Every task is done only when:
     - Delete only when the session is `scheduled` and has no attendance.
   - Verify: tests that times are stored in UTC and that the week query respects timezone boundaries; Vitest test of the grid.
   - Files: `modules/scheduling/{schema,service,operations}.ts`, `apps/web/src/routes/admin/schedule/*`
+  - Notes (done 2026-12-13):
+    - **Files:** `modules/scheduling/{schema,service,operations}.ts`; migration `0012_class_sessions` (`class_sessions`, `session_coaches`). The table is `class_sessions` because `identity` already has the sign-in `sessions` table; the first generated migration pointed the coach table at that one and was redone before commit. The catalog service now exposes `checkCoaches`. Pages are `views/admin/schedule/` (`ScheduleView`, the week grid on **Jadwal**; `SessionFormView` at `/admin/schedule/new?date=` and `/admin/schedule/:id`).
+    - **API:** `sessions.week` (`GET /admin/sessions?week=` any day of the week, default today in club time → `startDate`, `endDate`, `timezone`, items), `sessions.get`, `sessions.create` (`POST /admin/sessions`), `sessions.update` (`PATCH`) and `sessions.delete` (`POST /admin/sessions/delete`, destructive). Each session carries club-local `date`, `startTime`, `endTime` and UTC `startsAt`, `endsAt`. All owner and staff, all MCP tools, writes audited.
+    - **Decisions within the spec:** times are entered as a club-local date, start and end on the same day (15 minutes to 8 hours); the end defaults to the class's duration, capacity and coaches to the class's. Moving a session keeps its length. A cancelled session is final; a completed one stays editable for corrections. Delete refuses anything not `scheduled` (409 `not_deletable`); attendance does not exist yet, see T25. The grid lists days one under another on phones and as seven columns on wide screens, with the week in the URL (`?week=`).
+    - **Also fixed (T20):** `memberships.update` is now destructive, so changing a Membership's dates (ending it) needs `confirm: true` over MCP, as MCP-4 asks. Tested.
+    - **Verified in the browser** at 375×812 and 1280×800 against the real API as staff: today's session on its club-local day; next week, a private session added from Tuesday's **+** with its class's defaults (1 hour, capacity 1, its coach); an end before the start explained at the field; the end moved; the session deleted after the confirmation. Found and fixed: the coach list said "Default coaches" (the class form's wording), and on wide screens the weekday names wrapped (now short).
+    - **Mutation checks:** 22 API and 29 web mutations, all caught. Survivors on the way led to tests for the order of sessions of different classes, the message for an end before the start, and that an invalid date from the link or an end past midnight keeps **Jadwalkan** disabled.
 
 - [ ] **T23: Member assignment and coach/holder schedule views** (SCH-4, SCH-5)
   - Acceptance:
@@ -397,6 +404,7 @@ Every task is done only when:
     - Coach "my sessions" view and holder "upcoming" view.
     - The admin member list filters by Membership type (deferred from T14 and T20).
     - From the coach's session roster, link each Member to their skill sheet (`coach.members.detail`, T21). Coach search (`progress.members`) reaches every Member until then; decide whether to narrow it to the coach's rosters.
+    - Add `session_members` (T22 left it out) and show each session's Member count against its capacity on the week grid and the session page.
   - Verify: tests for each rule; authorization tests (a coach sees only their own sessions).
   - Files: `modules/scheduling/assignment.ts`, `apps/web/src/routes/{coach,holder}/schedule.vue`
 
@@ -415,6 +423,7 @@ Every task is done only when:
     - Staff can edit later, with an audit entry and `attendance.changed`.
     - Holder views show remarks.
     - Add the attendance history with remarks to the holder's progress page (`views/holder/ProgressView.vue`, T21), as PRG-3 asks.
+    - `sessions.delete` (T22) refuses only non-`scheduled` sessions; also refuse one with attendance (SCH-2). Submitting attendance moves a session to `completed`; a completed session stays editable (T22).
   - Verify: tests that only an assigned coach or staff can submit, and that events are emitted; Vitest test of the sheet.
   - Files: `modules/scheduling/attendance.ts`, `apps/web/src/routes/coach/attendance/*`
 

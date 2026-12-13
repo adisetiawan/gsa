@@ -143,7 +143,7 @@ export function createCatalogService({
       .where(and(inArray(accountRoles.accountId, unique), eq(accountRoles.role, 'coach')))
       .all()
     if (coaches.length !== unique.length)
-      throw invalid('/coachIds', 'Every default coach must be a coach')
+      throw invalid('/coachIds', 'Every coach must be an account with the coach role')
     return unique
   }
 
@@ -239,6 +239,9 @@ export function createCatalogService({
     },
 
     getClass: mustClass,
+
+    /** Coaches for a class or a session: Accounts with the coach role, deduplicated. */
+    checkCoaches,
 
     createClass(input: ClassInput) {
       const name = cleanName(input.name)

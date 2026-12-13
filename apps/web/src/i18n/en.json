@@ -560,5 +560,52 @@
       "skill": "This skill was archived. Reload the page.",
       "error": "Something went wrong. Try again."
     }
+  },
+  "schedule": {
+    "new": "New session",
+    "edit": "Edit session",
+    "create": "Schedule",
+    "prev": "Previous week",
+    "next": "Next week",
+    "thisWeek": "This week",
+    "timezone": "Club time ({tz})",
+    "loadFailed": "The schedule could not be loaded.",
+    "none": "No sessions",
+    "newOn": "New session on {day}",
+    "capacity": "capacity {n}",
+    "class": "Class",
+    "pickClass": "Choose a class",
+    "noClasses": "No classes yet. Add them under Classes.",
+    "date": "Date",
+    "start": "Starts",
+    "end": "Ends",
+    "hint": "Length, capacity and coaches follow the class until you change them. Times are in the club’s timezone.",
+    "missing": "This session does not exist.",
+    "delete": "Delete session",
+    "deleteConfirm": "Delete this session? This cannot be undone.",
+    "deleteYes": "Yes, delete",
+    "status": {
+      "scheduled": "Scheduled",
+      "cancelled": "Cancelled",
+      "completed": "Completed"
+    },
+    "statusNote": {
+      "cancelled": "This session was cancelled and cannot be changed.",
+      "completed": "This session is completed. Changes are still recorded."
+    },
+    "error": {
+      "field": {
+        "classId": "Choose a class that is not archived.",
+        "date": "Not a valid date.",
+        "startTime": "Not a valid start time.",
+        "endTime": "The session must end after it starts, the same day, 15 minutes to 8 hours later.",
+        "capacity": "Capacity is 1–100.",
+        "coachIds": "Choose at least one coach (an account with the coach role)."
+      },
+      "cancelled": "A cancelled session cannot be changed.",
+      "notDeletable": "Only a scheduled session can be deleted.",
+      "error": "Something went wrong. Try again."
+    },
+    "coaches": "Coaches"
   }
 }

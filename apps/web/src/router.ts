@@ -34,6 +34,7 @@ const views: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = 
   'admin.classes': () => import('@/views/admin/classes/ClassesView.vue'),
   'admin.skills': () => import('@/views/admin/skills/SkillsView.vue'),
   'coach.members': () => import('@/views/coach/MembersView.vue'),
+  'admin.schedule': () => import('@/views/admin/schedule/ScheduleView.vue'),
   home: () => import('@/views/holder/HomeView.vue'),
 }
 
@@ -90,6 +91,18 @@ export const routes: RouteRecordRaw[] = [
     ],
   },
   area('/admin', ['owner', 'staff'], adminNav, [
+    {
+      path: 'schedule/new',
+      name: 'admin.schedule.new',
+      component: () => import('@/views/admin/schedule/SessionFormView.vue'),
+      meta: { title: 'schedule.new' },
+    },
+    {
+      path: 'schedule/:id',
+      name: 'admin.schedule.detail',
+      component: () => import('@/views/admin/schedule/SessionFormView.vue'),
+      meta: { title: 'schedule.edit' },
+    },
     {
       path: 'skills/levels',
       name: 'admin.skills.levels',

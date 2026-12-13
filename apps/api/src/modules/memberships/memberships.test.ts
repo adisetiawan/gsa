@@ -360,7 +360,7 @@ describe('the nightly job (MSH-2)', () => {
 
 describe('access', () => {
   test('owner and staff; coaches and holders are refused; all three are MCP tools', async () => {
-    const { call, kid, identity, coach, sari, owner, operations } = await setup()
+    const { call, kid, identity, coach, sari, owner, operations, monthly } = await setup()
     const nadia = kid('Nadia')
     expect(
       (
@@ -391,5 +391,25 @@ describe('access', () => {
     const tools = operations.tools().map((t) => t.name)
     for (const n of ['memberships_list', 'memberships_assign', 'memberships_update'])
       expect(tools).toContain(n)
+    // MCP-4: changing dates (ending a Membership) needs confirm: true.
+    const defs = operations.tools()
+    expect(defs.find((t) => t.name === 'memberships_update')?.destructive).toBe(true)
+    expect(defs.find((t) => t.name === 'memberships_assign')?.destructive).toBe(false)
+    const assigned = await call(
+      'POST',
+      '/admin/memberships',
+      { memberId: nadia.id, membershipTypeId: monthly.id, startDate: '2026-03-01' },
+      identity.signIn(owner.id),
+    )
+    const id = assigned.body.membership.id
+    const actor = { accountId: owner.id, roles: ['owner' as const] }
+    const end = { id, endDate: '2026-03-31' }
+    expect(await operations.callTool('memberships_update', actor, end)).toMatchObject({
+      ok: false,
+      status: 400,
+    })
+    expect(
+      await operations.callTool('memberships_update', actor, { ...end, confirm: true }),
+    ).toMatchObject({ ok: true })
   })
 })

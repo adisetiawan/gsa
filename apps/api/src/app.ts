@@ -24,6 +24,8 @@ import { createMessagingService } from './modules/messaging/service'
 import { createOutboxWorker } from './modules/messaging/worker'
 import { progressRoutes } from './modules/progress/operations'
 import { createProgressService } from './modules/progress/service'
+import { schedulingRoutes } from './modules/scheduling/operations'
+import { createSchedulingService } from './modules/scheduling/service'
 import { createAuditLog } from './platform/audit'
 import { createAuthz } from './platform/authz'
 import type { Clock } from './platform/clock'
@@ -120,6 +122,12 @@ export const buildApp = ({
   const memberAdmin = createMemberAdmin({ authz, identity, accounts: accountAdmin, members })
   // MSH-2: just after local midnight, Members whose last Membership ended yesterday lapse.
   const progress = createProgressService({ db, clock, members, skills })
+  const scheduling = createSchedulingService({
+    db,
+    clock,
+    catalog,
+    timezone: () => settings.getAll().timezone,
+  })
   jobs.registerJob('memberships.lapse', { daily: '00:15' }, ({ slot, timezone }) => {
     const lapsed = memberships.lapse(fromUtc(slot, timezone).date)
     if (lapsed.length > 0) console.info(`[memberships] ${lapsed.length} Member(s) now inactive`)
@@ -158,6 +166,7 @@ export const buildApp = ({
     .use(skillRoutes(skills, operations))
     .use(membershipRoutes(memberships, operations))
     .use(progressRoutes(progress, members, operations))
+    .use(schedulingRoutes(scheduling, operations))
     .use(memberRoutes(members, memberAdmin, createAvatarStore(uploadsDir), operations))
 
   return {
@@ -178,6 +187,7 @@ export const buildApp = ({
     skills,
     memberships,
     progress,
+    scheduling,
   }
 }
 

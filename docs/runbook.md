@@ -87,6 +87,12 @@ Migrations run when the app starts. To roll back, set `APP_IMAGE` to an earlier 
 - Change the level order with the arrows on **Level**. A level can also be set on a class (on the class form).
 - Nothing here is deleted: archive instead. Coaches' progress records keep pointing at archived levels and skills.
 
+## Schedule
+
+- **Jadwal** shows one week, Monday to Sunday, in the club's time zone. Use the arrows for other weeks and **Minggu ini** to come back.
+- Add a session with **Tambah sesi** or a day's **+**. Choose the class and the start time: the end, capacity and coaches fill in from the class, and can be changed.
+- Tap a session to change it or delete it. Only a session that is still scheduled can be deleted; once a session has happened or been cancelled, it stays (cancelling arrives later). A cancelled session cannot be changed.
+
 ## Progress
 
 - Coaches open **Anggota** and search by name or member number. On a Member's page they set the **Level** and each skill: **Belum mulai**, **Sedang belajar** or **Sudah bisa**, with an optional note for the family. Staff do the same from the Member's page (**Perkembangan**).
