@@ -118,7 +118,8 @@
     "settings": "Pengaturan",
     "accounts": "Akun",
     "more": "Lainnya",
-    "label": "Utama"
+    "label": "Utama",
+    "classes": "Kelas"
   },
   "locale": {
     "label": "Bahasa",
@@ -335,6 +336,60 @@
         "emergencyName": "Nama kontak darurat wajib diisi."
       },
       "error": "Terjadi kesalahan. Coba lagi."
+    }
+  },
+  "classes": {
+    "tabs": {
+      "classes": "Kelas",
+      "types": "Jenis kelas"
+    },
+    "new": "Tambah kelas",
+    "edit": "Ubah kelas",
+    "showArchived": "Tampilkan yang diarsipkan",
+    "loadFailed": "Daftar tidak dapat dimuat.",
+    "empty": "Belum ada kelas. Tambahkan kelas pertama, lalu buat sesi dari kelas tersebut.",
+    "archived": "Diarsipkan",
+    "summary": "{minutes} menit · maks. {capacity} anggota",
+    "missing": "Kelas ini tidak ditemukan.",
+    "archivedNote": "Kelas ini diarsipkan: tidak dipakai untuk sesi baru.",
+    "name": "Nama",
+    "type": "Jenis kelas",
+    "pickType": "Pilih jenis kelas",
+    "duration": "Durasi (menit)",
+    "capacity": "Kapasitas",
+    "coaches": "Pelatih utama",
+    "noCoaches": "Belum ada akun pelatih. Tambahkan di Akun dengan peran Pelatih.",
+    "save": "Simpan",
+    "create": "Tambah kelas",
+    "archive": "Arsipkan",
+    "unarchive": "Aktifkan lagi",
+    "error": {
+      "name_taken": "Nama ini sudah dipakai kelas lain (termasuk yang diarsipkan).",
+      "field": {
+        "name": "Nama wajib diisi.",
+        "classTypeId": "Pilih jenis kelas yang tidak diarsipkan.",
+        "durationMinutes": "Durasi 15 menit sampai 8 jam, kelipatan 5 menit.",
+        "capacity": "Kapasitas 1 sampai 100.",
+        "coachIds": "Pilih minimal satu pelatih."
+      },
+      "error": "Terjadi kesalahan. Coba lagi."
+    },
+    "types": {
+      "new": "Tambah jenis",
+      "edit": "Ubah jenis kelas",
+      "editShort": "Ubah",
+      "intro": "Jenis kelas menentukan kapasitas awal dan apakah sesinya ditagih. Grup dan Privat ditagih; Trial dan Gratis tidak.",
+      "showArchived": "Tampilkan yang diarsipkan",
+      "capacity": "Kapasitas awal",
+      "billable": "Ditagih (masuk tagihan anggota)",
+      "summary": "Kapasitas awal {capacity}",
+      "isBillable": "Ditagih",
+      "notBillable": "Tidak ditagih",
+      "error": {
+        "name_taken": "Nama ini sudah dipakai jenis lain (termasuk yang diarsipkan).",
+        "invalid": "Periksa nama dan kapasitas (1 sampai 100).",
+        "error": "Terjadi kesalahan. Coba lagi."
+      }
     }
   }
 }

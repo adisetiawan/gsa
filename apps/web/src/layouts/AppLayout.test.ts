@@ -30,6 +30,7 @@ describe('AppLayout', () => {
       'Jadwal',
       'Tagihan',
       'Pelatih',
+      'Kelas',
       'WhatsApp',
       'Akun',
       'Pengaturan',
@@ -102,7 +103,12 @@ describe('AppLayout', () => {
     const wrapper = await render('/admin/billing', ['staff'])
     expect(labels(wrapper, 'aside nav')).not.toContain('WhatsApp')
     await wrapper.get('[data-test=more]').trigger('click')
-    expect(labels(wrapper, '[data-test=more-sheet]')).toEqual(['Pelatih', 'Akun', 'Pengaturan'])
+    expect(labels(wrapper, '[data-test=more-sheet]')).toEqual([
+      'Pelatih',
+      'Kelas',
+      'Akun',
+      'Pengaturan',
+    ])
   })
 
   test('marks the current page as active', async () => {

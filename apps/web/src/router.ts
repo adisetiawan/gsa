@@ -30,6 +30,7 @@ const views: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = 
   'admin.whatsapp': () => import('@/views/admin/WhatsAppView.vue'),
   'admin.accounts': () => import('@/views/admin/AccountsView.vue'),
   'admin.members': () => import('@/views/admin/MembersView.vue'),
+  'admin.classes': () => import('@/views/admin/classes/ClassesView.vue'),
   home: () => import('@/views/holder/HomeView.vue'),
 }
 
@@ -86,6 +87,24 @@ export const routes: RouteRecordRaw[] = [
     ],
   },
   area('/admin', ['owner', 'staff'], adminNav, [
+    {
+      path: 'classes/types',
+      name: 'admin.classes.types',
+      component: () => import('@/views/admin/classes/ClassTypesView.vue'),
+      meta: { title: 'nav.classes' },
+    },
+    {
+      path: 'classes/new',
+      name: 'admin.classes.new',
+      component: () => import('@/views/admin/classes/ClassFormView.vue'),
+      meta: { title: 'classes.new' },
+    },
+    {
+      path: 'classes/:id',
+      name: 'admin.classes.detail',
+      component: () => import('@/views/admin/classes/ClassFormView.vue'),
+      meta: { title: 'classes.edit' },
+    },
     {
       path: 'members/new',
       name: 'admin.members.new',

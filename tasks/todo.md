@@ -287,7 +287,7 @@ Every task is done only when:
     - **Verified in the browser** at 375×812 against the real API with a scratch uploads folder: holder home lists only Sari's Members; a 900×600 PNG became a 256×256 WebP with no EXIF; a profile save normalised the phone and the audit row lists only changed fields with health notes redacted; Raka's page and edit are 404 for Sari; staff replaced the photo (old file deleted, one file on disk) and edited health notes; no sideways scroll.
     - **Mutation checks:** 20 API and 18 web mutations. All real ones fail a test; four needed new tests first (EXIF rotation with a two-colour photo, the stored-name check on the store itself, the form reloading the server's normalised values, the self_exists message on the holder's add page). One is equivalent by design: `update` drops kid-or-adult before writing.
 
-* [ ] **T17: Class types and classes** (CAT-1, CAT-2)
+* [x] **T17: Class types and classes** (CAT-1, CAT-2)
   - Acceptance:
     - Seeded class types: Group, Private, Trial, Free.
     - Create, edit and archive class types and classes.
@@ -295,6 +295,16 @@ Every task is done only when:
     - Admin UI.
   - Verify: integration tests; archived types are hidden from pickers.
   - Files: `modules/catalog/{schema,service,operations}.ts`, `apps/web/src/routes/admin/catalog/classes*`
+  - Notes (done 2026-12-13):
+    - **Files:** `modules/catalog/{schema,service,operations}.ts` as planned; pages are `views/admin/classes/` (`ClassesView`, `ClassFormView` for new and edit, `ClassTypesView`, and `CatalogTabs` linking the two lists), not `routes/admin/catalog/*`. A **Kelas** item joins the admin nav after **Pelatih**; on phones it sits in the **Lainnya** sheet.
+    - **Seeding:** migration `0007_catalog` inserts Group (12, billable), Private 1-on-1 (1, billable), Trial (6) and Free (20) with the fixed ids `group`, `private`, `trial`, `free`. A fresh database gets them once; a restored one keeps its own.
+    - **API:** `classTypes.list|create|update|archive` (`/admin/class-types`, `/archive`) and `classes.list|get|create|update|archive` (`/admin/classes`, `/one`, `/archive`). Archive takes `archived: true|false`, so restoring is the same call. All admin operations, so all MCP tools.
+    - **Decisions within the spec:** archive instead of delete (sessions and pay rows will point at these). Names unique across archived rows too, so a restore never clashes. A class keeps an archived type through edits but cannot pick one anew. Duration 15–480 minutes in 5-minute steps; capacity 1–100. A class's capacity is copied from its type when created and never follows later type changes. Coaches are any Account with the coach role (picked from the Accounts list); a coach who later loses the role stays on the class until edited.
+    - **Deferred:** the class level (needs Levels, T19) and the club default pay rate per class type (coach pay).
+    - **Checks in one place:** duration and "at least one coach" are checked only by the operations' input schemas, which both REST and MCP apply. The service copies of those checks were removed after mutation testing showed they could never fail.
+    - **Found by the tests:** the class form pushed an archived type into the list it got from the API; it now copies the list first.
+    - **Verified in the browser** at 375×812 against the real API: the empty list, a class added through the form (the capacity followed the type from Private to Group, then stayed), Group archived and gone from the new-class picker but kept and labelled on its class, a duplicate type name explained, the API's own 422 for 52 minutes shown at the duration field, the class archived and hidden from the list.
+    - **Mutation checks:** 20 API and 16 web mutations. All real ones fail a test; the one survivor was the duplicate coach-count check, now removed.
 
 * [ ] **T18: Membership types** (CAT-3)
   - Acceptance:
@@ -311,6 +321,7 @@ Every task is done only when:
     - Skill categories.
     - Skills, each in a category and optionally linked to a Level.
     - Admin UI.
+    - Classes get their optional Level (CAT-2, deferred from T17): a nullable `level_id` on `classes`, editable on the class form.
   - Verify: integration tests.
   - Files: `modules/catalog/skills.ts`, admin UI
 

@@ -192,6 +192,8 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
   - a default capacity
   - default coaches (one or more)
   - a level (optional)
+
+  Class types and classes are archived, never deleted: classes, sessions and pay rows point at them. Archived ones leave the pickers and lists unless asked for; a class keeps an archived type it already has, but no class can newly choose one. Names are unique without regard to case or extra spaces, archived ones included (409 `name_taken`). Capacity is 1–100; a new class starts from its type's default capacity. Duration is 15 minutes to 8 hours in 5-minute steps. Default coaches are Accounts with the coach role. Staff and the owner manage all of it, and every operation is also an MCP tool. The class level arrives with Levels (T19); the club default pay rate per class type arrives with coach pay.
 - CAT-3: A membership type (managed by the owner) has:
   - name and `kind` (`period | pack`)
   - price

@@ -67,6 +67,12 @@ Migrations run when the app starts. To roll back, set `APP_IMAGE` to an earlier 
 - Staff cannot add Members to a staff or owner account; the owner can.
 - **Photos and profiles:** parents change their children's details and photos from their home page; staff can do it from the Member's page (**Ubah profil**, **Ganti foto**). Photos are JPEG, PNG or WebP up to 5 MB and are stored small (256 px) in the `uploads` volume, which is not backed up: after losing the host, people upload them again.
 
+## Classes
+
+- **Kelas** (under **Lainnya** on phones) lists the club's classes; **Jenis kelas** lists the class types. Group, Private 1-on-1, Trial and Free are there from the start. Trial and Free are not billed.
+- A class needs at least one coach. Coaches are accounts with the Pelatih role: add them under **Akun** first.
+- Nothing here is deleted. **Arsipkan** hides a class or type from the pickers; tick **Tampilkan yang diarsipkan** to find it again and **Aktifkan lagi** to restore it.
+
 ## Accounts and invites
 
 - Admins add people under **Akun**. The new Account gets a WhatsApp invite with a link to `APP_URL/invite` and a code valid for 72 hours, so `APP_URL` must be the address people actually open.

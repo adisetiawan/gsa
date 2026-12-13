@@ -118,7 +118,8 @@
     "settings": "Settings",
     "accounts": "Accounts",
     "more": "More",
-    "label": "Main"
+    "label": "Main",
+    "classes": "Classes"
   },
   "locale": {
     "label": "Language",
@@ -335,6 +336,60 @@
         "emergencyName": "An emergency contact name is required."
       },
       "error": "Something went wrong. Try again."
+    }
+  },
+  "classes": {
+    "tabs": {
+      "classes": "Classes",
+      "types": "Class types"
+    },
+    "new": "Add class",
+    "edit": "Edit class",
+    "showArchived": "Show archived",
+    "loadFailed": "The list could not be loaded.",
+    "empty": "No classes yet. Add the first one, then make sessions from it.",
+    "archived": "Archived",
+    "summary": "{minutes} min · up to {capacity} members",
+    "missing": "This class could not be found.",
+    "archivedNote": "This class is archived: new sessions do not use it.",
+    "name": "Name",
+    "type": "Class type",
+    "pickType": "Choose a class type",
+    "duration": "Duration (minutes)",
+    "capacity": "Capacity",
+    "coaches": "Default coaches",
+    "noCoaches": "No coach accounts yet. Add one under Accounts with the Coach role.",
+    "save": "Save",
+    "create": "Add class",
+    "archive": "Archive",
+    "unarchive": "Restore",
+    "error": {
+      "name_taken": "Another class already has this name (archived ones count too).",
+      "field": {
+        "name": "A name is required.",
+        "classTypeId": "Choose a class type that is not archived.",
+        "durationMinutes": "Between 15 minutes and 8 hours, in 5-minute steps.",
+        "capacity": "Capacity from 1 to 100.",
+        "coachIds": "Choose at least one coach."
+      },
+      "error": "Something went wrong. Try again."
+    },
+    "types": {
+      "new": "Add type",
+      "edit": "Edit class type",
+      "editShort": "Edit",
+      "intro": "A class type sets the starting capacity and whether its sessions are billed. Group and Private are billed; Trial and Free are not.",
+      "showArchived": "Show archived",
+      "capacity": "Default capacity",
+      "billable": "Billable (counts towards invoices)",
+      "summary": "Default capacity {capacity}",
+      "isBillable": "Billable",
+      "notBillable": "Not billable",
+      "error": {
+        "name_taken": "Another class type already has this name (archived ones count too).",
+        "invalid": "Check the name and capacity (1 to 100).",
+        "error": "Something went wrong. Try again."
+      }
     }
   }
 }
