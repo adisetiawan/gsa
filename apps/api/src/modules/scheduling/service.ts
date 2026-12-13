@@ -1,12 +1,12 @@
 import { addDays, fromUtc, isLocalDate, toUtc } from '@gsa/shared'
-import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm'
+import { and, asc, count, eq, gte, inArray, lt } from 'drizzle-orm'
 import type { Clock } from '../../platform/clock'
 import type { Db } from '../../platform/db'
 import { AppError } from '../../platform/errors'
 import { classes, classTypes } from '../catalog/schema'
 import { type CatalogService, DURATION } from '../catalog/service'
 import { accounts } from '../identity/schema'
-import { classSessions, type SessionStatus, sessionCoaches } from './schema'
+import { classSessions, type SessionStatus, sessionCoaches, sessionMembers } from './schema'
 
 export type SessionInput = {
   classId: string
@@ -58,6 +58,18 @@ export function createSchedulingService({
     return bySession
   }
 
+  function memberCounts(ids: string[]) {
+    return new Map(
+      db
+        .select({ sessionId: sessionMembers.sessionId, n: count() })
+        .from(sessionMembers)
+        .where(inArray(sessionMembers.sessionId, ids))
+        .groupBy(sessionMembers.sessionId)
+        .all()
+        .map((r) => [r.sessionId, r.n]),
+    )
+  }
+
   function views(where: ReturnType<typeof and>) {
     const tz = timezone()
     const rows = db
@@ -68,7 +80,9 @@ export function createSchedulingService({
       .where(where)
       .orderBy(asc(classSessions.startsAt), asc(classes.name))
       .all()
-    const coaches = coachesOf(rows.map((r) => r.class_sessions.id))
+    const ids = rows.map((r) => r.class_sessions.id)
+    const coaches = coachesOf(ids)
+    const counts = memberCounts(ids)
     return rows.map(({ class_sessions: s, classes: c, class_types: ct }) => {
       const start = fromUtc(new Date(s.startsAt), tz)
       return {
@@ -88,6 +102,7 @@ export function createSchedulingService({
         capacity: s.capacity,
         status: s.status as SessionStatus,
         coaches: coaches.get(s.id) ?? [],
+        memberCount: counts.get(s.id) ?? 0,
       }
     })
   }
@@ -162,6 +177,11 @@ export function createSchedulingService({
     },
 
     get: mustSession,
+
+    /** Sessions by id, in start order. */
+    byIds(ids: string[]) {
+      return views(inArray(classSessions.id, ids))
+    },
 
     /** SCH-1: from a class, its defaults filling in what is not given. */
     create(input: SessionInput) {

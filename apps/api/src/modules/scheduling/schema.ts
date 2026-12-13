@@ -1,6 +1,7 @@
 import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { classes } from '../catalog/schema'
 import { accounts } from '../identity/schema'
+import { members } from '../members/schema'
 
 export const SESSION_STATUSES = ['scheduled', 'cancelled', 'completed'] as const
 export type SessionStatus = (typeof SESSION_STATUSES)[number]
@@ -45,5 +46,26 @@ export const sessionCoaches = sqliteTable(
   (table) => [
     primaryKey({ columns: [table.sessionId, table.accountId] }),
     index('session_coaches_account_idx').on(table.accountId),
+  ],
+)
+
+/** A session's Members (SCH-4). Never a pending Member; a Private session holds one. */
+export const sessionMembers = sqliteTable(
+  'session_members',
+  {
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => classSessions.id, { onDelete: 'cascade' }),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => members.id),
+    assignedBy: text('assigned_by')
+      .notNull()
+      .references(() => accounts.id),
+    assignedAt: text('assigned_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.sessionId, table.memberId] }),
+    index('session_members_member_idx').on(table.memberId),
   ],
 )

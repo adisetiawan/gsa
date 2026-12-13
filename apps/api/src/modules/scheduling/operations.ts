@@ -1,6 +1,8 @@
 import { Elysia, t } from 'elysia'
 import { defineOperation, type Operations } from '../../platform/operations'
 import { changes } from '../catalog/operations'
+import { MemberStatusSchema } from '../members/operations'
+import type { AssignmentService } from './assignment'
 import { SESSION_STATUSES } from './schema'
 import type { SchedulingService } from './service'
 
@@ -27,7 +29,21 @@ const SessionSchema = t.Object({
     t.Literal(SESSION_STATUSES[2]),
   ]),
   coaches: t.Array(Ref),
+  memberCount: t.Number(),
 })
+const RosterSchema = t.Array(
+  t.Object({
+    id: t.String(),
+    name: t.String(),
+    memberNo: t.String(),
+    status: MemberStatusSchema,
+    avatarUrl: t.Union([t.String(), t.Null()]),
+    /** A Membership covers this session's class type on its date (SCH-4). */
+    covered: t.Boolean(),
+  }),
+)
+const SessionDetailSchema = t.Composite([SessionSchema, t.Object({ members: RosterSchema })])
+const Warning = t.Union([t.Literal('over_capacity'), t.Literal('no_membership')])
 const Fields = {
   classId: Id,
   date: LocalDate,
@@ -38,124 +54,239 @@ const Fields = {
 }
 
 /** SCH-1, SCH-2. Admin operations, so also MCP tools; delete needs confirm there. */
-export const schedulingOperations = (service: SchedulingService) => ({
-  week: defineOperation({
-    name: 'sessions.week',
-    description:
-      'The Monday–Sunday week (club timezone) containing a date (default today), with its sessions in start order. Times are club-local; startsAt and endsAt are UTC.',
-    method: 'GET',
-    path: '/admin/sessions',
-    roles: ADMINS,
-    destructive: false,
-    input: t.Object({ week: t.Optional(LocalDate) }),
-    response: t.Object({
-      startDate: t.String(),
-      endDate: t.String(),
-      timezone: t.String(),
-      items: t.Array(SessionSchema),
+export const schedulingOperations = (service: SchedulingService, assignment: AssignmentService) => {
+  const detail = (id: string) => ({ ...service.get(id), members: assignment.roster(id) })
+  return {
+    week: defineOperation({
+      name: 'sessions.week',
+      description:
+        'The Monday–Sunday week (club timezone) containing a date (default today), with its sessions in start order. Times are club-local; startsAt and endsAt are UTC.',
+      method: 'GET',
+      path: '/admin/sessions',
+      roles: ADMINS,
+      destructive: false,
+      input: t.Object({ week: t.Optional(LocalDate) }),
+      response: t.Object({
+        startDate: t.String(),
+        endDate: t.String(),
+        timezone: t.String(),
+        items: t.Array(SessionSchema),
+      }),
+      handler: ({ input }) => service.week(input.week),
     }),
-    handler: ({ input }) => service.week(input.week),
-  }),
 
-  get: defineOperation({
-    name: 'sessions.get',
-    description: 'One session.',
-    method: 'GET',
-    path: '/admin/sessions/one',
-    roles: ADMINS,
-    destructive: false,
-    input: t.Object({ id: Id }),
-    response: SessionSchema,
-    handler: ({ input }) => service.get(input.id),
-  }),
-
-  create: defineOperation({
-    name: 'sessions.create',
-    description:
-      'Schedule a session of a class on a club-local date and start time. The end time, capacity and coaches default to the class’s (duration, capacity, default coaches). Ends the same day, 15 minutes to 8 hours after it starts.',
-    method: 'POST',
-    path: '/admin/sessions',
-    roles: ADMINS,
-    destructive: false,
-    input: t.Object(Fields),
-    response: SessionSchema,
-    handler: ({ input, audit }) => {
-      const session = service.create(input)
-      audit({
-        entityType: 'session',
-        entityId: session.id,
-        after: {
-          classId: session.class.id,
-          startsAt: session.startsAt,
-          endsAt: session.endsAt,
-          capacity: session.capacity,
-          coachIds: session.coaches.map((c) => c.id),
-        },
-      })
-      return session
-    },
-  }),
-
-  update: defineOperation({
-    name: 'sessions.update',
-    description:
-      'Change a session: class, date, times, capacity or coaches (only what is given). Changing the date or start keeps its length unless endTime is given. A cancelled session cannot be changed.',
-    method: 'PATCH',
-    path: '/admin/sessions',
-    roles: ADMINS,
-    destructive: false,
-    input: t.Object({
-      id: Id,
-      classId: t.Optional(Id),
-      date: t.Optional(LocalDate),
-      startTime: t.Optional(LocalTime),
-      endTime: t.Optional(LocalTime),
-      capacity: Fields.capacity,
-      coachIds: Fields.coachIds,
+    get: defineOperation({
+      name: 'sessions.get',
+      description:
+        'One session, with its Members; each says whether a Membership covers this session’s class type on its date.',
+      method: 'GET',
+      path: '/admin/sessions/one',
+      roles: ADMINS,
+      destructive: false,
+      input: t.Object({ id: Id }),
+      response: SessionDetailSchema,
+      handler: ({ input }) => detail(input.id),
     }),
-    response: SessionSchema,
-    handler: ({ input: { id, ...patch }, audit }) => {
-      const { before, after } = service.update(id, patch)
-      const summary = (s: typeof before) => ({
-        classId: s.class.id,
-        startsAt: s.startsAt,
-        endsAt: s.endsAt,
-        capacity: s.capacity,
-        coachIds: s.coaches.map((c) => c.id).join(','),
-      })
-      audit({ entityType: 'session', entityId: id, ...changes(summary(before), summary(after)) })
-      return after
-    },
-  }),
 
-  remove: defineOperation({
-    name: 'sessions.delete',
-    description:
-      'Delete a session that is still scheduled (SCH-2). Cancel a session instead once it has happened or people were told about it.',
-    method: 'POST',
-    path: '/admin/sessions/delete',
-    roles: ADMINS,
-    destructive: true,
-    input: t.Object({ id: Id }),
-    response: t.Object({ ok: t.Literal(true) }),
-    handler: ({ input, audit }) => {
-      const before = service.remove(input.id)
-      audit({
-        entityType: 'session',
-        entityId: input.id,
-        before: { classId: before.class.id, startsAt: before.startsAt, endsAt: before.endsAt },
-      })
-      return { ok: true as const }
-    },
-  }),
-})
+    assignMember: defineOperation({
+      name: 'sessions.assignMember',
+      description:
+        'Add a Member to a session (SCH-4). Pending Members are refused (409 member_pending), and a Private session holds one Member (409 private_full). Going over capacity, or the Member having no Membership covering the class type that day, is allowed but returned as warnings.',
+      method: 'POST',
+      path: '/admin/sessions/members',
+      roles: ADMINS,
+      destructive: false,
+      input: t.Object({ sessionId: Id, memberId: Id }),
+      response: t.Object({
+        session: SessionDetailSchema,
+        added: t.Boolean(),
+        warnings: t.Array(Warning),
+      }),
+      handler: ({ actor, input, audit }) => {
+        const { added, warnings } = assignment.assign(
+          actor.accountId,
+          input.sessionId,
+          input.memberId,
+        )
+        audit({
+          entityType: 'session',
+          entityId: input.sessionId,
+          ...(added ? { after: { memberId: input.memberId, warnings } } : {}),
+        })
+        return { session: detail(input.sessionId), added, warnings }
+      },
+    }),
 
-export const schedulingRoutes = (service: SchedulingService, ops: Operations) => {
-  const op = schedulingOperations(service)
+    unassignMember: defineOperation({
+      name: 'sessions.unassignMember',
+      description: 'Remove a Member from a session (SCH-4).',
+      method: 'POST',
+      path: '/admin/sessions/members/remove',
+      roles: ADMINS,
+      destructive: true,
+      input: t.Object({ sessionId: Id, memberId: Id }),
+      response: t.Object({ session: SessionDetailSchema, removed: t.Boolean() }),
+      handler: ({ input, audit }) => {
+        const { removed } = assignment.unassign(input.sessionId, input.memberId)
+        audit({
+          entityType: 'session',
+          entityId: input.sessionId,
+          ...(removed ? { before: { memberId: input.memberId } } : {}),
+        })
+        return { session: detail(input.sessionId), removed }
+      },
+    }),
+
+    create: defineOperation({
+      name: 'sessions.create',
+      description:
+        'Schedule a session of a class on a club-local date and start time. The end time, capacity and coaches default to the class’s (duration, capacity, default coaches). Ends the same day, 15 minutes to 8 hours after it starts.',
+      method: 'POST',
+      path: '/admin/sessions',
+      roles: ADMINS,
+      destructive: false,
+      input: t.Object(Fields),
+      response: SessionSchema,
+      handler: ({ input, audit }) => {
+        const session = service.create(input)
+        audit({
+          entityType: 'session',
+          entityId: session.id,
+          after: {
+            classId: session.class.id,
+            startsAt: session.startsAt,
+            endsAt: session.endsAt,
+            capacity: session.capacity,
+            coachIds: session.coaches.map((c) => c.id),
+          },
+        })
+        return session
+      },
+    }),
+
+    update: defineOperation({
+      name: 'sessions.update',
+      description:
+        'Change a session: class, date, times, capacity or coaches (only what is given). Changing the date or start keeps its length unless endTime is given. A cancelled session cannot be changed.',
+      method: 'PATCH',
+      path: '/admin/sessions',
+      roles: ADMINS,
+      destructive: false,
+      input: t.Object({
+        id: Id,
+        classId: t.Optional(Id),
+        date: t.Optional(LocalDate),
+        startTime: t.Optional(LocalTime),
+        endTime: t.Optional(LocalTime),
+        capacity: Fields.capacity,
+        coachIds: Fields.coachIds,
+      }),
+      response: SessionSchema,
+      handler: ({ input: { id, ...patch }, audit }) => {
+        const { before, after } = service.update(id, patch)
+        const summary = (s: typeof before) => ({
+          classId: s.class.id,
+          startsAt: s.startsAt,
+          endsAt: s.endsAt,
+          capacity: s.capacity,
+          coachIds: s.coaches.map((c) => c.id).join(','),
+        })
+        audit({ entityType: 'session', entityId: id, ...changes(summary(before), summary(after)) })
+        return after
+      },
+    }),
+
+    remove: defineOperation({
+      name: 'sessions.delete',
+      description:
+        'Delete a session that is still scheduled (SCH-2). Cancel a session instead once it has happened or people were told about it.',
+      method: 'POST',
+      path: '/admin/sessions/delete',
+      roles: ADMINS,
+      destructive: true,
+      input: t.Object({ id: Id }),
+      response: t.Object({ ok: t.Literal(true) }),
+      handler: ({ input, audit }) => {
+        const before = service.remove(input.id)
+        audit({
+          entityType: 'session',
+          entityId: input.id,
+          before: { classId: before.class.id, startsAt: before.startsAt, endsAt: before.endsAt },
+        })
+        return { ok: true as const }
+      },
+    }),
+
+    forCoach: defineOperation({
+      name: 'sessions.mine',
+      description: 'The signed-in coach’s upcoming sessions (SCH-5), with who is in each.',
+      method: 'GET',
+      path: '/coach/sessions',
+      roles: ['coach'],
+      destructive: false,
+      input: t.Object({}),
+      response: t.Object({
+        items: t.Array(
+          t.Composite([
+            SessionSchema,
+            t.Object({
+              members: t.Array(
+                t.Object({
+                  id: t.String(),
+                  name: t.String(),
+                  memberNo: t.String(),
+                  avatarUrl: t.Union([t.String(), t.Null()]),
+                }),
+              ),
+            }),
+          ]),
+        ),
+      }),
+      handler: ({ actor }) => ({ items: assignment.forCoach(actor.accountId) }),
+    }),
+
+    forHolder: defineOperation({
+      name: 'sessions.upcoming',
+      description:
+        'Upcoming sessions of the signed-in holder’s Members (SCH-5), naming only their own.',
+      method: 'GET',
+      path: '/sessions/upcoming',
+      roles: ['holder'],
+      destructive: false,
+      input: t.Object({}),
+      response: t.Object({
+        items: t.Array(
+          t.Object({
+            id: t.String(),
+            class: t.Object({ id: t.String(), name: t.String(), classType: Ref }),
+            date: t.String(),
+            startTime: t.String(),
+            endTime: t.String(),
+            status: SessionSchema.properties.status,
+            coaches: t.Array(Ref),
+            members: t.Array(Ref),
+          }),
+        ),
+      }),
+      handler: ({ actor }) => ({ items: assignment.forHolder(actor.accountId) }),
+    }),
+  }
+}
+
+export const schedulingRoutes = (
+  service: SchedulingService,
+  assignment: AssignmentService,
+  ops: Operations,
+) => {
+  const op = schedulingOperations(service, assignment)
   return new Elysia()
     .get(op.week.path, ...ops.route(op.week))
     .get(op.get.path, ...ops.route(op.get))
     .post(op.create.path, ...ops.route(op.create))
     .patch(op.update.path, ...ops.route(op.update))
     .post(op.remove.path, ...ops.route(op.remove))
+    .post(op.assignMember.path, ...ops.route(op.assignMember))
+    .post(op.unassignMember.path, ...ops.route(op.unassignMember))
+    .get(op.forCoach.path, ...ops.route(op.forCoach))
+    .get(op.forHolder.path, ...ops.route(op.forHolder))
 }

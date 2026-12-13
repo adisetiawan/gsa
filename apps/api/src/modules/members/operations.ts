@@ -55,11 +55,18 @@ export const MemberDetailSchema = t.Composite([
 const ADMINS = ['owner', 'staff'] as const
 
 /** MEM-4, MEM-7. Admin operations, so also MCP tools. */
-export const memberAdminOperations = (members: MembersService, admin: MemberAdmin) => ({
+/** The Members holding a Membership of a type that has not ended (memberships, wired in app.ts). */
+export type HoldersOfType = (membershipTypeId: string) => string[]
+
+export const memberAdminOperations = (
+  members: MembersService,
+  admin: MemberAdmin,
+  holdersOf: HoldersOfType = () => [],
+) => ({
   list: defineOperation({
     name: 'members.list',
     description:
-      'Search Members by name, member number (GSA-0001) or the holder’s phone, and filter by status (pending = new registrations waiting for a Membership, oldest first). Returns a page of Members with their holder, the total, and counts per status.',
+      'Search Members by name, member number (GSA-0001) or the holder’s phone, and filter by status (pending = new registrations waiting for a Membership, oldest first) or by a membership type they hold (not ended). Returns a page of Members with their holder, the total, and counts per status.',
     method: 'GET',
     path: '/admin/members',
     roles: ADMINS,
@@ -67,6 +74,7 @@ export const memberAdminOperations = (members: MembersService, admin: MemberAdmi
     input: t.Object({
       q: t.Optional(t.String({ maxLength: 100 })),
       status: t.Optional(MemberStatusSchema),
+      membershipTypeId: t.Optional(t.String({ minLength: 1, maxLength: 64 })),
       limit: t.Optional(t.Numeric({ minimum: 1, maximum: 200 })),
       offset: t.Optional(t.Numeric({ minimum: 0 })),
     }),
@@ -75,7 +83,11 @@ export const memberAdminOperations = (members: MembersService, admin: MemberAdmi
       total: t.Number(),
       counts: t.Object({ pending: t.Number(), active: t.Number(), inactive: t.Number() }),
     }),
-    handler: ({ input }) => members.search(input),
+    handler: ({ input: { membershipTypeId, ...input } }) =>
+      members.search({
+        ...input,
+        ...(membershipTypeId ? { memberIds: holdersOf(membershipTypeId) } : {}),
+      }),
   }),
 
   get: defineOperation({
@@ -227,10 +239,18 @@ export const memberOperations = (members: MembersService) => ({
 })
 
 /**
- * MEM-6: avatars, for holders (their own Members) and admins (any). Off MCP:
+ * MEM-6: avatars, for holders (their own Members) and admins (any); coaches see the
+ * photos of Members in sessions they coach (T23). Off MCP:
  * a file upload and an image response mean nothing to an AI assistant.
  */
-export const avatarOperations = (members: MembersService, avatars: AvatarStore) => ({
+/** Whether a coach has this Member in a session they coach (scheduling, wired in app.ts). */
+export type CoachesMember = (coachId: string, memberId: string) => boolean
+
+export const avatarOperations = (
+  members: MembersService,
+  avatars: AvatarStore,
+  coachesMember: CoachesMember = () => false,
+) => ({
   set: defineOperation({
     name: 'members.setAvatar',
     description: 'Upload a Member’s photo: JPEG, PNG or WebP up to 5 MB, stored as 256 px WebP.',
@@ -261,7 +281,7 @@ export const avatarOperations = (members: MembersService, avatars: AvatarStore) 
     description: 'A Member’s photo (image/webp).',
     method: 'GET',
     path: '/members/avatar',
-    roles: ['holder', ...ADMINS],
+    roles: ['holder', 'coach', ...ADMINS],
     destructive: false,
     mcp: false,
     input: t.Object({ file: t.String({ maxLength: 64 }) }),
@@ -269,8 +289,11 @@ export const avatarOperations = (members: MembersService, avatars: AvatarStore) 
     handler: async ({ actor, input }) => {
       const owner = members.avatarOwner(input.file)
       const file = avatars.file(input.file)
-      if (!owner || !file || !mayManage(actor, owner.accountId) || !(await file.exists()))
-        throw noSuchMember()
+      const allowed =
+        owner &&
+        (mayManage(actor, owner.accountId) ||
+          (actor.roles.includes('coach') && coachesMember(actor.accountId, owner.id)))
+      if (!allowed || !file || !(await file.exists())) throw noSuchMember()
       return new Response(file, {
         headers: {
           'content-type': 'image/webp',
@@ -289,10 +312,12 @@ export const memberRoutes = (
   admin: MemberAdmin,
   avatars: AvatarStore,
   ops: Operations,
+  holdersOf?: HoldersOfType,
+  coachesMember?: CoachesMember,
 ) => {
   const op = memberOperations(members)
-  const adm = memberAdminOperations(members, admin)
-  const av = avatarOperations(members, avatars)
+  const adm = memberAdminOperations(members, admin, holdersOf)
+  const av = avatarOperations(members, avatars, coachesMember)
   return new Elysia()
     .get(op.listOwn.path, ...ops.route(op.listOwn))
     .post(op.addOwn.path, ...ops.route(op.addOwn))

@@ -4,12 +4,13 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/api/client'
+import { useLocalDate } from '@/components/schedule/dates'
 
 type Week = NonNullable<Awaited<ReturnType<typeof api.api.admin.sessions.get>>['data']>
 type Session = Week['items'][number]
 
 /** SCH-2: the Monday–Sunday week in club time. `?week=` holds any day of it. */
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
@@ -43,11 +44,7 @@ const days = computed(() => {
   })
 })
 
-const tag = () => (locale.value === 'id' ? 'id-ID' : 'en-GB')
-const fmt = (date: string, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat(tag(), { ...options, timeZone: 'UTC' }).format(
-    new Date(`${date}T00:00:00Z`),
-  )
+const fmt = useLocalDate()
 const range = computed(() =>
   week.value
     ? `${fmt(week.value.startDate, { day: 'numeric', month: 'short' })} – ${fmt(week.value.endDate, { day: 'numeric', month: 'short', year: 'numeric' })}`
@@ -122,7 +119,8 @@ const statusTone: Record<Session['status'], string> = {
               <span class="block text-sm tabular-nums text-slate-600" data-test="time">{{ s.startTime }}–{{ s.endTime }}</span>
               <span class="block font-medium">{{ s.class.name }}</span>
               <span class="block text-xs text-slate-500">
-                {{ s.class.classType.name }} · {{ t('schedule.capacity', { n: s.capacity }) }}
+                {{ s.class.classType.name }} ·
+                <span :class="s.memberCount > s.capacity ? 'font-medium text-amber-700' : ''" data-test="filled">{{ t('schedule.filled', { n: s.memberCount, capacity: s.capacity }) }}</span>
               </span>
               <span class="block truncate text-xs text-slate-500" data-test="coaches">{{ s.coaches.map((c) => c.name).join(', ') }}</span>
               <span v-if="s.status !== 'scheduled'" class="mt-1 inline-block rounded-full px-2 py-0.5 text-xs no-underline" :class="statusTone[s.status]" data-test="status">

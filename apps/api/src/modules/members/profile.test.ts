@@ -100,6 +100,8 @@ async function setup() {
       budi: token(budi.id),
     },
     m: { nadia, raka },
+    coachId: coach.id,
+    staffId: staff.id,
   }
 }
 
@@ -246,7 +248,7 @@ describe('avatars (MEM-6)', () => {
     expect((await send('GET', first.replace('/api', ''), as.sari)).status).toBe(404)
   })
 
-  test('the holder and admins see it; another holder gets 404, a coach 403, signed out 401', async () => {
+  test('the holder and admins see it; another holder gets 404, signed out 401', async () => {
     const { upload, send, as, m } = await setup()
     const url = (await upload(as.sari, m.nadia.id, await photo())).body.avatarUrl.replace(
       '/api',
@@ -254,8 +256,42 @@ describe('avatars (MEM-6)', () => {
     )
     expect((await send('GET', url, as.staff)).status).toBe(200)
     expect((await send('GET', url, as.budi)).status).toBe(404)
-    expect((await send('GET', url, as.coach)).status).toBe(403)
     expect((await send('GET', url)).status).toBe(401)
+  })
+
+  test('a coach sees the photo only of a Member in a session they coach (T23)', async () => {
+    const { upload, send, as, m, catalog, scheduling, coachId, identity } = await setup()
+    const url = (await upload(as.sari, m.nadia.id, await photo())).body.avatarUrl.replace(
+      '/api',
+      '',
+    )
+    expect((await send('GET', url, as.coach)).status).toBe(404)
+    const other = await identity.createAccount({
+      phone: '+6281200000009',
+      name: 'Coach Lain',
+      roles: ['coach'],
+      pin: '1234',
+    })
+    const klass = catalog.createClass({
+      name: 'Tumbling',
+      classTypeId: 'group',
+      durationMinutes: 60,
+      coachIds: [coachId],
+    })
+    const session = scheduling.create({ classId: klass.id, date: '2026-03-10', startTime: '16:00' })
+    // Put in directly (Nadia is pending); assigning is tested in scheduling.
+    const join = (memberId: string) =>
+      h.sqlite.run(
+        `insert into session_members values ('${session.id}', '${memberId}', '${coachId}', '2026-03-04T00:00:00Z')`,
+      )
+    join(m.raka.id)
+    expect((await send('GET', url, as.coach)).status).toBe(404)
+    join(m.nadia.id)
+    expect((await send('GET', url, as.coach)).status).toBe(200)
+    // Listed on the session but no longer a coach: a holder only, so no.
+    h.sqlite.run(`insert into session_coaches values ('${session.id}', '${other.id}')`)
+    h.sqlite.run(`update account_roles set role = 'holder' where account_id = '${other.id}'`)
+    expect((await send('GET', url, identity.signIn(other.id))).status).toBe(404)
   })
 
   test('only the holder or an admin may upload', async () => {

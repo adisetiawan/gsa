@@ -18,6 +18,12 @@ const statusOf = (value: unknown): MemberStatus | '' =>
   MEMBER_STATUSES.includes(value as MemberStatus) ? (value as MemberStatus) : ''
 // The tab lives in the URL, so the dashboard can link to `?status=pending`.
 const status = computed(() => statusOf(route.query.status))
+/** Membership type filter (`?type=`): Members holding one of that type that has not ended. */
+const type = computed(() => (typeof route.query.type === 'string' ? route.query.type : ''))
+const types = ref<{ id: string; name: string; archived: boolean }[]>([])
+void api.api.admin['membership-types'].get({ query: {} }).then(({ data }) => {
+  types.value = (data?.items ?? []).map(({ id, name, archived }) => ({ id, name, archived }))
+})
 const q = ref('')
 const items = ref<Page['items'] | null>(null)
 const total = ref(0)
@@ -32,6 +38,7 @@ async function load(offset = 0) {
     query: {
       ...(q.value.trim() ? { q: q.value.trim() } : {}),
       ...(status.value ? { status: status.value } : {}),
+      ...(type.value ? { membershipTypeId: type.value } : {}),
       limit: PAGE,
       offset,
     },
@@ -58,7 +65,7 @@ watch(q, () => {
   clearTimeout(timer)
   timer = setTimeout(() => load(), 250)
 })
-watch(status, () => load())
+watch([status, type], () => load())
 onUnmounted(() => clearTimeout(timer))
 void load()
 
@@ -76,6 +83,8 @@ const tabs = computed(() => [
 ])
 const pick = (value: MemberStatus | '') =>
   router.replace({ query: { ...route.query, status: value || undefined } })
+const pickType = (value: string) =>
+  router.replace({ query: { ...route.query, type: value || undefined } })
 </script>
 
 <template>
@@ -117,6 +126,20 @@ const pick = (value: MemberStatus | '') =>
         <span class="ml-1 tabular-nums" :class="tab.value === 'pending' && tab.count ? 'rounded-full bg-amber-500 px-1.5 text-white' : 'text-slate-400'">{{ tab.count }}</span>
       </button>
     </nav>
+    <label v-if="types.length" class="mt-3 block">
+      <span class="sr-only">{{ t('members.admin.typeFilter') }}</span>
+      <select
+        name="type"
+        :value="type"
+        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm sm:w-auto"
+        @change="pickType(($event.target as HTMLSelectElement).value)"
+      >
+        <option value="">{{ t('members.admin.anyType') }}</option>
+        <option v-for="mt in types" :key="mt.id" :value="mt.id">
+          {{ mt.archived ? `${mt.name} (${t('classes.archived')})` : mt.name }}
+        </option>
+      </select>
+    </label>
     <p v-if="status === 'pending'" class="mt-3 text-sm text-slate-500" data-test="pending-hint">
       {{ t('members.admin.pendingHint') }}
     </p>

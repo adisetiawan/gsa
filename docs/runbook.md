@@ -92,6 +92,9 @@ Migrations run when the app starts. To roll back, set `APP_IMAGE` to an earlier 
 - **Jadwal** shows one week, Monday to Sunday, in the club's time zone. Use the arrows for other weeks and **Minggu ini** to come back.
 - Add a session with **Tambah sesi** or a day's **+**. Choose the class and the start time: the end, capacity and coaches fill in from the class, and can be changed.
 - Tap a session to change it or delete it. Only a session that is still scheduled can be deleted; once a session has happened or been cancelled, it stays (cancelling arrives later). A cancelled session cannot be changed.
+- On a session's page, **Anggota** shows who is in it and how full it is. Type a name or member number to add someone. A Member still waiting for a Membership cannot be added. A private session takes one Member. Going over capacity, or adding someone whose Membership does not cover the class that day, is allowed but shows a warning, and the roster marks them **Tanpa Membership**. Tap **×** to take someone out.
+- Coaches see their own sessions for the next four weeks under **Jadwal**, with who is in each; tapping a name opens that Member's skill sheet. Families see the sessions their children are in under **Jadwal**.
+- **Anggota** for staff can be narrowed to one membership type (**Semua jenis membership**), for example to see everyone on a monthly plan.
 
 ## Progress
 

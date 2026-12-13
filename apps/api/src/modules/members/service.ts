@@ -5,7 +5,7 @@ import {
   type MemberStatus,
   normalizePhone,
 } from '@gsa/shared'
-import { and, asc, desc, eq, like, or, type SQL, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, like, or, type SQL, sql } from 'drizzle-orm'
 import type { Clock } from '../../platform/clock'
 import type { Db } from '../../platform/db'
 import { AppError } from '../../platform/errors'
@@ -36,6 +36,10 @@ const invalid = (path: string, message: string) =>
   new AppError(422, 'validation_failed', message, [{ path, message }])
 
 /** Members (ADR 0003): self-registration, holder access and the admin list (MEM-7). */
+/** A new photo has a new random name, so a new URL. */
+export const avatarUrlOf = (file: string | null) =>
+  file ? `/api/members/avatar?file=${file}` : null
+
 export function createMembersService({ db, clock, today }: MembersOptions) {
   const view = (row: typeof members.$inferSelect) => ({
     id: row.id,
@@ -48,8 +52,7 @@ export function createMembersService({ db, clock, today }: MembersOptions) {
     emergencyName: row.emergencyName,
     emergencyPhone: row.emergencyPhone,
     status: row.status,
-    /** A new photo has a new random name, so a new URL. */
-    avatarUrl: row.avatarFile ? `/api/members/avatar?file=${row.avatarFile}` : null,
+    avatarUrl: avatarUrlOf(row.avatarFile),
     createdAt: row.createdAt,
   })
   const row = (id: string) => {
@@ -145,6 +148,8 @@ export function createMembersService({ db, clock, today }: MembersOptions) {
       limit?: number
       offset?: number
       byPhone?: boolean
+      /** Only these Members (e.g. those holding a Membership type); empty matches none. */
+      memberIds?: string[]
     }) {
       const q = input.q?.trim()
       const digits = q?.replace(/\D/g, '')
@@ -152,7 +157,8 @@ export function createMembersService({ db, clock, today }: MembersOptions) {
       // "GSA-0002" is a member number, and would match many phones too.
       const phoneLike =
         input.byPhone !== false && !!q && /^[\d\s+()-]+$/.test(q) && (digits?.length ?? 0) >= 6
-      const matches: SQL | undefined = q
+      const only = input.memberIds ? inArray(members.id, input.memberIds) : undefined
+      const text: SQL | undefined = q
         ? or(
             like(members.name, `%${q}%`),
             // By its digits, so GSA-0002, gsa0002 and 0002 all find GSA-0002.
@@ -160,6 +166,7 @@ export function createMembersService({ db, clock, today }: MembersOptions) {
             phoneLike ? like(accounts.phone, `%${digits?.replace(/^0/, '')}%`) : undefined,
           )
         : undefined
+      const matches = and(text, only)
       const base = () =>
         db.select().from(members).innerJoin(accounts, eq(accounts.id, members.accountId))
 

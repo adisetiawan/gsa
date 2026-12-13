@@ -24,6 +24,9 @@ const fake = vi.hoisted(() => ({
   update: vi.fn<(b: Record<string, unknown>) => Promise<Reply>>(),
   remove: vi.fn<(b: { id: string }) => Promise<Reply>>(),
   classes: vi.fn<() => Promise<Reply>>(),
+  assign: vi.fn<(b: { sessionId: string; memberId: string }) => Promise<Reply>>(),
+  unassign: vi.fn<(b: { sessionId: string; memberId: string }) => Promise<Reply>>(),
+  search: vi.fn<(o: { query: Record<string, unknown> }) => Promise<Reply>>(),
   coaches: vi.fn<() => Promise<Reply>>(),
 }))
 vi.mock('@/api/client', () => ({
@@ -36,7 +39,12 @@ vi.mock('@/api/client', () => ({
           patch: fake.update,
           one: { get: fake.one },
           delete: { post: fake.remove },
+          members: Object.assign(() => {}, {
+            post: fake.assign,
+            remove: { post: fake.unassign },
+          }),
         }),
+        members: Object.assign(() => {}, { get: fake.search }),
         classes: Object.assign(() => {}, { get: fake.classes }),
         accounts: Object.assign(() => {}, { get: fake.coaches }),
       },
@@ -80,6 +88,8 @@ const session = (over: Record<string, unknown> = {}) => ({
   capacity: 10,
   status: 'scheduled',
   coaches: [BUDI],
+  memberCount: 0,
+  members: [] as unknown[],
   ...over,
 })
 const WEEK = (startDate = '2026-03-02', items: unknown[] = []) => ({
@@ -163,7 +173,7 @@ describe('week grid (SCH-2)', () => {
     const cancelled = days[2]?.findAll('[data-test=session]')[1]
     expect(cancelled?.get('[data-test=status]').text()).toBe('Cancelled')
     expect(cancelled?.get('[data-test=coaches]').text()).toBe('Coach Budi, Coach Citra')
-    expect(cancelled?.text()).toContain('Private · capacity 1')
+    expect(cancelled?.text()).toContain('Private · 0/1 members')
     expect(days[2]?.findAll('[data-test=session]')[0]?.find('[data-test=status]').exists()).toBe(
       false,
     )
@@ -370,5 +380,244 @@ describe('editing a session', () => {
     fake.one.mockResolvedValue(fail(404, 'not_found'))
     const { wrapper } = await open('/admin/schedule/nope', SessionFormView)
     expect(wrapper.find('[data-test=missing]').exists()).toBe(true)
+  })
+})
+
+describe('who is in a session (SCH-4)', () => {
+  const NADIA = { id: 'm1', name: 'Nadia', memberNo: 'GSA-0001', status: 'active', covered: true }
+  const LAPSED = {
+    id: 'm2',
+    name: 'Bima',
+    memberNo: 'GSA-0002',
+    status: 'inactive',
+    covered: false,
+  }
+  const typed = async (w: VueWrapper, text: string) => {
+    await w.get('input[name=member-search]').setValue(text)
+    await new Promise((r) => setTimeout(r, 300))
+    await flushPromises()
+  }
+  const found = (items: unknown[]) => ok({ items, total: items.length, counts: {} })
+
+  test('lists the Members with their count, flags and links', async () => {
+    fake.one.mockResolvedValue(
+      ok(session({ capacity: 1, memberCount: 2, members: [LAPSED, NADIA] })),
+    )
+    const { wrapper } = await open('/admin/schedule/s1', SessionFormView)
+    expect(wrapper.get('[data-test=filled]').text()).toBe('2/1 members')
+    expect(wrapper.get('[data-test=filled]').classes()).toContain('text-amber-700')
+    const rows = wrapper.findAll('[data-test=roster-member]')
+    expect(rows.map((r) => r.get('a').text())).toEqual(['BimaGSA-0002', 'NadiaGSA-0001'])
+    expect(rows[0]?.get('a').attributes('href')).toBe('/admin/members/m2')
+    expect(rows[0]?.get('[data-test=uncovered]').text()).toBe('No Membership')
+    expect(rows[0]?.get('[data-test=status]').text()).toBe('Inactive')
+    expect(rows[1]?.find('[data-test=uncovered]').exists()).toBe(false)
+    expect(rows[1]?.find('[data-test=status]').exists()).toBe(false)
+  })
+
+  test('a new session has no roster yet; an empty one says so', async () => {
+    const created = await open('/admin/schedule/new?date=2026-03-05', SessionFormView)
+    expect(created.wrapper.find('#roster-title').exists()).toBe(false)
+    created.wrapper.unmount()
+    fake.one.mockResolvedValue(ok(session()))
+    const { wrapper } = await open('/admin/schedule/s1', SessionFormView)
+    expect(wrapper.find('[data-test=no-members]').exists()).toBe(true)
+    expect(wrapper.get('[data-test=filled]').classes()).not.toContain('text-amber-700')
+  })
+
+  test('search finds Members not already in; pending ones cannot be picked', async () => {
+    fake.one.mockResolvedValue(ok(session({ memberCount: 1, members: [NADIA] })))
+    fake.search.mockResolvedValue(
+      found([
+        { id: 'm1', name: 'Nadia', memberNo: 'GSA-0001', status: 'active' },
+        { id: 'm3', name: 'Naila', memberNo: 'GSA-0003', status: 'pending' },
+        { id: 'm4', name: 'Nanda', memberNo: 'GSA-0004', status: 'active' },
+      ]),
+    )
+    const { wrapper } = await open('/admin/schedule/s1', SessionFormView)
+    await typed(wrapper, '  na ')
+    expect(fake.search).toHaveBeenCalledWith({ query: { q: 'na', limit: 8 } })
+    const picks = wrapper.findAll('[data-test=candidate]')
+    expect(picks.map((p) => p.text())).toEqual(['NailaGSA-0003Pending', 'NandaGSA-0004+'])
+    expect(picks[0]?.attributes('disabled')).toBeDefined()
+    expect(picks[1]?.attributes('disabled')).toBeUndefined()
+    await typed(wrapper, '')
+    expect(wrapper.find('[data-test=candidate]').exists()).toBe(false)
+    expect(fake.search).toHaveBeenCalledTimes(1)
+  })
+
+  test('a session exactly at capacity is not shown as over', async () => {
+    fake.one.mockResolvedValue(ok(session({ capacity: 1, memberCount: 1, members: [NADIA] })))
+    const { wrapper } = await open('/admin/schedule/s1', SessionFormView)
+    expect(wrapper.get('[data-test=filled]').classes()).not.toContain('text-amber-700')
+  })
+
+  test('search waits for typing to pause, and ignores a slower older answer', async () => {
+    fake.one.mockResolvedValue(ok(session()))
+    let first: (r: Reply) => void = () => {}
+    fake.search.mockImplementationOnce(() => new Promise((r) => (first = r)))
+    fake.search.mockResolvedValue(
+      found([{ id: 'm4', name: 'Nanda', memberNo: 'GSA-0004', status: 'active' }]),
+    )
+    const { wrapper } = await open('/admin/schedule/s1', SessionFormView)
+    await wrapper.get('input[name=member-search]').setValue('n')
+    await wrapper.get('input[name=member-search]').setValue('na')
+    await typed(wrapper, 'nan')
+    expect(fake.search).toHaveBeenCalledTimes(1)
+    expect(fake.search).toHaveBeenCalledWith({ query: { q: 'nan', limit: 8 } })
+    await typed(wrapper, 'nand')
+    first(found([{ id: 'm9', name: 'Old', memberNo: 'GSA-0009', status: 'active' }]))
+    await flushPromises()
+    expect(wrapper.findAll('[data-test=candidate]').map((c) => c.text())).toEqual([
+      'NandaGSA-0004+',
+    ])
+  })
+
+  test('nobody else matching says so', async () => {
+    fake.one.mockResolvedValue(ok(session({ memberCount: 1, members: [NADIA] })))
+    fake.search.mockResolvedValue(found([{ ...NADIA }]))
+    const { wrapper } = await open('/admin/schedule/s1', SessionFormView)
+    await typed(wrapper, 'nadia')
+    expect(wrapper.find('[data-test=no-results]').exists()).toBe(true)
+  })
+
+  test('adding shows who was added and what it warns of', async () => {
+    fake.one.mockResolvedValue(ok(session({ capacity: 1, memberCount: 1, members: [NADIA] })))
+    fake.search.mockResolvedValue(
+      found([{ id: 'm2', name: 'Bima', memberNo: 'GSA-0002', status: 'inactive' }]),
+    )
+    fake.assign.mockResolvedValue(
+      ok({
+        session: session({ capacity: 1, memberCount: 2, members: [LAPSED, NADIA] }),
+        added: true,
+        warnings: ['over_capacity', 'no_membership'],
+      }),
+    )
+    const { wrapper } = await open('/admin/schedule/s1', SessionFormView)
+    await typed(wrapper, 'bima')
+    await wrapper.get('[data-test=candidate]').trigger('click')
+    await flushPromises()
+    expect(fake.assign).toHaveBeenCalledWith({ sessionId: 's1', memberId: 'm2' })
+    const notice = wrapper.get('[data-test=notice]')
+    expect(notice.text()).toContain('Bima added.')
+    expect(notice.get('[data-test=warning-over_capacity]').text()).toContain('over its capacity')
+    expect(notice.get('[data-test=warning-no_membership]').text()).toContain(
+      'No Membership of theirs',
+    )
+    expect(notice.classes()).toContain('bg-amber-50')
+    expect(wrapper.findAll('[data-test=roster-member]')).toHaveLength(2)
+    expect(value(wrapper, 'input[name=member-search]')).toBe('')
+    expect(wrapper.find('[data-test=candidate]').exists()).toBe(false)
+  })
+
+  test('a clean add is shown as such', async () => {
+    fake.one.mockResolvedValue(ok(session()))
+    fake.search.mockResolvedValue(found([{ ...NADIA }]))
+    fake.assign.mockResolvedValue(
+      ok({ session: session({ memberCount: 1, members: [NADIA] }), added: true, warnings: [] }),
+    )
+    const { wrapper } = await open('/admin/schedule/s1', SessionFormView)
+    await typed(wrapper, 'nadia')
+    await wrapper.get('[data-test=candidate]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-test=notice]').classes()).toContain('bg-emerald-50')
+    expect(wrapper.find('[data-test=warning-no_membership]').exists()).toBe(false)
+  })
+
+  test.each([
+    ['member_pending', 'needs a Membership'],
+    ['private_full', 'holds one Member'],
+    ['session_cancelled', 'cannot be changed'],
+    ['other', 'Something went wrong'],
+  ])('a refused add (%s) is explained', async (code, text) => {
+    fake.one.mockResolvedValue(ok(session()))
+    fake.search.mockResolvedValue(found([{ ...NADIA }]))
+    fake.assign.mockResolvedValue(fail(409, code))
+    const { wrapper } = await open('/admin/schedule/s1', SessionFormView)
+    await typed(wrapper, 'nadia')
+    await wrapper.get('[data-test=candidate]').trigger('click')
+    await flushPromises()
+    expect(
+      wrapper
+        .get('#roster-title')
+        .element.parentElement?.parentElement?.querySelector('[role=alert]')?.textContent,
+    ).toContain(text)
+    expect(wrapper.find('[data-test=notice]').exists()).toBe(false)
+  })
+
+  test('removing a Member', async () => {
+    fake.one.mockResolvedValue(ok(session({ memberCount: 1, members: [NADIA] })))
+    fake.unassign.mockResolvedValue(ok({ session: session(), removed: true }))
+    const { wrapper } = await open('/admin/schedule/s1', SessionFormView)
+    expect(wrapper.get('[data-test=remove]').attributes('aria-label')).toBe('Remove Nadia')
+    await wrapper.get('[data-test=remove]').trigger('click')
+    await flushPromises()
+    expect(fake.unassign).toHaveBeenCalledWith({ sessionId: 's1', memberId: 'm1' })
+    expect(wrapper.find('[data-test=roster-member]').exists()).toBe(false)
+    expect(wrapper.get('[data-test=filled]').text()).toBe('0/10 members')
+  })
+
+  test('a refused remove is explained and keeps the Member', async () => {
+    fake.one.mockResolvedValue(ok(session({ memberCount: 1, members: [NADIA] })))
+    fake.unassign.mockResolvedValue(fail(409, 'session_cancelled'))
+    const { wrapper } = await open('/admin/schedule/s1', SessionFormView)
+    await wrapper.get('[data-test=remove]').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('A cancelled session cannot be changed.')
+    expect(wrapper.findAll('[data-test=roster-member]')).toHaveLength(1)
+  })
+
+  test('a full private session offers no search', async () => {
+    const PRIVATE = {
+      id: 'k2',
+      name: 'Balok',
+      archived: false,
+      classType: { id: 'private', name: 'Private' },
+    }
+    fake.one.mockResolvedValue(
+      ok(session({ class: PRIVATE, capacity: 1, memberCount: 1, members: [NADIA] })),
+    )
+    const { wrapper } = await open('/admin/schedule/s1', SessionFormView)
+    expect(wrapper.find('input[name=member-search]').exists()).toBe(false)
+    expect(wrapper.get('[data-test=private-full]').text()).toContain('one Member')
+    expect(wrapper.find('[data-test=remove]').exists()).toBe(true)
+  })
+
+  test('an empty private session can be filled', async () => {
+    const PRIVATE = {
+      id: 'k2',
+      name: 'Balok',
+      archived: false,
+      classType: { id: 'private', name: 'Private' },
+    }
+    fake.one.mockResolvedValue(ok(session({ class: PRIVATE, capacity: 1 })))
+    const { wrapper } = await open('/admin/schedule/s1', SessionFormView)
+    expect(wrapper.find('input[name=member-search]').exists()).toBe(true)
+  })
+
+  test('a cancelled session’s roster is read-only', async () => {
+    fake.one.mockResolvedValue(
+      ok(session({ status: 'cancelled', memberCount: 1, members: [NADIA] })),
+    )
+    const { wrapper } = await open('/admin/schedule/s1', SessionFormView)
+    expect(wrapper.findAll('[data-test=roster-member]')).toHaveLength(1)
+    expect(wrapper.find('[data-test=remove]').exists()).toBe(false)
+    expect(wrapper.find('input[name=member-search]').exists()).toBe(false)
+  })
+
+  test('the week grid shows how full each session is', async () => {
+    fake.week.mockResolvedValue(
+      ok(
+        WEEK('2026-03-02', [
+          session({ memberCount: 10 }),
+          session({ id: 's9', startTime: '18:00', memberCount: 11 }),
+        ]),
+      ),
+    )
+    const { wrapper } = await open('/admin/schedule', ScheduleView)
+    const filled = wrapper.findAll('[data-test=filled]')
+    expect(filled.map((f) => f.text())).toEqual(['10/10 members', '11/10 members'])
+    expect(filled[0]?.classes()).not.toContain('text-amber-700')
+    expect(filled[1]?.classes()).toContain('text-amber-700')
   })
 })

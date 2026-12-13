@@ -396,7 +396,7 @@ Every task is done only when:
     - **Verified in the browser** at 375×812 and 1280×800 against the real API as staff: today's session on its club-local day; next week, a private session added from Tuesday's **+** with its class's defaults (1 hour, capacity 1, its coach); an end before the start explained at the field; the end moved; the session deleted after the confirmation. Found and fixed: the coach list said "Default coaches" (the class form's wording), and on wide screens the weekday names wrapped (now short).
     - **Mutation checks:** 22 API and 29 web mutations, all caught. Survivors on the way led to tests for the order of sessions of different classes, the message for an end before the start, and that an invalid date from the link or an end past midnight keeps **Jadwalkan** disabled.
 
-- [ ] **T23: Member assignment and coach/holder schedule views** (SCH-4, SCH-5)
+- [x] **T23: Member assignment and coach/holder schedule views** (SCH-4, SCH-5)
   - Acceptance:
     - Assign and unassign Members.
     - Pending Members blocked; Private sessions limited to 1 Member.
@@ -407,6 +407,12 @@ Every task is done only when:
     - Add `session_members` (T22 left it out) and show each session's Member count against its capacity on the week grid and the session page.
   - Verify: tests for each rule; authorization tests (a coach sees only their own sessions).
   - Files: `modules/scheduling/assignment.ts`, `apps/web/src/routes/{coach,holder}/schedule.vue`
+  - Notes (done 2026-12-13):
+    - **Files:** `modules/scheduling/assignment.ts` (rules, coach and holder schedules), `session_members` in `modules/scheduling/schema.ts` (migration `0013_session_members`, cascading with its session); `memberships.covered` and `memberships.holdersOf`; the `membershipTypeId` filter on `members.list`; the photo check for coaches in `members/operations.ts`. Pages: `components/schedule/SessionRoster.vue` on the session page, `views/coach/ScheduleView.vue` (**Jadwal** for coaches), `views/holder/ScheduleView.vue` (**Jadwal** for holders), the type filter on `views/admin/MembersView.vue`; `components/schedule/dates.ts` holds the club-date formatting the grid used.
+    - **API:** `sessions.assignMember` (`POST /admin/sessions/members` → session with roster, `added`, `warnings`), `sessions.unassignMember` (`POST /admin/sessions/members/remove`, destructive), `sessions.get` now returns the roster (each Member with `covered` and `avatarUrl`), every session view has `memberCount`; `GET /coach/sessions` (`sessions.mine`) and `GET /sessions/upcoming` (`sessions.upcoming`), not MCP tools since coaches and holders are not admins; `GET /admin/members?membershipTypeId=`.
+    - **Decisions within the spec:** Private means the seeded `private` class type. Coverage is judged on the session's club-local date: a Membership started on or before it and not ended, whose type covers the class type; a pack's credits are not checked until attendance (T25). Warnings are worked out after the change, so adding someone to an already over-full session still says so. "Upcoming" is not yet ended and starting within 28 days, including a session under way and cancelled ones (shown as such). Holders see only their own Members' names in a session. Coaches see each Member's photo for any session they coach, which the spec promised once rosters existed. The roster sits above the session's details, since adding Members is the more frequent job. Coach search (`progress.members`) still reaches every Member, not just the coach's rosters: coaches stand in for each other (needs-cover, T27), and the search shows no contact details.
+    - **Verified in the browser** at 375×812 against the real API: staff filled a two-place group session with three Members from the search (the pending Member shown but not pickable; the over-capacity warning on the third), and gave a private session its one Member, warned of no covering Membership, after which the search is gone. As the coach, both sessions with their Members, a Member opening their skill sheet; as the holder, both sessions naming the right children; as staff, the member list narrowed by membership type. Found and fixed: the roster was below the whole edit form on a phone. The photos on the coach's chips are covered by tests only (the seeded Members had none).
+    - **Mutation checks:** 40 API and 36 web mutations, all caught. Survivors on the way led to tests for each Member's own coverage, the coverage lookup returning only the Members asked about, a session exactly at capacity not shown as over, a slower older search answer, search waiting for typing to pause, club dates when the browser is west of UTC, and photo access for a former coach and for a coach whose session has other Members. Four empty-list guards turned out equivalent (this Drizzle turns `inArray(x, [])` into false) and were removed.
 
 - [ ] **T24: Clone with preview** (SCH-3)
   - Acceptance:
@@ -424,6 +430,7 @@ Every task is done only when:
     - Holder views show remarks.
     - Add the attendance history with remarks to the holder's progress page (`views/holder/ProgressView.vue`, T21), as PRG-3 asks.
     - `sessions.delete` (T22) refuses only non-`scheduled` sessions; also refuse one with attendance (SCH-2). Submitting attendance moves a session to `completed`; a completed session stays editable (T22).
+    - The sheet lists the session's `session_members` (T23); attendance for a Member who is not on the roster is out of scope unless the spec says otherwise. `AssignmentService.roster` already gives each Member's `covered` flag for the session date.
   - Verify: tests that only an assigned coach or staff can submit, and that events are emitted; Vitest test of the sheet.
   - Files: `modules/scheduling/attendance.ts`, `apps/web/src/routes/coach/attendance/*`
 

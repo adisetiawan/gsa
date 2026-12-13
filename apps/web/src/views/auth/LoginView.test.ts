@@ -30,6 +30,9 @@ vi.mock('@/api/client', () => ({
             error: null,
           }),
         }),
+        'membership-types': Object.assign(() => {}, {
+          get: async () => ({ data: { items: [] }, error: null }),
+        }),
       },
     },
   },

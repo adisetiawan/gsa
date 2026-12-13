@@ -301,7 +301,9 @@
         },
         "error": "Something went wrong. Try again."
       },
-      "medical": "Health notes"
+      "medical": "Health notes",
+      "typeFilter": "Filter by membership type",
+      "anyType": "Any membership type"
     },
     "home": {
       "hello": "Hello, {name}",
@@ -572,7 +574,6 @@
     "loadFailed": "The schedule could not be loaded.",
     "none": "No sessions",
     "newOn": "New session on {day}",
-    "capacity": "capacity {n}",
     "class": "Class",
     "pickClass": "Choose a class",
     "noClasses": "No classes yet. Add them under Classes.",
@@ -606,6 +607,36 @@
       "notDeletable": "Only a scheduled session can be deleted.",
       "error": "Something went wrong. Try again."
     },
-    "coaches": "Coaches"
+    "coaches": "Coaches",
+    "filled": "{n}/{capacity} members",
+    "roster": {
+      "title": "Members",
+      "empty": "No Members in this session yet.",
+      "search": "Add a Member: name or number",
+      "noResults": "No one else matches.",
+      "added": "{name} added.",
+      "remove": "Remove {name}",
+      "uncovered": "No Membership",
+      "privateFull": "A private session holds one Member.",
+      "warning": {
+        "over_capacity": "The session is now over its capacity.",
+        "no_membership": "No Membership of theirs covers this class on that day."
+      },
+      "error": {
+        "member_pending": "A pending Member needs a Membership before joining sessions.",
+        "private_full": "A private session holds one Member.",
+        "session_cancelled": "A cancelled session cannot be changed.",
+        "error": "Something went wrong. Try again."
+      }
+    },
+    "mine": {
+      "intro": "Your sessions for the next four weeks, in club time.",
+      "empty": "No sessions for you in the next four weeks."
+    },
+    "upcoming": {
+      "intro": "Sessions your Members are in, for the next four weeks.",
+      "empty": "None of your Members is in a session in the next four weeks."
+    },
+    "details": "Session details"
   }
 }

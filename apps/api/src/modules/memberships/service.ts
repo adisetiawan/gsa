@@ -1,11 +1,11 @@
 import { addDays, isLocalDate } from '@gsa/shared'
-import { and, asc, count, eq, gte, isNull, notExists, or } from 'drizzle-orm'
+import { and, asc, count, eq, gte, inArray, isNull, lte, notExists, or } from 'drizzle-orm'
 import type { Clock } from '../../platform/clock'
 import type { Db } from '../../platform/db'
 import { AppError } from '../../platform/errors'
 import type { EventBus } from '../../platform/events'
 import type { MembershipTypesService } from '../catalog/membership-types'
-import { membershipTypes } from '../catalog/schema'
+import { membershipTypeClassTypes, membershipTypes } from '../catalog/schema'
 import { members } from '../members/schema'
 import type { MembersService } from '../members/service'
 import { memberships } from './schema'
@@ -126,6 +126,42 @@ export function createMembershipsService({
   }
 
   return {
+    /** Members holding a Membership of this type that has not ended (admin member filter). */
+    holdersOf(membershipTypeId: string) {
+      return db
+        .selectDistinct({ memberId: memberships.memberId })
+        .from(memberships)
+        .where(and(eq(memberships.membershipTypeId, membershipTypeId), notEnded(today())))
+        .all()
+        .map((r) => r.memberId)
+    },
+
+    /**
+     * SCH-4: which of these Members hold a Membership covering the class type
+     * on that club-local date (started, not ended, its type allowing the class type).
+     */
+    covered(memberIds: string[], classTypeId: string, date: string) {
+      return new Set(
+        db
+          .selectDistinct({ memberId: memberships.memberId })
+          .from(memberships)
+          .innerJoin(
+            membershipTypeClassTypes,
+            eq(membershipTypeClassTypes.membershipTypeId, memberships.membershipTypeId),
+          )
+          .where(
+            and(
+              inArray(memberships.memberId, memberIds),
+              eq(membershipTypeClassTypes.classTypeId, classTypeId),
+              lte(memberships.startDate, date),
+              notEnded(date),
+            ),
+          )
+          .all()
+          .map((r) => r.memberId),
+      )
+    },
+
     /** For responses: the Member's status now. */
     memberStatus(memberId: string) {
       const member = memberSvc.statusOf(memberId)

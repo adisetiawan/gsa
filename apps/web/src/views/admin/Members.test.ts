@@ -22,6 +22,7 @@ const fake = vi.hoisted(() => ({
   list: vi.fn<(o: { query: Record<string, unknown> }) => Promise<Reply>>(),
   one: vi.fn<(o: { query: { id: string } }) => Promise<Reply>>(),
   create: vi.fn<(b: Record<string, unknown>) => Promise<Reply>>(),
+  types: vi.fn<() => Promise<Reply>>(),
 }))
 vi.mock('@/api/client', () => ({
   api: {
@@ -51,14 +52,7 @@ vi.mock('@/api/client', () => ({
               activated: true,
             }),
         }),
-        'membership-types': Object.assign(() => {}, {
-          get: async () =>
-            ok({
-              items: [
-                { id: 'mt1', name: 'Bulanan', kind: 'period', priceMinor: 450000, validDays: null },
-              ],
-            }),
-        }),
+        'membership-types': Object.assign(() => {}, { get: fake.types }),
         accounts: Object.assign(() => {}, {
           get: async () => ok({ items: [] }),
           one: { get: async () => fail(404, 'not_found') },
@@ -112,7 +106,16 @@ const type = async (w: VueWrapper, selector: string, value: string) => {
   await flushPromises()
 }
 
+const BULANAN = {
+  id: 'mt1',
+  name: 'Bulanan',
+  kind: 'period',
+  priceMinor: 450000,
+  validDays: null,
+  archived: false,
+}
 beforeEach(() => {
+  fake.types.mockImplementation(async () => ok({ items: [BULANAN] }))
   fake.list.mockResolvedValue(page([member(2), member(1, { status: 'active', name: 'Raka' })]))
 })
 afterEach(() => {
@@ -158,6 +161,39 @@ describe('member list (MEM-7)', () => {
     fake.list.mockClear()
     await open('/admin/members?status=nonsense')
     expect(fake.list).toHaveBeenCalledWith({ query: { limit: 50, offset: 0 } })
+  })
+
+  test('a membership type narrows the list, and lives in the URL', async () => {
+    fake.types.mockImplementation(async () =>
+      ok({ items: [BULANAN, { ...BULANAN, id: 'mt0', name: 'Lama', archived: true }] }),
+    )
+    const { wrapper, router } = await open('/admin/members?status=active')
+    expect(wrapper.findAll('select[name=type] option').map((o) => o.text())).toEqual([
+      'Any membership type',
+      'Bulanan',
+      'Lama (Archived)',
+    ])
+    await wrapper.get('select[name=type]').setValue('mt1')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ status: 'active', type: 'mt1' })
+    expect(fake.list).toHaveBeenLastCalledWith({
+      query: { status: 'active', membershipTypeId: 'mt1', limit: 50, offset: 0 },
+    })
+    await wrapper.get('select[name=type]').setValue('')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ status: 'active' })
+  })
+
+  test('a link with ?type= opens filtered; no types, no filter', async () => {
+    await open('/admin/members?type=mt1')
+    expect(fake.list).toHaveBeenCalledWith({
+      query: { membershipTypeId: 'mt1', limit: 50, offset: 0 },
+    })
+    expect((document.querySelector('select[name=type]') as HTMLSelectElement).value).toBe('mt1')
+    document.body.innerHTML = ''
+    fake.types.mockImplementation(async () => ok({ items: [] }))
+    const { wrapper } = await open('/admin/members')
+    expect(wrapper.find('select[name=type]').exists()).toBe(false)
   })
 
   test('search waits for typing to pause', async () => {

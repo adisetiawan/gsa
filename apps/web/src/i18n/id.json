@@ -301,7 +301,9 @@
         },
         "error": "Terjadi kesalahan. Coba lagi."
       },
-      "medical": "Catatan kesehatan"
+      "medical": "Catatan kesehatan",
+      "typeFilter": "Saring menurut jenis membership",
+      "anyType": "Semua jenis membership"
     },
     "home": {
       "hello": "Halo, {name}",
@@ -572,7 +574,6 @@
     "loadFailed": "Jadwal tidak dapat dimuat.",
     "none": "Tidak ada sesi",
     "newOn": "Tambah sesi pada {day}",
-    "capacity": "kapasitas {n}",
     "class": "Kelas",
     "pickClass": "Pilih kelas",
     "noClasses": "Belum ada kelas. Tambahkan di Kelas.",
@@ -606,6 +607,36 @@
       "notDeletable": "Hanya sesi terjadwal yang bisa dihapus.",
       "error": "Terjadi kesalahan. Coba lagi."
     },
-    "coaches": "Pelatih"
+    "coaches": "Pelatih",
+    "filled": "{n}/{capacity} anggota",
+    "roster": {
+      "title": "Anggota",
+      "empty": "Belum ada Anggota di sesi ini.",
+      "search": "Tambah Anggota: nama atau nomor",
+      "noResults": "Tidak ada yang lain yang cocok.",
+      "added": "{name} ditambahkan.",
+      "remove": "Keluarkan {name}",
+      "uncovered": "Tanpa Membership",
+      "privateFull": "Sesi privat hanya untuk satu Anggota.",
+      "warning": {
+        "over_capacity": "Sesi ini sekarang melebihi kapasitasnya.",
+        "no_membership": "Tidak ada Membership miliknya yang mencakup kelas ini pada hari itu."
+      },
+      "error": {
+        "member_pending": "Anggota yang masih menunggu perlu Membership sebelum ikut sesi.",
+        "private_full": "Sesi privat hanya untuk satu Anggota.",
+        "session_cancelled": "Sesi yang dibatalkan tidak dapat diubah.",
+        "error": "Terjadi kesalahan. Coba lagi."
+      }
+    },
+    "mine": {
+      "intro": "Sesi Anda untuk empat minggu ke depan, dalam waktu klub.",
+      "empty": "Tidak ada sesi untuk Anda dalam empat minggu ke depan."
+    },
+    "upcoming": {
+      "intro": "Sesi yang diikuti Anggota Anda, untuk empat minggu ke depan.",
+      "empty": "Belum ada Anggota Anda yang ikut sesi dalam empat minggu ke depan."
+    },
+    "details": "Detail sesi"
   }
 }

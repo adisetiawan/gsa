@@ -35,6 +35,8 @@ const views: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = 
   'admin.skills': () => import('@/views/admin/skills/SkillsView.vue'),
   'coach.members': () => import('@/views/coach/MembersView.vue'),
   'admin.schedule': () => import('@/views/admin/schedule/ScheduleView.vue'),
+  'coach.schedule': () => import('@/views/coach/ScheduleView.vue'),
+  schedule: () => import('@/views/holder/ScheduleView.vue'),
   home: () => import('@/views/holder/HomeView.vue'),
 }
 

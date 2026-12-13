@@ -24,6 +24,7 @@ import { createMessagingService } from './modules/messaging/service'
 import { createOutboxWorker } from './modules/messaging/worker'
 import { progressRoutes } from './modules/progress/operations'
 import { createProgressService } from './modules/progress/service'
+import { createAssignmentService } from './modules/scheduling/assignment'
 import { schedulingRoutes } from './modules/scheduling/operations'
 import { createSchedulingService } from './modules/scheduling/service'
 import { createAuditLog } from './platform/audit'
@@ -128,6 +129,7 @@ export const buildApp = ({
     catalog,
     timezone: () => settings.getAll().timezone,
   })
+  const assignment = createAssignmentService({ db, clock, scheduling, members, memberships })
   jobs.registerJob('memberships.lapse', { daily: '00:15' }, ({ slot, timezone }) => {
     const lapsed = memberships.lapse(fromUtc(slot, timezone).date)
     if (lapsed.length > 0) console.info(`[memberships] ${lapsed.length} Member(s) now inactive`)
@@ -166,8 +168,17 @@ export const buildApp = ({
     .use(skillRoutes(skills, operations))
     .use(membershipRoutes(memberships, operations))
     .use(progressRoutes(progress, members, operations))
-    .use(schedulingRoutes(scheduling, operations))
-    .use(memberRoutes(members, memberAdmin, createAvatarStore(uploadsDir), operations))
+    .use(schedulingRoutes(scheduling, assignment, operations))
+    .use(
+      memberRoutes(
+        members,
+        memberAdmin,
+        createAvatarStore(uploadsDir),
+        operations,
+        (typeId) => memberships.holdersOf(typeId),
+        (coachId, memberId) => assignment.coaches(coachId, memberId),
+      ),
+    )
 
   return {
     app,
@@ -188,6 +199,7 @@ export const buildApp = ({
     memberships,
     progress,
     scheduling,
+    assignment,
   }
 }
 
