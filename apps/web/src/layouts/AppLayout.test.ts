@@ -31,6 +31,7 @@ describe('AppLayout', () => {
       'Tagihan',
       'Pelatih',
       'Kelas',
+      'Keterampilan',
       'WhatsApp',
       'Akun',
       'Pengaturan',
@@ -106,6 +107,7 @@ describe('AppLayout', () => {
     expect(labels(wrapper, '[data-test=more-sheet]')).toEqual([
       'Pelatih',
       'Kelas',
+      'Keterampilan',
       'Akun',
       'Pengaturan',
     ])

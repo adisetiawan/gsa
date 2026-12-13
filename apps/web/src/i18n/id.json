@@ -119,7 +119,8 @@
     "accounts": "Akun",
     "more": "Lainnya",
     "label": "Utama",
-    "classes": "Kelas"
+    "classes": "Kelas",
+    "skills": "Keterampilan"
   },
   "locale": {
     "label": "Bahasa",
@@ -371,7 +372,8 @@
         "classTypeId": "Pilih jenis kelas yang tidak diarsipkan.",
         "durationMinutes": "Durasi 15 menit sampai 8 jam, kelipatan 5 menit.",
         "capacity": "Kapasitas 1 sampai 100.",
-        "coachIds": "Pilih minimal satu pelatih."
+        "coachIds": "Pilih minimal satu pelatih.",
+        "levelId": "Pilih level yang tidak diarsipkan."
       },
       "error": "Terjadi kesalahan. Coba lagi."
     },
@@ -391,7 +393,9 @@
         "invalid": "Periksa nama dan kapasitas (1 sampai 100).",
         "error": "Terjadi kesalahan. Coba lagi."
       }
-    }
+    },
+    "level": "Level (opsional)",
+    "noLevel": "Tanpa level"
   },
   "membershipTypes": {
     "new": "Tambah jenis keanggotaan",
@@ -439,6 +443,48 @@
         "weeklyCap": "Batas 1 sampai 14 sesi per minggu.",
         "credits": "Jumlah sesi 1 sampai 500.",
         "validDays": "Masa berlaku 1 sampai 1095 hari."
+      },
+      "error": "Terjadi kesalahan. Coba lagi."
+    }
+  },
+  "skills": {
+    "tabs": {
+      "skills": "Keterampilan",
+      "levels": "Level",
+      "categories": "Kategori"
+    },
+    "intro": "Keterampilan yang dinilai pelatih untuk tiap anggota, dikelompokkan per kategori. Bisa dikaitkan ke satu level.",
+    "new": "Tambah keterampilan",
+    "edit": "Ubah keterampilan",
+    "category": "Kategori",
+    "pickCategory": "Pilih kategori",
+    "noLevel": "Tanpa level",
+    "allLevels": "Semua level",
+    "filterLevel": "Level",
+    "empty": "Belum ada keterampilan.",
+    "noCategories": "Buat kategori dulu, lalu tambahkan keterampilan:",
+    "levels": {
+      "new": "Tambah level",
+      "edit": "Ubah nama level",
+      "intro": "Urutan level anggota, dari yang pertama. Gunakan panah untuk mengubah urutan.",
+      "empty": "Belum ada level.",
+      "up": "Naikkan {name}",
+      "down": "Turunkan {name}"
+    },
+    "categories": {
+      "new": "Tambah kategori",
+      "edit": "Ubah nama kategori",
+      "intro": "Kategori mengelompokkan keterampilan, misalnya Lantai atau Balok.",
+      "empty": "Belum ada kategori."
+    },
+    "error": {
+      "name_taken": "Nama ini sudah dipakai (termasuk yang diarsipkan).",
+      "skill_taken": "Kategori ini sudah punya keterampilan dengan nama ini (termasuk yang diarsipkan).",
+      "order": "Urutan tidak tersimpan. Muat ulang halaman dan coba lagi.",
+      "field": {
+        "name": "Nama wajib diisi.",
+        "categoryId": "Pilih kategori yang tidak diarsipkan.",
+        "levelId": "Pilih level yang tidak diarsipkan."
       },
       "error": "Terjadi kesalahan. Coba lagi."
     }

@@ -3,6 +3,8 @@ import { Elysia, status } from 'elysia'
 import { createMembershipTypes } from './modules/catalog/membership-types'
 import { catalogRoutes } from './modules/catalog/operations'
 import { createCatalogService } from './modules/catalog/service'
+import { skillRoutes } from './modules/catalog/skill-operations'
+import { createSkillsService } from './modules/catalog/skills'
 import { createAccountAdmin } from './modules/identity/admin-service'
 import { accountRoutes } from './modules/identity/operations'
 import { createOtpService, createPinFlows } from './modules/identity/otp'
@@ -102,7 +104,8 @@ export const buildApp = ({
     clock,
     today: () => fromUtc(clock.now(), settings.getAll().timezone).date,
   })
-  const catalog = createCatalogService({ db, clock })
+  const skills = createSkillsService({ db, clock })
+  const catalog = createCatalogService({ db, clock, skills })
   const membershipTypes = createMembershipTypes({ db, clock })
   const accountAdmin = createAccountAdmin({ db, clock, authz, identity, otp, appUrl })
   const memberAdmin = createMemberAdmin({ authz, identity, accounts: accountAdmin, members })
@@ -137,6 +140,7 @@ export const buildApp = ({
     .use(whatsappRoutes(gateway, operations))
     .use(accountRoutes(accountAdmin, operations))
     .use(catalogRoutes(catalog, membershipTypes, operations))
+    .use(skillRoutes(skills, operations))
     .use(memberRoutes(members, memberAdmin, createAvatarStore(uploadsDir), operations))
 
   return {
@@ -154,6 +158,7 @@ export const buildApp = ({
     members,
     catalog,
     membershipTypes,
+    skills,
   }
 }
 

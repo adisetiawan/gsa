@@ -322,7 +322,7 @@ Every task is done only when:
     - **Verified in the browser** at 375×812 against the real API as owner: a monthly type with a cap and a pack added through the form (the price preview reads `Rp 450.000`), the pack's price edited, the pack deleted after the confirmation; then as staff: the list without links or the add button, the new-type page sends them back to the dashboard, and a direct create is 403. Found and fixed: the **Kelas** nav item was not highlighted on these pages (route names now start with `admin.classes.`), and a long name pushed the price onto its own line.
     - **Mutation checks:** 24 API and 25 web mutations (including the money helper), all caught. One survivor (a pack sent `weeklyCap: null` was refused) led to a test; that behaviour is correct as written.
 
-* [ ] **T19: Levels, skill categories and skills** (CAT-4)
+* [x] **T19: Levels, skill categories and skills** (CAT-4)
   - Acceptance:
     - Ordered Levels with reordering.
     - Skill categories.
@@ -331,6 +331,13 @@ Every task is done only when:
     - Classes get their optional Level (CAT-2, deferred from T17): a nullable `level_id` on `classes`, editable on the class form.
   - Verify: integration tests.
   - Files: `modules/catalog/skills.ts`, admin UI
+  - Notes (done 2026-12-13):
+    - **Files:** `modules/catalog/skills.ts` (service) and `modules/catalog/skill-operations.ts` (13 operations, mounted by `skillRoutes`); migration `0009_levels_and_skills` (`levels`, `skill_categories`, `skills`, and `classes.level_id`). Pages are `views/admin/skills/`: `SkillsView` (grouped by category, level filter, inline form), `NamedListView` (shared by Levels and Categories, with `kind` as a route prop) and `SkillTabs`. A **Keterampilan** nav item follows **Kelas** (in **Lainnya** on phones). The class form has a level picker and the class list shows the level.
+    - **API:** `levels.list|create|update|reorder|archive`, `skillCategories.list|create|update|archive`, `skills.list|create|update|archive`, all owner and staff and all MCP tools. `skills.list` filters by `categoryId` or `levelId` (`none` for skills without a level). `classes.create|update` take an optional `levelId` (`null` clears it).
+    - **Decisions within the spec:** archive instead of delete, as for classes. Unique names: levels and categories club-wide, skills within their category. Reorder sends the full list of active level ids, checked against the database (missing, extra or repeated ids are refused), and is audited as a before and after order. Archived levels always list after active ones; a restored level goes last. Reordering uses up and down buttons (keyboard and screen-reader friendly, no drag-and-drop package). Archiving a category does not archive its skills.
+    - **Coaches** cannot read these yet; T21 adds what the skill sheet needs.
+    - **Verified in the browser** at 375×812 against the real API as staff: four levels added, one moved up and one archived; categories and skills added; skills grouped, filtered by "no level", and a duplicate name in a category explained; a class saved with a level that then shows on the class list. Found and fixed: rows with long names pushed their buttons onto a second line.
+    - **Mutation checks:** 20 API and 25 web mutations. One survivor showed that re-numbering archived levels on reorder did nothing (they already list last), so that code was removed; another led to a test that a skill without a category is not sent.
 
 ## Phase 3 — Memberships and progress
 
@@ -349,6 +356,7 @@ Every task is done only when:
 - [ ] **T21: Progress** (PRG-1…3)
   - Acceptance:
     - Coach and staff set a Member's Level and skill statuses with a note, with history appended.
+    - Coaches can read the Levels, skill categories and skills they need for the skill sheet (T19's operations are owner and staff only).
     - Coach UI shows a Member's skill sheet.
     - Holder progress view shows the current Level, skills grouped by category, and a timeline. The attendance section is added in T25.
   - Verify: tests that holders have read-only access and that history is appended.

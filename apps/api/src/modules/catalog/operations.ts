@@ -26,12 +26,14 @@ export const ClassSchema = t.Object({
   classType: ClassTypeSchema,
   durationMinutes: t.Number(),
   capacity: t.Number(),
+  /** Default level (optional, CAT-2). */
+  level: t.Union([t.Object({ id: t.String(), name: t.String(), archived: t.Boolean() }), t.Null()]),
   coaches: t.Array(t.Object({ id: t.String(), name: t.String() })),
   archived: t.Boolean(),
 })
 
 /** The fields that changed, before and after, for the audit log. */
-function changes<T extends Record<string, unknown>>(before: T, after: T) {
+export function changes<T extends Record<string, unknown>>(before: T, after: T) {
   const keys = Object.keys(after).filter(
     (k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]),
   )
@@ -41,9 +43,15 @@ function changes<T extends Record<string, unknown>>(before: T, after: T) {
   }
 }
 /** Coaches as ids in the audit log: names change, ids do not. */
-const auditable = ({ coaches, classType, ...rest }: ReturnType<CatalogService['getClass']>) => ({
+const auditable = ({
+  coaches,
+  classType,
+  level,
+  ...rest
+}: ReturnType<CatalogService['getClass']>) => ({
   ...rest,
   classTypeId: classType.id,
+  levelId: level?.id ?? null,
   coachIds: coaches.map((c) => c.id),
 })
 
@@ -148,7 +156,7 @@ export const catalogOperations = (catalog: CatalogService) => ({
   create: defineOperation({
     name: 'classes.create',
     description:
-      'Add a class: name, class type, default duration in minutes (15–480, steps of 5), capacity (defaults to the type’s), and one or more default coaches (Accounts with the coach role).',
+      'Add a class: name, class type, default duration in minutes (15–480, steps of 5), capacity (defaults to the type’s), one or more default coaches (Accounts with the coach role), and optionally a default levelId.',
     method: 'POST',
     path: '/admin/classes',
     roles: ADMINS,
@@ -159,6 +167,7 @@ export const catalogOperations = (catalog: CatalogService) => ({
       durationMinutes: Duration,
       capacity: t.Optional(Capacity),
       coachIds: t.Array(Id, { minItems: 1, maxItems: 20 }),
+      levelId: t.Optional(t.Union([Id, t.Null()])),
     }),
     response: ClassSchema,
     handler: ({ input, audit }) => {
@@ -171,7 +180,7 @@ export const catalogOperations = (catalog: CatalogService) => ({
   update: defineOperation({
     name: 'classes.update',
     description:
-      'Change a class’s name, type, default duration, capacity or default coaches. Sessions already scheduled keep their own time, capacity and coaches.',
+      'Change a class’s name, type, default duration, capacity, default coaches or default level (levelId: null removes it). Sessions already scheduled keep their own time, capacity and coaches.',
     method: 'PATCH',
     path: '/admin/classes',
     roles: ADMINS,
@@ -183,6 +192,7 @@ export const catalogOperations = (catalog: CatalogService) => ({
       durationMinutes: t.Optional(Duration),
       capacity: t.Optional(Capacity),
       coachIds: t.Optional(t.Array(Id, { minItems: 1, maxItems: 20 })),
+      levelId: t.Optional(t.Union([Id, t.Null()])),
     }),
     response: ClassSchema,
     handler: ({ input: { id, ...patch }, audit }) => {

@@ -28,6 +28,8 @@ export const classes = sqliteTable(
       .references(() => classTypes.id),
     durationMinutes: integer('duration_minutes').notNull(),
     capacity: integer('capacity').notNull(),
+    /** Default level (optional, CAT-2). */
+    levelId: text('level_id').references(() => levels.id),
     archivedAt: text('archived_at'),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
@@ -89,4 +91,43 @@ export const membershipTypeClassTypes = sqliteTable(
       .references(() => classTypes.id),
   },
   (table) => [primaryKey({ columns: [table.membershipTypeId, table.classTypeId] })],
+)
+
+/** Ordered Levels (CAT-4, ADR 0007). Active ones by `position`; archived ones list after them. */
+export const levels = sqliteTable('levels', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  position: integer('position').notNull(),
+  archivedAt: text('archived_at'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+})
+
+/** Groups Skills on the progress view (CAT-4). */
+export const skillCategories = sqliteTable('skill_categories', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  archivedAt: text('archived_at'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+})
+
+/** A Skill, in one category and optionally tied to a Level (CAT-4). */
+export const skills = sqliteTable(
+  'skills',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    categoryId: text('category_id')
+      .notNull()
+      .references(() => skillCategories.id),
+    levelId: text('level_id').references(() => levels.id),
+    archivedAt: text('archived_at'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [
+    index('skills_category_idx').on(table.categoryId),
+    index('skills_level_idx').on(table.levelId),
+  ],
 )

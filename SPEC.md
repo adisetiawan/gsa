@@ -193,7 +193,7 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
   - default coaches (one or more)
   - a level (optional)
 
-  Class types and classes are archived, never deleted: classes, sessions and pay rows point at them. Archived ones leave the pickers and lists unless asked for; a class keeps an archived type it already has, but no class can newly choose one. Names are unique without regard to case or extra spaces, archived ones included (409 `name_taken`). Capacity is 1–100; a new class starts from its type's default capacity. Duration is 15 minutes to 8 hours in 5-minute steps. Default coaches are Accounts with the coach role. Staff and the owner manage all of it, and every operation is also an MCP tool. The class level arrives with Levels (T19); the club default pay rate per class type arrives with coach pay.
+  Class types and classes are archived, never deleted: classes, sessions and pay rows point at them. Archived ones leave the pickers and lists unless asked for; a class keeps an archived type it already has, but no class can newly choose one. Names are unique without regard to case or extra spaces, archived ones included (409 `name_taken`). Capacity is 1–100; a new class starts from its type's default capacity. Duration is 15 minutes to 8 hours in 5-minute steps. Default coaches are Accounts with the coach role. Staff and the owner manage all of it, and every operation is also an MCP tool. The class level, added with Levels (T19), is optional and follows the same archived rule as the type. The club default pay rate per class type arrives with coach pay.
 - CAT-3: A membership type (managed by the owner) has:
   - name and `kind` (`period | pack`)
   - price
@@ -205,6 +205,8 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
 
   Prices are integer minor units of the club currency, typed in its major unit (whole rupiah for IDR). The kind is chosen once and never changes; a field of the other kind is refused (422 at that field), not ignored. A pack needs both credits (1–500) and valid days (1–1095); the weekly cap is 1–14 or none. A membership type covers at least one class type; an archived class type it already covers stays, but none can be newly added. Names are unique without regard to case or extra spaces, archived ones included. Staff can read membership types (they assign them); only the owner creates, edits, archives or deletes them, over REST and MCP alike. Delete is offered only while no Membership uses the type, and over MCP needs `confirm: true`. A new price applies to invoices made afterwards.
 - CAT-4: Staff manage ordered Levels, Skill categories, and Skills. Each Skill belongs to a category and can be tied to a Level (optional).
+
+  Like the rest of the catalog, they are archived, never deleted: member progress points at them. Level and category names are unique; a skill's name is unique within its category (all without regard to case or extra spaces, archived rows included). Reordering sends every active level exactly once; archived levels list after the active ones, and a restored level goes last. An archived category or level cannot be newly chosen, for a skill or a class, but one a row already has stays. Archiving a category leaves its skills as they are. Owner and staff manage all of it, over REST and MCP; read access for coaches arrives with progress (T21).
 
 ### memberships
 

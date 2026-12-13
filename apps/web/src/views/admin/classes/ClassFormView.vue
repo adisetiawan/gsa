@@ -7,6 +7,7 @@ import { errorCode, errorField } from '@/api/errors'
 
 type Klass = NonNullable<Awaited<ReturnType<typeof api.api.admin.classes.one.get>>['data']>
 type ClassType = Klass['classType']
+type Level = NonNullable<Klass['level']>
 
 /** CAT-2: add a class, or edit or archive one (`:id`). */
 const { t } = useI18n()
@@ -18,6 +19,7 @@ const existing = ref<Klass | null>(null)
 const missing = ref(false)
 const types = ref<ClassType[]>([])
 const coaches = ref<{ id: string; name: string }[]>([])
+const levels = ref<Level[]>([])
 
 const name = ref('')
 const classTypeId = ref('')
@@ -26,19 +28,27 @@ const capacity = ref<number | ''>('')
 /** Until the capacity is typed in, it follows the chosen type's default. */
 const capacityTouched = ref(false)
 const coachIds = ref<string[]>([])
+/** '' for no level. */
+const levelId = ref('')
 
 const busy = ref(false)
 const error = ref<string | null>(null)
 const invalidField = ref<string | undefined>()
 
 async function load() {
-  const [typeRes, coachRes, classRes] = await Promise.all([
+  const [typeRes, coachRes, levelRes, classRes] = await Promise.all([
     api.api.admin['class-types'].get({ query: {} }),
     api.api.admin.accounts.get({ query: { role: 'coach' } }),
+    api.api.admin.levels.get({ query: {} }),
     id ? api.api.admin.classes.one.get({ query: { id } }) : Promise.resolve(null),
   ])
   types.value = [...(typeRes.data?.items ?? [])]
   coaches.value = (coachRes.data?.items ?? []).map((a) => ({ id: a.id, name: a.name }))
+  levels.value = (levelRes.data?.items ?? []).map((l) => ({
+    id: l.id,
+    name: l.name,
+    archived: l.archived,
+  }))
   if (!classRes) return
   const k = classRes.data
   if (!k) {
@@ -50,6 +60,9 @@ async function load() {
   if (!types.value.some((x) => x.id === k.classType.id)) types.value.push(k.classType)
   // A coach who lost the role stays listed for the class that has them.
   for (const c of k.coaches) if (!coaches.value.some((x) => x.id === c.id)) coaches.value.push(c)
+  // So does an archived level.
+  if (k.level && !levels.value.some((x) => x.id === k.level?.id)) levels.value.push(k.level)
+  levelId.value = k.level?.id ?? ''
   name.value = k.name
   classTypeId.value = k.classType.id
   durationMinutes.value = k.durationMinutes
@@ -84,6 +97,7 @@ async function save() {
     durationMinutes: Number(durationMinutes.value),
     capacity: Number(capacity.value),
     coachIds: coachIds.value,
+    levelId: levelId.value || null,
   }
   try {
     const { data, error: failure } = id
@@ -106,7 +120,7 @@ async function save() {
     busy.value = false
   }
 }
-const FIELDS = ['name', 'classTypeId', 'durationMinutes', 'capacity', 'coachIds']
+const FIELDS = ['name', 'classTypeId', 'durationMinutes', 'capacity', 'coachIds', 'levelId']
 
 async function setArchived(archived: boolean) {
   if (!id) return
@@ -152,6 +166,15 @@ const field =
             <option value="" disabled>{{ t('classes.pickType') }}</option>
             <option v-for="type in types" :key="type.id" :value="type.id">
               {{ type.name }}{{ type.archived ? ` (${t('classes.archived')})` : '' }}
+            </option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1 text-sm font-medium">
+          {{ t('classes.level') }}
+          <select v-model="levelId" name="levelId" :class="field" :aria-invalid="invalidField === 'levelId'">
+            <option value="">{{ t('classes.noLevel') }}</option>
+            <option v-for="l in levels" :key="l.id" :value="l.id">
+              {{ l.name }}{{ l.archived ? ` (${t('classes.archived')})` : '' }}
             </option>
           </select>
         </label>

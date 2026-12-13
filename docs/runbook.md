@@ -75,6 +75,12 @@ Migrations run when the app starts. To roll back, set `APP_IMAGE` to an earlier 
 - **Keanggotaan** lists what members can buy. Only the owner adds or changes these; staff see the list. Type prices in whole rupiah (no dots). A new price only affects invoices made afterwards.
 - Monthly or pack is chosen once. To switch, add a new membership type and archive the old one. A membership type can be deleted only until a member has it; after that, archive it.
 
+## Levels and skills
+
+- **Keterampilan** (under **Lainnya** on phones) has three tabs: skills, **Level** and **Kategori**. Add the levels and categories first; a skill needs a category and may belong to a level.
+- Change the level order with the arrows on **Level**. A level can also be set on a class (on the class form).
+- Nothing here is deleted: archive instead. Coaches' progress records keep pointing at archived levels and skills.
+
 ## Accounts and invites
 
 - Admins add people under **Akun**. The new Account gets a WhatsApp invite with a link to `APP_URL/invite` and a code valid for 72 hours, so `APP_URL` must be the address people actually open.

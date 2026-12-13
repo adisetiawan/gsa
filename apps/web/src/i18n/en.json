@@ -119,7 +119,8 @@
     "accounts": "Accounts",
     "more": "More",
     "label": "Main",
-    "classes": "Classes"
+    "classes": "Classes",
+    "skills": "Skills"
   },
   "locale": {
     "label": "Language",
@@ -371,7 +372,8 @@
         "classTypeId": "Choose a class type that is not archived.",
         "durationMinutes": "Between 15 minutes and 8 hours, in 5-minute steps.",
         "capacity": "Capacity from 1 to 100.",
-        "coachIds": "Choose at least one coach."
+        "coachIds": "Choose at least one coach.",
+        "levelId": "Choose a level that is not archived."
       },
       "error": "Something went wrong. Try again."
     },
@@ -391,7 +393,9 @@
         "invalid": "Check the name and capacity (1 to 100).",
         "error": "Something went wrong. Try again."
       }
-    }
+    },
+    "level": "Level (optional)",
+    "noLevel": "No level"
   },
   "membershipTypes": {
     "new": "Add membership type",
@@ -439,6 +443,48 @@
         "weeklyCap": "A cap from 1 to 14 sessions a week.",
         "credits": "From 1 to 500 sessions.",
         "validDays": "From 1 to 1095 days."
+      },
+      "error": "Something went wrong. Try again."
+    }
+  },
+  "skills": {
+    "tabs": {
+      "skills": "Skills",
+      "levels": "Levels",
+      "categories": "Categories"
+    },
+    "intro": "The skills coaches track for each member, grouped by category. Each can belong to a level.",
+    "new": "Add skill",
+    "edit": "Edit skill",
+    "category": "Category",
+    "pickCategory": "Choose a category",
+    "noLevel": "No level",
+    "allLevels": "All levels",
+    "filterLevel": "Level",
+    "empty": "No skills yet.",
+    "noCategories": "Add a category first, then skills:",
+    "levels": {
+      "new": "Add level",
+      "edit": "Rename level",
+      "intro": "The order members progress through, first level first. Use the arrows to change it.",
+      "empty": "No levels yet.",
+      "up": "Move {name} up",
+      "down": "Move {name} down"
+    },
+    "categories": {
+      "new": "Add category",
+      "edit": "Rename category",
+      "intro": "Categories group skills, such as Floor or Beam.",
+      "empty": "No categories yet."
+    },
+    "error": {
+      "name_taken": "This name is already used (archived ones count too).",
+      "skill_taken": "This category already has a skill with this name (archived ones count too).",
+      "order": "The order was not saved. Reload the page and try again.",
+      "field": {
+        "name": "A name is required.",
+        "categoryId": "Choose a category that is not archived.",
+        "levelId": "Choose a level that is not archived."
       },
       "error": "Something went wrong. Try again."
     }

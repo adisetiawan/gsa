@@ -57,6 +57,9 @@ watch(showArchived, load, { immediate: true })
           <span class="flex flex-wrap items-center gap-2">
             <span class="font-medium">{{ c.name }}</span>
             <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{{ c.classType.name }}</span>
+            <span v-if="c.level" class="rounded-full bg-primary-soft px-2 py-0.5 text-xs text-primary" data-test="level">
+              {{ c.level.name }}
+            </span>
             <span v-if="c.archived" class="rounded-full bg-slate-200 px-2 py-0.5 text-xs" data-test="archived">
               {{ t('classes.archived') }}
             </span>

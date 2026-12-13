@@ -31,6 +31,7 @@ const views: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = 
   'admin.accounts': () => import('@/views/admin/AccountsView.vue'),
   'admin.members': () => import('@/views/admin/MembersView.vue'),
   'admin.classes': () => import('@/views/admin/classes/ClassesView.vue'),
+  'admin.skills': () => import('@/views/admin/skills/SkillsView.vue'),
   home: () => import('@/views/holder/HomeView.vue'),
 }
 
@@ -87,6 +88,20 @@ export const routes: RouteRecordRaw[] = [
     ],
   },
   area('/admin', ['owner', 'staff'], adminNav, [
+    {
+      path: 'skills/levels',
+      name: 'admin.skills.levels',
+      component: () => import('@/views/admin/skills/NamedListView.vue'),
+      props: { kind: 'levels' },
+      meta: { title: 'skills.tabs.levels' },
+    },
+    {
+      path: 'skills/categories',
+      name: 'admin.skills.categories',
+      component: () => import('@/views/admin/skills/NamedListView.vue'),
+      props: { kind: 'categories' },
+      meta: { title: 'skills.tabs.categories' },
+    },
     {
       path: 'classes/memberships',
       name: 'admin.classes.memberships',

@@ -29,6 +29,7 @@ const fake = vi.hoisted(() => ({
   update: vi.fn<(b: Record<string, unknown>) => Promise<Reply>>(),
   archive: vi.fn<(b: Record<string, unknown>) => Promise<Reply>>(),
   accounts: vi.fn<(o: { query: Record<string, unknown> }) => Promise<Reply>>(),
+  levels: vi.fn<(o: { query: Record<string, unknown> }) => Promise<Reply>>(),
 }))
 vi.mock('@/api/client', () => ({
   api: {
@@ -50,6 +51,7 @@ vi.mock('@/api/client', () => ({
           archive: { post: fake.archive },
         }),
         accounts: Object.assign(() => {}, { get: fake.accounts }),
+        levels: Object.assign(() => {}, { get: fake.levels }),
       },
     },
   },
@@ -79,6 +81,7 @@ const klass = (over: Record<string, unknown> = {}) => ({
   classType: TYPES[0],
   durationMinutes: 60,
   capacity: 12,
+  level: null,
   coaches: [{ id: 'k1', name: 'Coach Dian' }],
   archived: false,
   ...over,
@@ -111,7 +114,13 @@ const fill = async (w: VueWrapper, selector: string, value: string | number) => 
 const value = (w: VueWrapper, selector: string) =>
   (w.get(selector).element as HTMLInputElement).value
 
+const LEVELS = [
+  { id: 'l1', name: 'Pemula 1', position: 1, archived: false },
+  { id: 'l2', name: 'Pemula 2', position: 2, archived: false },
+]
+
 beforeEach(() => {
+  fake.levels.mockImplementation(async () => ok({ items: [...LEVELS] }))
   fake.types.mockResolvedValue(ok({ items: TYPES }))
   fake.classes.mockResolvedValue(ok({ items: [klass()] }))
   fake.accounts.mockResolvedValue(
@@ -138,6 +147,19 @@ describe('class list (CAT-2)', () => {
     expect(row.text()).toContain('60 min · up to 12 members · Coach Dian')
     expect(row.attributes('href')).toBe('/admin/classes/c1')
     expect(wrapper.get('[data-test=new]').attributes('href')).toBe('/admin/classes/new')
+  })
+
+  test('a class with a level shows it', async () => {
+    fake.classes.mockResolvedValue(
+      ok({
+        items: [
+          klass({ level: { id: 'l1', name: 'Pemula 1', archived: false } }),
+          klass({ id: 'c2' }),
+        ],
+      }),
+    )
+    const { wrapper } = await open('/admin/classes')
+    expect(wrapper.findAll('[data-test=level]').map((l) => l.text())).toEqual(['Pemula 1'])
   })
 
   test('archived classes only on request, and marked', async () => {
@@ -182,8 +204,40 @@ describe('class form', () => {
       durationMinutes: 60,
       capacity: 3,
       coachIds: ['k2'],
+      levelId: null,
     })
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('admin.classes'))
+  })
+
+  test('a level is optional: picked, kept when archived, and cleared', async () => {
+    fake.create.mockResolvedValue(ok(klass()))
+    const { wrapper } = await open('/admin/classes/new')
+    expect(value(wrapper, 'select[name=levelId]')).toBe('')
+    expect(
+      wrapper
+        .get('select[name=levelId]')
+        .findAll('option')
+        .map((o) => o.text()),
+    ).toEqual(['No level', 'Pemula 1', 'Pemula 2'])
+    await fill(wrapper, 'input[name=name]', 'Balok')
+    await fill(wrapper, 'select[name=classTypeId]', 'group')
+    await fill(wrapper, 'select[name=levelId]', 'l2')
+    await wrapper.get('[data-test=coach-k1]').setValue(true)
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(fake.create).toHaveBeenCalledWith(expect.objectContaining({ levelId: 'l2' }))
+    wrapper.unmount()
+
+    fake.one.mockResolvedValue(ok(klass({ level: { id: 'old', name: 'Lama', archived: true } })))
+    fake.update.mockResolvedValue(fail(500))
+    const edit = await open('/admin/classes/c1')
+    expect(value(edit.wrapper, 'select[name=levelId]')).toBe('old')
+    expect(edit.wrapper.get('select[name=levelId]').text()).toContain('Lama (Archived)')
+    await fill(edit.wrapper, 'select[name=levelId]', '')
+    await edit.wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(fake.update).toHaveBeenCalledWith(expect.objectContaining({ levelId: null }))
+    expect(LEVELS).toHaveLength(2)
   })
 
   test('editing starts from the class; an archived type stays selectable for it', async () => {
@@ -222,6 +276,11 @@ describe('class form', () => {
       fail(422, 'validation_failed', [{ path: '/classTypeId', message: 'x' }]),
       'not archived',
       'classTypeId',
+    ],
+    [
+      fail(422, 'validation_failed', [{ path: '/levelId', message: 'x' }]),
+      'Choose a level',
+      'levelId',
     ],
   ])('%o is explained at its field', async (reply, message, field) => {
     fake.one.mockResolvedValue(ok(klass()))

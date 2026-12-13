@@ -3,7 +3,8 @@ import type { Clock } from '../../platform/clock'
 import type { Db } from '../../platform/db'
 import { AppError } from '../../platform/errors'
 import { accountRoles, accounts } from '../identity/schema'
-import { classCoaches, classes, classTypes } from './schema'
+import { classCoaches, classes, classTypes, levels } from './schema'
+import type { SkillsService } from './skills'
 
 export type ClassTypeInput = { name: string; defaultCapacity: number; isBillable: boolean }
 export type ClassInput = {
@@ -13,6 +14,8 @@ export type ClassInput = {
   /** Omitted: the class type's default capacity. */
   capacity?: number
   coachIds: string[]
+  /** Default level (optional); null clears it. */
+  levelId?: string | null
 }
 
 /** A session runs 15 minutes to 8 hours, in 5-minute steps (checked by the operation's input schema). */
@@ -24,7 +27,15 @@ const nameTaken = (what: string) =>
   new AppError(409, 'name_taken', `Another ${what} already has this name (archived ones count too)`)
 
 /** Class types and classes (CAT-1, CAT-2, ADR 0005). Archived rows stay: sessions point at them. */
-export function createCatalogService({ db, clock }: { db: Db; clock: Clock }) {
+export function createCatalogService({
+  db,
+  clock,
+  skills,
+}: {
+  db: Db
+  clock: Clock
+  skills: Pick<SkillsService, 'checkLevel'>
+}) {
   const now = () => clock.now().toISOString()
 
   const typeView = (row: typeof classTypes.$inferSelect) => ({
@@ -88,6 +99,7 @@ export function createCatalogService({ db, clock }: { db: Db; clock: Clock }) {
       .select()
       .from(classes)
       .innerJoin(classTypes, eq(classTypes.id, classes.classTypeId))
+      .leftJoin(levels, eq(levels.id, classes.levelId))
       .where(where)
       .orderBy(asc(classes.name))
       .all()
@@ -98,6 +110,9 @@ export function createCatalogService({ db, clock }: { db: Db; clock: Clock }) {
       classType: typeView(r.class_types),
       durationMinutes: r.classes.durationMinutes,
       capacity: r.classes.capacity,
+      level: r.levels
+        ? { id: r.levels.id, name: r.levels.name, archived: r.levels.archivedAt !== null }
+        : null,
       coaches: coaches.get(r.classes.id) ?? [],
       archived: r.classes.archivedAt !== null,
     }))
@@ -229,6 +244,7 @@ export function createCatalogService({ db, clock }: { db: Db; clock: Clock }) {
       const name = cleanName(input.name)
       const type = checkType(input.classTypeId)
       const coachIds = checkCoaches(input.coachIds)
+      if (input.levelId) skills.checkLevel(input.levelId)
       checkClassName(name)
       const id = Bun.randomUUIDv7()
       const at = now()
@@ -240,6 +256,7 @@ export function createCatalogService({ db, clock }: { db: Db; clock: Clock }) {
             classTypeId: type.id,
             durationMinutes: input.durationMinutes,
             capacity: input.capacity ?? type.defaultCapacity,
+            levelId: input.levelId ?? null,
             createdAt: at,
             updatedAt: at,
           })
@@ -255,6 +272,7 @@ export function createCatalogService({ db, clock }: { db: Db; clock: Clock }) {
       const name = patch.name === undefined ? undefined : cleanName(patch.name)
       if (patch.classTypeId !== undefined) checkType(patch.classTypeId, before.classType.id)
       const coachIds = patch.coachIds === undefined ? undefined : checkCoaches(patch.coachIds)
+      if (patch.levelId) skills.checkLevel(patch.levelId, before.level?.id)
       if (name !== undefined) checkClassName(name, id)
       db.transaction((tx) => {
         tx.update(classes)
@@ -265,6 +283,7 @@ export function createCatalogService({ db, clock }: { db: Db; clock: Clock }) {
               ? { durationMinutes: patch.durationMinutes }
               : {}),
             ...(patch.capacity !== undefined ? { capacity: patch.capacity } : {}),
+            ...(patch.levelId !== undefined ? { levelId: patch.levelId } : {}),
             updatedAt: now(),
           })
           .where(eq(classes.id, id))
