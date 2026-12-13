@@ -1,5 +1,6 @@
 import { fromUtc } from '@gsa/shared'
 import { Elysia, status } from 'elysia'
+import { createMembershipTypes } from './modules/catalog/membership-types'
 import { catalogRoutes } from './modules/catalog/operations'
 import { createCatalogService } from './modules/catalog/service'
 import { createAccountAdmin } from './modules/identity/admin-service'
@@ -102,6 +103,7 @@ export const buildApp = ({
     today: () => fromUtc(clock.now(), settings.getAll().timezone).date,
   })
   const catalog = createCatalogService({ db, clock })
+  const membershipTypes = createMembershipTypes({ db, clock })
   const accountAdmin = createAccountAdmin({ db, clock, authz, identity, otp, appUrl })
   const memberAdmin = createMemberAdmin({ authz, identity, accounts: accountAdmin, members })
   jobs.registerJob('identity.cleanup', { daily: '03:00' }, () => {
@@ -134,7 +136,7 @@ export const buildApp = ({
     .use(settingsRoutes(settings, operations))
     .use(whatsappRoutes(gateway, operations))
     .use(accountRoutes(accountAdmin, operations))
-    .use(catalogRoutes(catalog, operations))
+    .use(catalogRoutes(catalog, membershipTypes, operations))
     .use(memberRoutes(members, memberAdmin, createAvatarStore(uploadsDir), operations))
 
   return {
@@ -151,6 +153,7 @@ export const buildApp = ({
     otp,
     members,
     catalog,
+    membershipTypes,
   }
 }
 

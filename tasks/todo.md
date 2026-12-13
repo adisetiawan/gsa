@@ -306,7 +306,7 @@ Every task is done only when:
     - **Verified in the browser** at 375×812 against the real API: the empty list, a class added through the form (the capacity followed the type from Private to Group, then stayed), Group archived and gone from the new-class picker but kept and labelled on its class, a duplicate type name explained, the API's own 422 for 52 minutes shown at the duration field, the class archived and hidden from the list.
     - **Mutation checks:** 20 API and 16 web mutations. All real ones fail a test; the one survivor was the duplicate coach-count check, now removed.
 
-* [ ] **T18: Membership types** (CAT-3)
+* [x] **T18: Membership types** (CAT-3)
   - Acceptance:
     - Owner-only create, edit and archive.
     - `period` and `pack` fields validated by kind.
@@ -314,6 +314,13 @@ Every task is done only when:
     - Delete is blocked once the type is in use.
   - Verify: tests that staff are forbidden and that validation applies per kind.
   - Files: `modules/catalog/membership-types.ts`, admin UI
+  - Notes (done 2026-12-13):
+    - **Files:** `modules/catalog/membership-types.ts` (service) with its operations in `modules/catalog/operations.ts`; migration `0008_membership_types` (`membership_types`, `membership_type_class_types`). Pages are `views/admin/classes/MembershipTypesView.vue` and `MembershipTypeFormView.vue`, a third **Keanggotaan** tab beside the classes and class types (`/admin/classes/memberships`, so the **Kelas** nav item stays current), not a separate admin UI. `components/money.ts` turns typed prices into minor units in the club currency.
+    - **API:** `membershipTypes.list|get` (owner and staff), `membershipTypes.create|update|archive|delete` (owner only). Delete is `POST /admin/membership-types/delete` and is `destructive`, so MCP asks for `confirm: true`.
+    - **Decisions within the spec:** the kind is fixed at creation, so a period type never becomes a pack with invoices already made from it. Fields of the other kind are refused, not dropped; `weeklyCap: null` is accepted for any kind because it means "no cap". Staff may read the types, since T20 has them assign Memberships. Limits: price 0–10¹² minor units, weekly cap 1–14, credits 1–500, valid days 1–1095, at most 50 class types. `period` is always `month` in v1, so it is stored, not asked.
+    - **"In use":** the service has `registerUsage(check)`; T20's memberships module registers its count there, so catalog does not depend on memberships. Until then every type is unused and can be deleted.
+    - **Verified in the browser** at 375×812 against the real API as owner: a monthly type with a cap and a pack added through the form (the price preview reads `Rp 450.000`), the pack's price edited, the pack deleted after the confirmation; then as staff: the list without links or the add button, the new-type page sends them back to the dashboard, and a direct create is 403. Found and fixed: the **Kelas** nav item was not highlighted on these pages (route names now start with `admin.classes.`), and a long name pushed the price onto its own line.
+    - **Mutation checks:** 24 API and 25 web mutations (including the money helper), all caught. One survivor (a pack sent `weeklyCap: null` was refused) led to a test; that behaviour is correct as written.
 
 * [ ] **T19: Levels, skill categories and skills** (CAT-4)
   - Acceptance:
@@ -334,6 +341,8 @@ Every task is done only when:
     - Assigning emits `membership.assigned`.
     - Nightly job sets Members with no current Membership to `inactive`.
     - Member detail UI shows Memberships.
+    - Register the Membership count with `membershipTypes.registerUsage` (T18), so a used membership type can no longer be deleted.
+    - Only non-archived membership types can be assigned.
   - Verify: tests cover activation, the inactive job (run twice) and the emitted event.
   - Files: `modules/memberships/*`, `apps/web/src/routes/admin/members/[id]/memberships.vue`
 

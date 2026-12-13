@@ -341,7 +341,8 @@
   "classes": {
     "tabs": {
       "classes": "Kelas",
-      "types": "Jenis kelas"
+      "types": "Jenis kelas",
+      "memberships": "Keanggotaan"
     },
     "new": "Tambah kelas",
     "edit": "Ubah kelas",
@@ -390,6 +391,56 @@
         "invalid": "Periksa nama dan kapasitas (1 sampai 100).",
         "error": "Terjadi kesalahan. Coba lagi."
       }
+    }
+  },
+  "membershipTypes": {
+    "new": "Tambah jenis keanggotaan",
+    "edit": "Ubah jenis keanggotaan",
+    "create": "Tambah",
+    "intro": "Yang dapat dibeli anggota: bulanan (ditagih tiap bulan) atau paket sesi.",
+    "ownerOnly": "Hanya pemilik yang dapat mengubahnya.",
+    "empty": "Belum ada jenis keanggotaan.",
+    "missing": "Jenis keanggotaan ini tidak ditemukan.",
+    "archivedNote": "Diarsipkan: tidak dapat diberikan ke anggota baru.",
+    "kind": {
+      "period": "Bulanan",
+      "pack": "Paket"
+    },
+    "kindLabel": "Jenis",
+    "kindHint": {
+      "period": "Harga per bulan, ditagih pada hari penagihan. Bisa dibatasi jumlah sesi per minggu.",
+      "pack": "Sejumlah sesi untuk dipakai dalam beberapa hari, ditagih saat diberikan."
+    },
+    "kindFixed": "tidak dapat diubah setelah dibuat",
+    "pricePeriod": "Harga per bulan ({currency})",
+    "pricePack": "Harga paket ({currency})",
+    "capped": "Batasi sesi per minggu",
+    "weeklyCap": "Maks. sesi per minggu",
+    "credits": "Jumlah sesi",
+    "validDays": "Berlaku (hari)",
+    "absentConsumesCredit": "Absen tetap memakai satu sesi",
+    "absentHint": "Jika tidak dicentang, hanya kehadiran yang memakai sesi.",
+    "classTypes": "Berlaku untuk jenis kelas",
+    "priceNote": "Harga baru berlaku untuk tagihan berikutnya. Tagihan yang sudah dibuat tidak berubah.",
+    "periodTerms": "per bulan",
+    "periodCapped": "per bulan · maks. {cap} sesi/minggu",
+    "packTerms": "{credits} sesi · berlaku {days} hari",
+    "inUse": "Sudah dipakai anggota: dapat diarsipkan, tidak dapat dihapus.",
+    "delete": "Hapus jenis keanggotaan",
+    "deleteConfirm": "Hapus \"{name}\"? Ini tidak dapat dibatalkan.",
+    "deleteYes": "Ya, hapus",
+    "error": {
+      "name_taken": "Nama ini sudah dipakai jenis lain (termasuk yang diarsipkan).",
+      "in_use": "Sudah dipakai anggota: arsipkan saja.",
+      "field": {
+        "name": "Nama wajib diisi.",
+        "priceMinor": "Harga tidak valid.",
+        "classTypeIds": "Pilih minimal satu jenis kelas yang tidak diarsipkan.",
+        "weeklyCap": "Batas 1 sampai 14 sesi per minggu.",
+        "credits": "Jumlah sesi 1 sampai 500.",
+        "validDays": "Masa berlaku 1 sampai 1095 hari."
+      },
+      "error": "Terjadi kesalahan. Coba lagi."
     }
   }
 }

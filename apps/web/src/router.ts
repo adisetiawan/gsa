@@ -88,6 +88,24 @@ export const routes: RouteRecordRaw[] = [
   },
   area('/admin', ['owner', 'staff'], adminNav, [
     {
+      path: 'classes/memberships',
+      name: 'admin.classes.memberships',
+      component: () => import('@/views/admin/classes/MembershipTypesView.vue'),
+      meta: { title: 'classes.tabs.memberships' },
+    },
+    {
+      path: 'classes/memberships/new',
+      name: 'admin.classes.memberships.new',
+      component: () => import('@/views/admin/classes/MembershipTypeFormView.vue'),
+      meta: { title: 'membershipTypes.new', roles: ['owner'] },
+    },
+    {
+      path: 'classes/memberships/:id',
+      name: 'admin.classes.memberships.detail',
+      component: () => import('@/views/admin/classes/MembershipTypeFormView.vue'),
+      meta: { title: 'membershipTypes.edit', roles: ['owner'] },
+    },
+    {
       path: 'classes/types',
       name: 'admin.classes.types',
       component: () => import('@/views/admin/classes/ClassTypesView.vue'),

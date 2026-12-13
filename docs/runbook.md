@@ -72,6 +72,8 @@ Migrations run when the app starts. To roll back, set `APP_IMAGE` to an earlier 
 - **Kelas** (under **Lainnya** on phones) lists the club's classes; **Jenis kelas** lists the class types. Group, Private 1-on-1, Trial and Free are there from the start. Trial and Free are not billed.
 - A class needs at least one coach. Coaches are accounts with the Pelatih role: add them under **Akun** first.
 - Nothing here is deleted. **Arsipkan** hides a class or type from the pickers; tick **Tampilkan yang diarsipkan** to find it again and **Aktifkan lagi** to restore it.
+- **Keanggotaan** lists what members can buy. Only the owner adds or changes these; staff see the list. Type prices in whole rupiah (no dots). A new price only affects invoices made afterwards.
+- Monthly or pack is chosen once. To switch, add a new membership type and archive the old one. A membership type can be deleted only until a member has it; after that, archive it.
 
 ## Accounts and invites
 

@@ -48,3 +48,45 @@ export const classCoaches = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.classId, table.accountId] })],
 )
+
+/**
+ * What a Member can buy (CAT-3, ADR 0004), managed by the owner. `period`:
+ * a monthly price, optionally capped per week. `pack`: N credits valid for
+ * D days. The kind never changes after creation.
+ */
+export const membershipTypes = sqliteTable('membership_types', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  kind: text('kind', { enum: ['period', 'pack'] }).notNull(),
+  /** Integer minor units of the club currency; copied onto invoice lines. */
+  priceMinor: integer('price_minor').notNull(),
+  /** `period` only: `month` in v1. */
+  period: text('period', { enum: ['month'] }),
+  /** `period` only, optional: at most this many sessions a week. */
+  weeklyCap: integer('weekly_cap'),
+  /** `pack` only. */
+  credits: integer('credits'),
+  /** `pack` only: days the credits last from the Membership's start. */
+  validDays: integer('valid_days'),
+  /** `pack` only: an Absent uses a credit too. */
+  absentConsumesCredit: integer('absent_consumes_credit', { mode: 'boolean' })
+    .notNull()
+    .default(false),
+  archivedAt: text('archived_at'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+})
+
+/** The class types a membership type covers. */
+export const membershipTypeClassTypes = sqliteTable(
+  'membership_type_class_types',
+  {
+    membershipTypeId: text('membership_type_id')
+      .notNull()
+      .references(() => membershipTypes.id, { onDelete: 'cascade' }),
+    classTypeId: text('class_type_id')
+      .notNull()
+      .references(() => classTypes.id),
+  },
+  (table) => [primaryKey({ columns: [table.membershipTypeId, table.classTypeId] })],
+)

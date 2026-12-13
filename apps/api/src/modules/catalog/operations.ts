@@ -1,5 +1,6 @@
 import { Elysia, t } from 'elysia'
 import { defineOperation, type Operations } from '../../platform/operations'
+import type { MembershipTypesService } from './membership-types'
 import { type CatalogService, DURATION } from './service'
 
 const ADMINS = ['owner', 'staff'] as const
@@ -209,8 +210,167 @@ export const catalogOperations = (catalog: CatalogService) => ({
   }),
 })
 
-export const catalogRoutes = (catalog: CatalogService, ops: Operations) => {
+const OWNER = ['owner'] as const
+const Price = t.Integer({ minimum: 0, maximum: 1_000_000_000_000 })
+const WeeklyCap = t.Integer({ minimum: 1, maximum: 14 })
+const Credits = t.Integer({ minimum: 1, maximum: 500 })
+const ValidDays = t.Integer({ minimum: 1, maximum: 1095 })
+const ClassTypeIds = t.Array(Id, { minItems: 1, maxItems: 50 })
+
+export const MembershipTypeSchema = t.Object({
+  id: t.String(),
+  name: t.String(),
+  kind: t.Union([t.Literal('period'), t.Literal('pack')]),
+  /** Integer minor units of the club currency. */
+  priceMinor: t.Number(),
+  period: t.Union([t.Literal('month'), t.Null()]),
+  weeklyCap: t.Union([t.Number(), t.Null()]),
+  credits: t.Union([t.Number(), t.Null()]),
+  validDays: t.Union([t.Number(), t.Null()]),
+  absentConsumesCredit: t.Boolean(),
+  classTypes: t.Array(t.Object({ id: t.String(), name: t.String(), archived: t.Boolean() })),
+  archived: t.Boolean(),
+  /** Memberships use it: it can be archived, not deleted. */
+  inUse: t.Boolean(),
+})
+type MembershipTypeView = ReturnType<MembershipTypesService['get']>
+const auditableType = ({ classTypes, inUse: _, ...rest }: MembershipTypeView) => ({
+  ...rest,
+  classTypeIds: classTypes.map((c) => c.id),
+})
+
+/**
+ * CAT-3. Staff read them (they assign Memberships); only the owner changes
+ * them. Admin operations, so also MCP tools; delete asks for confirm there.
+ */
+export const membershipTypeOperations = (types: MembershipTypesService) => ({
+  list: defineOperation({
+    name: 'membershipTypes.list',
+    description:
+      'Membership types: period (monthly price, optional weekly session cap) or pack (credits valid for N days), with price in minor units of the club currency and the class types they cover. Archived ones only with includeArchived.',
+    method: 'GET',
+    path: '/admin/membership-types',
+    roles: ADMINS,
+    destructive: false,
+    input: t.Object({ includeArchived: t.Optional(t.BooleanString()) }),
+    response: t.Object({ items: t.Array(MembershipTypeSchema) }),
+    handler: ({ input }) => ({ items: types.list(input) }),
+  }),
+
+  get: defineOperation({
+    name: 'membershipTypes.get',
+    description: 'One membership type by id.',
+    method: 'GET',
+    path: '/admin/membership-types/one',
+    roles: ADMINS,
+    destructive: false,
+    input: t.Object({ id: Id }),
+    response: MembershipTypeSchema,
+    handler: ({ input }) => types.get(input.id),
+  }),
+
+  create: defineOperation({
+    name: 'membershipTypes.create',
+    description:
+      'Owner only. Add a membership type. kind period: priceMinor per month, optional weeklyCap. kind pack: priceMinor for credits sessions, valid validDays days from the start, absentConsumesCredit (default false). classTypeIds: the class types it covers.',
+    method: 'POST',
+    path: '/admin/membership-types',
+    roles: OWNER,
+    destructive: false,
+    input: t.Object({
+      name: Name,
+      kind: t.Union([t.Literal('period'), t.Literal('pack')]),
+      priceMinor: Price,
+      classTypeIds: ClassTypeIds,
+      weeklyCap: t.Optional(t.Union([WeeklyCap, t.Null()])),
+      credits: t.Optional(Credits),
+      validDays: t.Optional(ValidDays),
+      absentConsumesCredit: t.Optional(t.Boolean()),
+    }),
+    response: MembershipTypeSchema,
+    handler: ({ input, audit }) => {
+      const created = types.create(input)
+      audit({ entityType: 'membership_type', entityId: created.id, after: auditableType(created) })
+      return created
+    },
+  }),
+
+  update: defineOperation({
+    name: 'membershipTypes.update',
+    description:
+      'Owner only. Change a membership type; its kind stays. A new price applies to invoices made from now on, never to existing ones. weeklyCap: null removes the cap.',
+    method: 'PATCH',
+    path: '/admin/membership-types',
+    roles: OWNER,
+    destructive: false,
+    input: t.Object({
+      id: Id,
+      name: t.Optional(Name),
+      priceMinor: t.Optional(Price),
+      classTypeIds: t.Optional(ClassTypeIds),
+      weeklyCap: t.Optional(t.Union([WeeklyCap, t.Null()])),
+      credits: t.Optional(Credits),
+      validDays: t.Optional(ValidDays),
+      absentConsumesCredit: t.Optional(t.Boolean()),
+    }),
+    response: MembershipTypeSchema,
+    handler: ({ input: { id, ...patch }, audit }) => {
+      const { before, after } = types.update(id, patch)
+      audit({
+        entityType: 'membership_type',
+        entityId: id,
+        ...changes(auditableType(before), auditableType(after)),
+      })
+      return after
+    },
+  }),
+
+  archive: defineOperation({
+    name: 'membershipTypes.archive',
+    description:
+      'Owner only. Archive a membership type (archived: true) so it can no longer be assigned, or restore it (archived: false).',
+    method: 'POST',
+    path: '/admin/membership-types/archive',
+    roles: OWNER,
+    destructive: false,
+    input: t.Object({ id: Id, archived: t.Boolean() }),
+    response: MembershipTypeSchema,
+    handler: ({ input, audit }) => {
+      const updated = types.setArchived(input.id, input.archived)
+      audit({
+        entityType: 'membership_type',
+        entityId: input.id,
+        after: { archived: updated.archived },
+      })
+      return updated
+    },
+  }),
+
+  remove: defineOperation({
+    name: 'membershipTypes.delete',
+    description:
+      'Owner only. Delete a membership type that no Membership has used; a used one must be archived instead (409 in_use).',
+    method: 'POST',
+    path: '/admin/membership-types/delete',
+    roles: OWNER,
+    destructive: true,
+    input: t.Object({ id: Id }),
+    response: t.Object({ deleted: t.Literal(true) }),
+    handler: ({ input, audit }) => {
+      const removed = types.remove(input.id)
+      audit({ entityType: 'membership_type', entityId: input.id, before: auditableType(removed) })
+      return { deleted: true as const }
+    },
+  }),
+})
+
+export const catalogRoutes = (
+  catalog: CatalogService,
+  types: MembershipTypesService,
+  ops: Operations,
+) => {
   const op = catalogOperations(catalog)
+  const mt = membershipTypeOperations(types)
   return new Elysia()
     .get(op.listTypes.path, ...ops.route(op.listTypes))
     .post(op.createType.path, ...ops.route(op.createType))
@@ -221,4 +381,10 @@ export const catalogRoutes = (catalog: CatalogService, ops: Operations) => {
     .post(op.create.path, ...ops.route(op.create))
     .patch(op.update.path, ...ops.route(op.update))
     .post(op.archive.path, ...ops.route(op.archive))
+    .get(mt.list.path, ...ops.route(mt.list))
+    .get(mt.get.path, ...ops.route(mt.get))
+    .post(mt.create.path, ...ops.route(mt.create))
+    .patch(mt.update.path, ...ops.route(mt.update))
+    .post(mt.archive.path, ...ops.route(mt.archive))
+    .post(mt.remove.path, ...ops.route(mt.remove))
 }

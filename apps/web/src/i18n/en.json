@@ -341,7 +341,8 @@
   "classes": {
     "tabs": {
       "classes": "Classes",
-      "types": "Class types"
+      "types": "Class types",
+      "memberships": "Memberships"
     },
     "new": "Add class",
     "edit": "Edit class",
@@ -390,6 +391,56 @@
         "invalid": "Check the name and capacity (1 to 100).",
         "error": "Something went wrong. Try again."
       }
+    }
+  },
+  "membershipTypes": {
+    "new": "Add membership type",
+    "edit": "Edit membership type",
+    "create": "Add",
+    "intro": "What members can buy: monthly (invoiced every month) or a pack of sessions.",
+    "ownerOnly": "Only the owner can change them.",
+    "empty": "No membership types yet.",
+    "missing": "This membership type could not be found.",
+    "archivedNote": "Archived: it cannot be given to new members.",
+    "kind": {
+      "period": "Monthly",
+      "pack": "Pack"
+    },
+    "kindLabel": "Kind",
+    "kindHint": {
+      "period": "A price per month, invoiced on the billing day. Can be capped at a number of sessions a week.",
+      "pack": "A number of sessions to use within some days, invoiced when assigned."
+    },
+    "kindFixed": "cannot change after creation",
+    "pricePeriod": "Price per month ({currency})",
+    "pricePack": "Pack price ({currency})",
+    "capped": "Cap sessions per week",
+    "weeklyCap": "Max. sessions per week",
+    "credits": "Sessions",
+    "validDays": "Valid for (days)",
+    "absentConsumesCredit": "An absence still uses a session",
+    "absentHint": "Unticked, only attending uses a session.",
+    "classTypes": "Covers class types",
+    "priceNote": "A new price applies to the next invoices. Invoices already made do not change.",
+    "periodTerms": "per month",
+    "periodCapped": "per month · up to {cap} sessions/week",
+    "packTerms": "{credits} sessions · valid {days} days",
+    "inUse": "Members have it: it can be archived, not deleted.",
+    "delete": "Delete membership type",
+    "deleteConfirm": "Delete \"{name}\"? This cannot be undone.",
+    "deleteYes": "Yes, delete",
+    "error": {
+      "name_taken": "Another membership type already has this name (archived ones count too).",
+      "in_use": "Members have it: archive it instead.",
+      "field": {
+        "name": "A name is required.",
+        "priceMinor": "Not a valid price.",
+        "classTypeIds": "Choose at least one class type that is not archived.",
+        "weeklyCap": "A cap from 1 to 14 sessions a week.",
+        "credits": "From 1 to 500 sessions.",
+        "validDays": "From 1 to 1095 days."
+      },
+      "error": "Something went wrong. Try again."
     }
   }
 }

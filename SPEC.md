@@ -202,6 +202,8 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
   - for `pack` types: `credits`, `valid_days` and `absent_consumes_credit`
 
   A membership type can be archived but not deleted once it has been used.
+
+  Prices are integer minor units of the club currency, typed in its major unit (whole rupiah for IDR). The kind is chosen once and never changes; a field of the other kind is refused (422 at that field), not ignored. A pack needs both credits (1–500) and valid days (1–1095); the weekly cap is 1–14 or none. A membership type covers at least one class type; an archived class type it already covers stays, but none can be newly added. Names are unique without regard to case or extra spaces, archived ones included. Staff can read membership types (they assign them); only the owner creates, edits, archives or deletes them, over REST and MCP alike. Delete is offered only while no Membership uses the type, and over MCP needs `confirm: true`. A new price applies to invoices made afterwards.
 - CAT-4: Staff manage ordered Levels, Skill categories, and Skills. Each Skill belongs to a category and can be tied to a Level (optional).
 
 ### memberships

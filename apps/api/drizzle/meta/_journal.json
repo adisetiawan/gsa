@@ -57,6 +57,13 @@
       "when": 1797120967363,
       "tag": "0007_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797121645648,
+      "tag": "0008_membership_types",
+      "breakpoints": true
     }
   ]
 }
