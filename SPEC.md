@@ -250,6 +250,8 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
   - An assigned coach or staff marks each Member `present | absent`, with an optional remark (the "review").
   - Submitting attendance sets the session to `completed` and emits `session.completed`.
   - Staff can edit attendance later. Every edit is audited and emits `attendance.changed`.
+
+  The sheet lists the session's Members, by name, flagging any whose membership does not cover the date. Attendance is taken from the session's start time, once: every Member is marked, remarks (up to 500 characters, trimmed) are for the family, and a session nobody is in can be completed too. A cancelled session has no attendance. Afterwards only staff change it; they send just the Members that change, including one added since, and `attendance.changed` lists each change with the status before and after (the same when only the remark changed). An edit that changes nothing records nothing. A Member with attendance cannot be taken out of the session, and a session with attendance cannot be deleted. A coach's list also keeps their unsubmitted sessions from the last 14 days. Over REST and MCP: `attendance.get`, `attendance.submit`, `attendance.update`, `attendance.history`.
 - SCH-7: Cancelling a session sends a WhatsApp notice to its coaches and to its Members' holders. Cancelled sessions are excluded from pay and credits.
 - SCH-8: A leave notice covers either a single day, a range of days, or an hour range on one day, plus a reason. It takes effect immediately. Staff are alerted by WhatsApp, and each overlapping assigned session is flagged `needs_cover`.
   - The flag clears when the coach is unassigned or the session is cancelled.

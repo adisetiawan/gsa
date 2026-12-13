@@ -25,6 +25,8 @@ import { createOutboxWorker } from './modules/messaging/worker'
 import { progressRoutes } from './modules/progress/operations'
 import { createProgressService } from './modules/progress/service'
 import { createAssignmentService } from './modules/scheduling/assignment'
+import { createAttendanceService } from './modules/scheduling/attendance'
+import { attendanceRoutes } from './modules/scheduling/attendance-operations'
 import { createCloneService } from './modules/scheduling/clone'
 import { schedulingRoutes } from './modules/scheduling/operations'
 import { createSchedulingService } from './modules/scheduling/service'
@@ -131,6 +133,7 @@ export const buildApp = ({
     timezone: () => settings.getAll().timezone,
   })
   const assignment = createAssignmentService({ db, clock, scheduling, members, memberships })
+  const attendance = createAttendanceService({ db, clock, events, scheduling, assignment })
   // Coach leave (SCH-8) plugs into onLeave with T27.
   const cloner = createCloneService({
     db,
@@ -178,6 +181,7 @@ export const buildApp = ({
     .use(membershipRoutes(memberships, operations))
     .use(progressRoutes(progress, members, operations))
     .use(schedulingRoutes(scheduling, assignment, cloner, operations))
+    .use(attendanceRoutes(attendance, members, operations))
     .use(
       memberRoutes(
         members,
@@ -209,6 +213,7 @@ export const buildApp = ({
     progress,
     scheduling,
     assignment,
+    attendance,
   }
 }
 

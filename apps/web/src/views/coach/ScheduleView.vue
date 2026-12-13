@@ -8,7 +8,10 @@ type Session = NonNullable<
   Awaited<ReturnType<typeof api.api.coach.sessions.get>>['data']
 >['items'][number]
 
-/** SCH-5: the signed-in coach's sessions for the next four weeks, with who is in each. */
+/**
+ * SCH-5: the signed-in coach's sessions for the next four weeks, with who is in
+ * each, and recent ones still waiting for attendance (SCH-6).
+ */
 const { t } = useI18n()
 const fmt = useLocalDate()
 const items = ref<Session[] | null>(null)
@@ -22,6 +25,14 @@ async function load() {
 void load()
 
 const days = computed(() => byDate(items.value ?? []))
+/** SCH-6: a started session waits for attendance; a completed one shows it. */
+const loadedAt = Date.now()
+const attendance = (s: Session) =>
+  s.status === 'completed'
+    ? 'view'
+    : s.status === 'scheduled' && Date.parse(s.startsAt) <= loadedAt
+      ? 'take'
+      : null
 </script>
 
 <template>
@@ -69,6 +80,15 @@ const days = computed(() => byDate(items.value ?? []))
             </RouterLink>
           </li>
         </ul>
+        <RouterLink
+          v-if="attendance(s)"
+          :to="{ name: 'coach.attendance', params: { id: s.id } }"
+          class="mt-3 inline-block rounded-lg px-4 py-2 text-sm font-medium"
+          :class="attendance(s) === 'take' ? 'bg-primary text-primary-contrast' : 'border border-slate-300'"
+          :data-test="`attendance-${attendance(s)}`"
+        >
+          {{ t(`attendance.${attendance(s)}`) }}
+        </RouterLink>
       </article>
     </div>
   </section>

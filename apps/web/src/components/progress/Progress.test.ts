@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { createAppI18n } from '@/i18n'
 import { useBrandingStore } from '@/stores/branding'
 import MembersView from '@/views/coach/MembersView.vue'
+import AttendanceHistory from './AttendanceHistory.vue'
 import ProgressTimeline from './ProgressTimeline.vue'
 import SkillSheet from './SkillSheet.vue'
 
@@ -23,6 +24,7 @@ const fake = vi.hoisted(() => ({
   members: vi.fn<(o: { query: { q?: string } }) => Promise<Reply>>(),
   level: vi.fn<(b: Record<string, unknown>) => Promise<Reply>>(),
   skill: vi.fn<(b: Record<string, unknown>) => Promise<Reply>>(),
+  attendance: vi.fn<(o: { query: { memberId: string } }) => Promise<Reply>>(),
 }))
 vi.mock('@/api/client', () => ({
   api: {
@@ -34,6 +36,7 @@ vi.mock('@/api/client', () => ({
         level: { post: fake.level },
         skill: { post: fake.skill },
       }),
+      members: { attendance: { get: fake.attendance } },
     },
   },
 }))
@@ -93,6 +96,7 @@ const skillNames = (w: VueWrapper) =>
 beforeEach(() => {
   fake.sheet.mockImplementation(async () => ok(SHEET()))
   fake.history.mockResolvedValue(ok({ items: [] }))
+  fake.attendance.mockResolvedValue(ok({ items: [] }))
 })
 afterEach(() => {
   vi.resetAllMocks()
@@ -449,5 +453,77 @@ describe('progress pages', () => {
     expect(w.find('[data-test=edit-skill]').exists()).toBe(false)
     expect(texts(w, '[data-test=what]')).toEqual(['Roll depan: Achieved'])
     expect(w.text()).not.toContain('Coach Budi')
+    expect(fake.attendance).toHaveBeenCalledWith({ query: { memberId: 'm1' } })
+    expect(w.find('[data-test=attendance-empty]').exists()).toBe(true)
+  })
+
+  test('coach and staff see the attendance history too', async () => {
+    const View = (await import('@/views/progress/MemberProgressView.vue')).default
+    await page('/coach/members/m1', ['coach'], View, { area: 'coach' })
+    expect(fake.attendance).toHaveBeenCalledWith({ query: { memberId: 'm1' } })
+  })
+})
+
+describe('attendance history (PRG-3)', () => {
+  const entry = (i: number, over: Record<string, unknown> = {}) => ({
+    sessionId: `s${i}`,
+    class: { id: 'k1', name: 'Tumbling Dasar' },
+    date: '2026-03-04',
+    startTime: '16:00',
+    endTime: '17:30',
+    status: 'present',
+    remark: '',
+    ...over,
+  })
+  const history = async () => {
+    const w = mount(AttendanceHistory, { props: { memberId: 'm1' }, global: setup() })
+    await flushPromises()
+    return w
+  }
+
+  test('newest first as given, with status and the remark for the family', async () => {
+    fake.attendance.mockResolvedValue(
+      ok({
+        items: [
+          entry(1, { remark: 'Roll depan\nsudah rapi' }),
+          entry(2, { date: '2026-03-02', status: 'absent' }),
+        ],
+      }),
+    )
+    const w = await history()
+    const rows = w.findAll('[data-test=attendance]')
+    expect(rows.map((r) => r.get('span').text())).toEqual([
+      'Wed 4 Mar · 16:00',
+      'Mon 2 Mar · 16:00',
+    ])
+    expect(texts(w, '[data-test=attendance-status]')).toEqual(['Present', 'Absent'])
+    expect(rows.map((r) => r.get('.font-medium').text())).toEqual([
+      'Tumbling Dasar',
+      'Tumbling Dasar',
+    ])
+    expect(rows[0]?.get('[data-test=attendance-remark]').text()).toBe('Roll depan\nsudah rapi')
+    expect(rows[1]?.find('[data-test=attendance-remark]').exists()).toBe(false)
+    expect(w.find('[data-test=attendance-more]').exists()).toBe(false)
+  })
+
+  test('ten at a time', async () => {
+    fake.attendance.mockResolvedValue(ok({ items: Array.from({ length: 21 }, (_, i) => entry(i)) }))
+    const w = await history()
+    expect(w.findAll('[data-test=attendance]')).toHaveLength(10)
+    await w.get('[data-test=attendance-more]').trigger('click')
+    expect(w.findAll('[data-test=attendance]')).toHaveLength(20)
+    await w.get('[data-test=attendance-more]').trigger('click')
+    expect(w.findAll('[data-test=attendance]')).toHaveLength(21)
+    expect(w.find('[data-test=attendance-more]').exists()).toBe(false)
+  })
+
+  test('exactly ten: no more to show', async () => {
+    fake.attendance.mockResolvedValue(ok({ items: Array.from({ length: 10 }, (_, i) => entry(i)) }))
+    expect((await history()).find('[data-test=attendance-more]').exists()).toBe(false)
+  })
+
+  test('a failure says so', async () => {
+    fake.attendance.mockResolvedValue({ data: null, error: { status: 500 } })
+    expect((await history()).get('[role=alert]').text()).toContain('could not be loaded')
   })
 })

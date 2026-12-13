@@ -174,6 +174,14 @@ const field =
       <p v-if="existing && existing.status !== 'scheduled'" role="status" class="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-sm" data-test="status-note">
         {{ t(`schedule.statusNote.${existing.status}`) }}
       </p>
+      <RouterLink
+        v-if="existing && existing.status !== 'cancelled' && Date.parse(existing.startsAt) <= Date.now()"
+        :to="{ name: 'admin.schedule.attendance', params: { id: existing.id } }"
+        class="mt-3 inline-block rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium"
+        data-test="attendance"
+      >
+        {{ existing.status === 'completed' ? t('attendance.view') : t('attendance.take') }}
+      </RouterLink>
       <SessionRoster v-if="existing" class="mt-5" :session="existing" @changed="(s) => (existing = s)" />
       <h2 v-if="existing" class="mt-6 font-medium">{{ t('schedule.details') }}</h2>
       <form

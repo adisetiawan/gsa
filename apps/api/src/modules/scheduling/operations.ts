@@ -14,7 +14,7 @@ const LocalDate = t.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' })
 const LocalTime = t.String({ pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' })
 const Ref = t.Object({ id: t.String(), name: t.String() })
 
-const SessionSchema = t.Object({
+export const SessionSchema = t.Object({
   id: t.String(),
   class: t.Object({ id: t.String(), name: t.String(), archived: t.Boolean(), classType: Ref }),
   date: t.String(),

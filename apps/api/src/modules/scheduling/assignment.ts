@@ -1,17 +1,19 @@
-import { and, asc, count, eq, gt, lt } from 'drizzle-orm'
+import { and, asc, count, eq, gt, gte, lt, or } from 'drizzle-orm'
 import type { Clock } from '../../platform/clock'
 import type { Db } from '../../platform/db'
 import { AppError } from '../../platform/errors'
 import { members } from '../members/schema'
 import { avatarUrlOf, type MembersService } from '../members/service'
 import type { MembershipsService } from '../memberships/service'
-import { classSessions, sessionCoaches, sessionMembers } from './schema'
+import { attendance, classSessions, sessionCoaches, sessionMembers } from './schema'
 import type { SchedulingService } from './service'
 
 /** The seeded Private 1-on-1 class type: its sessions hold one Member (SCH-4, ADR 0005). */
 export const PRIVATE_CLASS_TYPE = 'private'
 /** How far ahead the coach and holder schedules look (SCH-5). */
 export const UPCOMING_DAYS = 28
+/** How long a session waiting for attendance stays on its coach's list (SCH-6). */
+export const ATTENDANCE_DAYS = 14
 
 export type AssignmentWarning = 'over_capacity' | 'no_membership'
 
@@ -83,6 +85,20 @@ export function createAssignmentService({
     )
   }
 
+  /** A coach's list also keeps sessions still waiting for attendance (SCH-6). */
+  const coachWindow = () =>
+    or(
+      window(),
+      and(
+        eq(classSessions.status, 'scheduled'),
+        gte(
+          classSessions.startsAt,
+          new Date(clock.now().getTime() - ATTENDANCE_DAYS * DAY).toISOString(),
+        ),
+        lt(classSessions.startsAt, clock.now().toISOString()),
+      ),
+    )
+
   return {
     roster,
 
@@ -123,6 +139,17 @@ export function createAssignmentService({
     /** SCH-4: remove a Member. */
     unassign(sessionId: string, memberId: string) {
       openSession(sessionId)
+      const marked = db
+        .select({ id: attendance.memberId })
+        .from(attendance)
+        .where(and(eq(attendance.sessionId, sessionId), eq(attendance.memberId, memberId)))
+        .get()
+      if (marked)
+        throw new AppError(
+          409,
+          'has_attendance',
+          'This Member has attendance in the session; change their attendance instead',
+        )
       const removed = db
         .delete(sessionMembers)
         .where(and(eq(sessionMembers.sessionId, sessionId), eq(sessionMembers.memberId, memberId)))
@@ -143,13 +170,13 @@ export function createAssignmentService({
       )
     },
 
-    /** SCH-5: a coach's own upcoming sessions, with who is in each. */
+    /** SCH-5: a coach's own upcoming sessions, and recent ones still waiting for attendance. */
     forCoach(accountId: string) {
       const ids = db
         .select({ id: classSessions.id })
         .from(classSessions)
         .innerJoin(sessionCoaches, eq(sessionCoaches.sessionId, classSessions.id))
-        .where(and(eq(sessionCoaches.accountId, accountId), window()))
+        .where(and(eq(sessionCoaches.accountId, accountId), coachWindow()))
         .all()
         .map((r) => r.id)
       return scheduling.byIds(ids).map((s) => ({

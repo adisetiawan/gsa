@@ -630,7 +630,7 @@
       }
     },
     "mine": {
-      "intro": "Sesi Anda untuk empat minggu ke depan, dalam waktu klub.",
+      "intro": "Sesi Anda untuk empat minggu ke depan, dan sesi terakhir yang menunggu absensi, dalam waktu klub.",
       "empty": "Tidak ada sesi untuk Anda dalam empat minggu ke depan."
     },
     "upcoming": {
@@ -671,6 +671,43 @@
         "sources": "Ada sesi yang tidak bisa disalin lagi: dibatalkan atau dihapus, kelasnya diarsipkan, atau pelatihnya bukan pelatih lagi. Kembali dan pilih ulang.",
         "error": "Terjadi kesalahan. Coba lagi."
       }
+    }
+  },
+  "attendance": {
+    "title": "Absensi",
+    "take": "Isi absensi",
+    "view": "Absensi",
+    "loadFailed": "Absensi tidak dapat dimuat.",
+    "status": {
+      "present": "Hadir",
+      "absent": "Tidak hadir"
+    },
+    "unmarked": "{n} belum ditandai | {n} belum ditandai",
+    "allMarked": "Semua sudah ditandai",
+    "allPresent": "Tandai sisanya hadir",
+    "noMembers": "Tidak ada anggota di sesi ini. Mengirim akan menyelesaikannya.",
+    "noMembership": "Tidak ada keanggotaan untuk tanggal ini",
+    "addRemark": "Tambah catatan",
+    "remarkFor": "Catatan untuk {name}",
+    "remarkPlaceholder": "Catatan untuk keluarga (opsional)",
+    "submitHint": "Setelah dikirim, hanya staf yang dapat mengubahnya.",
+    "submit": "Kirim absensi",
+    "save": "Simpan perubahan",
+    "saved": "Absensi tersimpan.",
+    "submitted": "Absensi sudah dikirim. Minta staf untuk mengubahnya.",
+    "submittedStaff": "Absensi sudah dikirim. Setiap perubahan dicatat.",
+    "notStarted": "Absensi dapat diisi setelah sesi dimulai.",
+    "cancelled": "Sesi ini dibatalkan.",
+    "error": {
+      "already_submitted": "Absensi sudah dikirim oleh orang lain; inilah yang mereka catat.",
+      "not_started": "Sesi belum dimulai.",
+      "session_cancelled": "Sesi ini dibatalkan.",
+      "failed": "Absensi tidak dapat disimpan. Coba lagi."
+    },
+    "history": {
+      "title": "Absensi",
+      "empty": "Belum ada absensi.",
+      "more": "Tampilkan lebih banyak"
     }
   }
 }

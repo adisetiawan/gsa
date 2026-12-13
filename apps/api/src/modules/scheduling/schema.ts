@@ -69,3 +69,29 @@ export const sessionMembers = sqliteTable(
     index('session_members_member_idx').on(table.memberId),
   ],
 )
+
+export const ATTENDANCE_STATUSES = ['present', 'absent'] as const
+export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number]
+
+/** SCH-6: one row per Member of a submitted session, with the remark for the family. */
+export const attendance = sqliteTable(
+  'attendance',
+  {
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => classSessions.id),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => members.id),
+    status: text('status', { enum: ATTENDANCE_STATUSES }).notNull(),
+    remark: text('remark').notNull().default(''),
+    markedBy: text('marked_by')
+      .notNull()
+      .references(() => accounts.id),
+    markedAt: text('marked_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.sessionId, table.memberId] }),
+    index('attendance_member_idx').on(table.memberId),
+  ],
+)

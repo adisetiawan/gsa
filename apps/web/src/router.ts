@@ -106,6 +106,13 @@ export const routes: RouteRecordRaw[] = [
       meta: { title: 'schedule.new' },
     },
     {
+      path: 'schedule/:id/attendance',
+      name: 'admin.schedule.attendance',
+      component: () => import('@/views/attendance/AttendanceView.vue'),
+      props: { area: 'admin' },
+      meta: { title: 'attendance.title' },
+    },
+    {
       path: 'schedule/:id',
       name: 'admin.schedule.detail',
       component: () => import('@/views/admin/schedule/SessionFormView.vue'),
@@ -200,6 +207,13 @@ export const routes: RouteRecordRaw[] = [
       component: MemberProgress,
       props: { area: 'coach' },
       meta: { title: 'progress.title' },
+    },
+    {
+      path: 'sessions/:id/attendance',
+      name: 'coach.attendance',
+      component: () => import('@/views/attendance/AttendanceView.vue'),
+      props: { area: 'coach' },
+      meta: { title: 'attendance.title' },
     },
   ]),
   area('/', ['holder'], holderNav, [

@@ -369,7 +369,8 @@ describe('coach schedule (SCH-5)', () => {
     await session({ classId: privat.id, date: '2026-03-05' }) // Citra's
     const nadia = await member('Nadia')
     await add(later, nadia.id)
-    void ended
+    // Ended and submitted (SCH-6): off the list; unsubmitted ones stay, see attendance.test.ts.
+    h.sqlite.run(`update class_sessions set status = 'completed' where id = '${ended}'`)
     const res = await call('GET', '/coach/sessions', undefined, as(budi.id))
     expect(res.status).toBe(200)
     expect(res.body.items.map((s: Json) => s.id)).toEqual([running, later, last])

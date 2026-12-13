@@ -99,6 +99,13 @@
       "when": 1797133713127,
       "tag": "0013_session_members",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1797136004819,
+      "tag": "0014_attendance",
+      "breakpoints": true
     }
   ]
 }

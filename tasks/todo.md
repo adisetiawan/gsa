@@ -428,7 +428,7 @@ Every task is done only when:
     - **Verified in the browser** at 375×812 against the real API as staff: chose this week's two sessions on the grid (the bar stays above the bottom navigation), copied them weekly to 28 December, saw five copies with the one on 21 December flagged because the coach already teaches then, confirmed, and landed on the first copy's week with "5 sessions created" and the copies carrying their Members.
     - **Mutation checks:** 35 API and 28 web mutations caught. Survivors led to tests for roster order, sessions touching or after the copy, class-name order of same-time copies, copies that only touch, the audit of created ids, a bad "created" count in the link, and a link where some sessions are gone. A bug found on the way: dates were sorted before being checked, so an error pointed at the wrong date. Equivalent and kept: the coach and Member id filters in the busy lookup (they narrow the query; conflicts are only reported for the copy's own people). Equivalent and simplified: the end-date check on the page (a date input holds a full date or nothing).
 
-- [ ] **T25: Attendance** (SCH-6, PRG-3 attendance part)
+- [x] **T25: Attendance** (SCH-6, PRG-3 attendance part)
   - Acceptance:
     - Mobile attendance sheet for coaches (and staff): present/absent with a remark.
     - Submit sets the session to `completed` and emits `session.completed`.
@@ -439,6 +439,12 @@ Every task is done only when:
     - The sheet lists the session's `session_members` (T23); attendance for a Member who is not on the roster is out of scope unless the spec says otherwise. `AssignmentService.roster` already gives each Member's `covered` flag for the session date.
   - Verify: tests that only an assigned coach or staff can submit, and that events are emitted; Vitest test of the sheet.
   - Files: `modules/scheduling/attendance.ts`, `apps/web/src/routes/coach/attendance/*`
+  - Notes (done 2026-12-13):
+    - **Files:** `modules/scheduling/attendance.ts` (sheet, submit, staff edits, history) and `attendance-operations.ts`; `attendance` table (migration 0014, one row per session and Member). Web: `views/attendance/AttendanceView.vue` (one page for coaches at `/coach/sessions/:id/attendance` and staff at `/admin/schedule/:id/attendance`), `components/progress/AttendanceHistory.vue` on the progress pages (holder, coach, staff), links from the coach's schedule and the session page.
+    - **API:** `attendance.get` (`GET /sessions/attendance?id=`), `attendance.submit` (`POST /sessions/attendance`, owner, staff, coach), `attendance.update` (`PATCH /sessions/attendance`, owner and staff), `attendance.history` (`GET /members/attendance?memberId=`, holders only their own Members, newest first, at most 100). All MCP tools. Events `session.completed { sessionId }` and `attendance.changed { sessionId, changes: [{ memberId, before, after }] }`, both emitted inside the transaction, so an in-transaction handler that throws rolls the submission back.
+    - **Decisions within the spec:** a coach reaches only the sessions they coach (others 404). Attendance opens at the start time and is submitted once, with every Member marked; nobody in the session is fine. Coaches cannot change it afterwards; staff can, sending only what changes, and may mark a Member added since. `attendance.changed` fires for every edit that changed something, remarks included (`before` equals `after` then), and the audit holds each Member's status and remark before and after. A marked Member cannot be removed from the session (409 `has_attendance`). Deleting a session already needs it `scheduled`, which a session with attendance never is, so no second check. The coach's list keeps unsubmitted sessions from the last 14 days, so a coach can take attendance after class. Members flagged "no membership covers this date" can still be marked; billing flags them (T30).
+    - **Verified in the browser** at 375×812 against the real API: the coach saw yesterday's session with **Take attendance** (and none on a future one), marked one Member absent, added a remark, marked the rest present and submitted; the sheet turned read-only. Staff opened it from the session page, changed the absent Member to present with a remark and saved. The holder saw the attendance and the remark on their child's progress page.
+    - **Mutation checks:** 38 API and 35 web mutations caught. Survivors led to tests for a status change with the same remark, the audit's absent count, the saved notice clearing on a new mark, and an unknown error code. Equivalent and simplified: the page's "not started" check no longer looks at submission (a submitted session has started), and readiness no longer repeats the start check (the button only shows after the start); the history mapping no longer filters sessions the foreign key guarantees.
 
 - [ ] **T26: Cancel and session reminders** (SCH-7, SCH-9)
   - Acceptance:
@@ -488,6 +494,7 @@ Every task is done only when:
     - `absent_consumes_credit` honoured.
     - Flag `attended_without_membership`.
     - Subscribe to `membership.assigned` (T20) with `phase: 'inTransaction'`: the payload has `kind`, `startDate` and `endDate` (a pack's end is set at assignment and is when its credits expire). A pack's end date can later be moved by staff (`memberships.update`); decide whether that moves the grant's expiry.
+    - Subscribe to `session.completed` and `attendance.changed` (T25) with `phase: 'inTransaction'`. `session.completed` carries only `sessionId`: read its marks from `attendance` (status per Member). `attendance.changed` lists `{ memberId, before, after }`; `before` is `null` for a Member marked for the first time, and equals `after` when only the remark changed (no credit change then).
   - Verify: tests for the selection rule, correction producing a reversal, expiry, class-type eligibility, and the flag.
   - Files: `modules/billing/credits.ts`, tests
 
@@ -505,6 +512,7 @@ Every task is done only when:
     - On `session.completed`, write pay rows with a rate snapshot.
     - Skip coaches whose leave overlaps.
     - Recalculate when a session is edited or reopened.
+    - Subscribe to `session.completed` (T25). Attendance edits (`attendance.changed`) do not change pay; a session cannot be reopened yet, so recalculation starts with session edits.
   - Verify: tests that a rate change leaves past rows unchanged, the leave skip, recalculation, and that staff cannot set rates.
   - Files: `modules/coach-pay/{schema,rates,pay}.ts`, admin rates UI
 

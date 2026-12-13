@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import type { api } from '@/api/client'
+import AttendanceHistory from '@/components/progress/AttendanceHistory.vue'
 import ProgressTimeline from '@/components/progress/ProgressTimeline.vue'
 import SkillSheet from '@/components/progress/SkillSheet.vue'
 
@@ -26,5 +27,8 @@ const member = ref<Sheet['member'] | null>(null)
 
     <h2 class="mt-8 font-medium">{{ t('progress.timeline.achievements') }}</h2>
     <ProgressTimeline class="mt-3" :member-id="memberId" achievements />
+
+    <h2 class="mt-8 font-medium">{{ t('attendance.history.title') }}</h2>
+    <AttendanceHistory class="mt-3" :member-id="memberId" />
   </section>
 </template>

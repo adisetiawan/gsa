@@ -129,6 +129,46 @@ describe('coach schedule (SCH-5)', () => {
   })
 })
 
+describe('coach schedule: attendance (SCH-6)', () => {
+  afterEach(() => vi.useRealTimers())
+  test('a started session waits for attendance, a completed one shows it; nothing for later or cancelled ones', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-03-04T09:00:00.000Z'))
+    fake.mine.mockResolvedValue(
+      ok({
+        items: [
+          coachSession({
+            id: 'done',
+            date: '2026-03-03',
+            startsAt: '2026-03-03T09:00:00.000Z',
+            status: 'completed',
+          }),
+          coachSession(),
+          coachSession({ id: 'later', startTime: '16:01', startsAt: '2026-03-04T09:00:00.001Z' }),
+          coachSession({
+            id: 'off',
+            date: '2026-03-03',
+            startTime: '10:00',
+            startsAt: '2026-03-03T03:00:00.000Z',
+            status: 'cancelled',
+          }),
+        ],
+      }),
+    )
+    const w = await open(CoachSchedule, ['coach'])
+    const links = w.findAll('[data-test=session]').map((s) => {
+      const a = s.find('[data-test^=attendance-]')
+      return a.exists() ? [a.attributes('data-test'), a.text(), a.attributes('href')] : null
+    })
+    // Only these two of the four sessions have a link.
+    expect(links.filter(Boolean)).toEqual([
+      ['attendance-view', 'Attendance', '/coach/sessions/done/attendance'],
+      ['attendance-take', 'Take attendance', '/coach/sessions/s1/attendance'],
+    ])
+    expect(links).toHaveLength(4)
+  })
+})
+
 describe('holder schedule (SCH-5)', () => {
   const upcoming = (over: Record<string, unknown> = {}) => ({
     id: 's1',

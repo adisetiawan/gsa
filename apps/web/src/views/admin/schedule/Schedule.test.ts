@@ -383,6 +383,30 @@ describe('editing a session', () => {
   })
 })
 
+describe('attendance link (SCH-6)', () => {
+  afterEach(() => vi.useRealTimers())
+  const at = async (now: string, over: Record<string, unknown> = {}) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(now))
+    fake.one.mockResolvedValue(ok(session(over)))
+    return (await open('/admin/schedule/s1', SessionFormView)).wrapper.find(
+      '[data-test=attendance]',
+    )
+  }
+  test('from the start: take it, or see it once submitted', async () => {
+    const link = await at('2026-03-04T09:00:00.000Z')
+    expect([link.text(), link.attributes('href')]).toEqual([
+      'Take attendance',
+      '/admin/schedule/s1/attendance',
+    ])
+    expect((await at('2026-03-05T00:00:00Z', { status: 'completed' })).text()).toBe('Attendance')
+  })
+  test('not before the start, nor for a cancelled session', async () => {
+    expect((await at('2026-03-04T08:59:59.999Z')).exists()).toBe(false)
+    expect((await at('2026-03-05T00:00:00Z', { status: 'cancelled' })).exists()).toBe(false)
+  })
+})
+
 describe('who is in a session (SCH-4)', () => {
   const NADIA = { id: 'm1', name: 'Nadia', memberNo: 'GSA-0001', status: 'active', covered: true }
   const LAPSED = {

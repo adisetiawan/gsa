@@ -630,7 +630,7 @@
       }
     },
     "mine": {
-      "intro": "Your sessions for the next four weeks, in club time.",
+      "intro": "Your sessions for the next four weeks, and recent ones waiting for attendance, in club time.",
       "empty": "No sessions for you in the next four weeks."
     },
     "upcoming": {
@@ -671,6 +671,43 @@
         "sources": "A session can no longer be copied: it was cancelled or deleted, its class archived, or a coach no longer coaches. Go back and choose again.",
         "error": "Something went wrong. Try again."
       }
+    }
+  },
+  "attendance": {
+    "title": "Attendance",
+    "take": "Take attendance",
+    "view": "Attendance",
+    "loadFailed": "Attendance could not be loaded.",
+    "status": {
+      "present": "Present",
+      "absent": "Absent"
+    },
+    "unmarked": "{n} still to mark | {n} still to mark",
+    "allMarked": "Everyone is marked",
+    "allPresent": "Mark the rest present",
+    "noMembers": "Nobody is in this session. Submitting completes it.",
+    "noMembership": "No membership covers this date",
+    "addRemark": "Add a remark",
+    "remarkFor": "Remark for {name}",
+    "remarkPlaceholder": "A note for the family (optional)",
+    "submitHint": "After submitting, only staff can change it.",
+    "submit": "Submit attendance",
+    "save": "Save changes",
+    "saved": "Attendance saved.",
+    "submitted": "Attendance was submitted. Ask staff to change it.",
+    "submittedStaff": "Attendance was submitted. Changes are recorded.",
+    "notStarted": "Attendance can be taken once the session has started.",
+    "cancelled": "This session was cancelled.",
+    "error": {
+      "already_submitted": "Someone already submitted attendance; this is what they recorded.",
+      "not_started": "The session has not started yet.",
+      "session_cancelled": "This session was cancelled.",
+      "failed": "Attendance could not be saved. Try again."
+    },
+    "history": {
+      "title": "Attendance",
+      "empty": "No attendance recorded yet.",
+      "more": "Show more"
     }
   }
 }

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import type { api } from '@/api/client'
 import MemberStatusBadge from '@/components/members/MemberStatus.vue'
+import AttendanceHistory from '@/components/progress/AttendanceHistory.vue'
 import ProgressTimeline from '@/components/progress/ProgressTimeline.vue'
 import SkillSheet from '@/components/progress/SkillSheet.vue'
 
@@ -39,5 +40,8 @@ const back =
 
     <h2 class="mt-8 font-medium">{{ t('progress.timeline.title') }}</h2>
     <ProgressTimeline class="mt-3" :member-id="memberId" :reload-key="changes" />
+
+    <h2 class="mt-8 font-medium">{{ t('attendance.history.title') }}</h2>
+    <AttendanceHistory class="mt-3" :member-id="memberId" />
   </section>
 </template>
