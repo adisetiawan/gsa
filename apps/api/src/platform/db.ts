@@ -40,7 +40,26 @@ export function openDatabase(path: string): DbHandle {
   return { db, sqlite, close: () => sqlite.close() }
 }
 
-/** Applies pending migrations; safe to call on every start. */
+/**
+ * Applies pending migrations; safe to call on every start.
+ *
+ * Foreign keys are off while migrating: a migration that rebuilds a table
+ * (SQLite's way to change a column) drops it, and with them on that drop
+ * would cascade to, or be refused by, the rows that point at it. The pragma
+ * is a no-op inside a transaction, so it is set here, around the migrator.
+ * Afterwards every reference must still hold, or startup fails.
+ */
 export function runMigrations(db: Db, migrationsFolder: string = MIGRATIONS_DIR): void {
-  migrate(db, { migrationsFolder })
+  const sqlite = db.$client
+  sqlite.exec('PRAGMA foreign_keys = OFF')
+  try {
+    migrate(db, { migrationsFolder })
+    const broken = sqlite.query('PRAGMA foreign_key_check').all()
+    if (broken.length > 0)
+      throw new Error(
+        `Migration left ${broken.length} broken reference(s): ${JSON.stringify(broken[0])}`,
+      )
+  } finally {
+    sqlite.exec('PRAGMA foreign_keys = ON')
+  }
 }

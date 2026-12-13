@@ -13,7 +13,7 @@ export type InvoiceState = (typeof INVOICE_STATES)[number]
 export const INVOICE_STATUSES = ['draft', 'issued', 'paid', 'void'] as const
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number]
 
-/** Manual lines now (BIL-8); the billing run, packs and sibling discounts add the others. */
+/** Manual lines (BIL-8); `period` and `discount` from the billing run and assignment (BIL-3…5); `pack` (BIL-6). */
 export const LINE_KINDS = ['manual', 'period', 'pack', 'discount'] as const
 export type LineKind = (typeof LINE_KINDS)[number]
 
@@ -38,15 +38,20 @@ export const invoices = sqliteTable(
     issueDate: text('issue_date'),
     /** Club-local `YYYY-MM-DD`; a draft may not have one yet. */
     dueDate: text('due_date'),
-    createdBy: text('created_by')
-      .notNull()
-      .references(() => accounts.id),
+    /** Who created it; null for the billing run (BIL-3). */
+    createdBy: text('created_by').references(() => accounts.id),
+    /**
+     * Set only on the billing run's invoice: the first day of the period it
+     * bills. At most one per Account and period (BIL-3), whatever its state.
+     */
+    periodStart: text('period_start'),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
     voidedAt: text('voided_at'),
   },
   (table) => [
     uniqueIndex('invoices_year_seq_idx').on(table.year, table.seq),
+    uniqueIndex('invoices_account_period_idx').on(table.accountId, table.periodStart),
     index('invoices_account_idx').on(table.accountId),
     index('invoices_due_idx').on(table.state, table.dueDate),
   ],
@@ -65,9 +70,14 @@ export const invoiceLines = sqliteTable(
     description: text('description').notNull(),
     memberId: text('member_id').references(() => members.id),
     membershipId: text('membership_id').references(() => memberships.id),
+    /** A `period` line: the first day of the billing period it covers, so no period is billed twice. */
+    periodStart: text('period_start'),
     amountMinor: integer('amount_minor').notNull(),
   },
-  (table) => [index('invoice_lines_invoice_idx').on(table.invoiceId, table.position)],
+  (table) => [
+    index('invoice_lines_invoice_idx').on(table.invoiceId, table.position),
+    index('invoice_lines_period_idx').on(table.membershipId, table.periodStart),
+  ],
 )
 
 /** A payment recorded by staff (BIL-2); collected outside the app. */

@@ -51,7 +51,7 @@ Each merge to `main` that passes CI publishes `:latest` and `:sha-<commit>` to G
 docker compose pull app && docker compose up -d app
 ```
 
-Migrations run when the app starts. To roll back, set `APP_IMAGE` to an earlier `:sha-…` tag and run the same command. This only works if no migration has run since that commit: migrations are not reversed, so after a schema change restore from the replica instead (see [Restore](#restore-the-database)).
+Migrations run when the app starts, with foreign keys off while they run; the app refuses to start if a migration left a broken reference. To roll back, set `APP_IMAGE` to an earlier `:sha-…` tag and run the same command. This only works if no migration has run since that commit: migrations are not reversed, so after a schema change restore from the replica instead (see [Restore](#restore-the-database)).
 
 ## Self-registration
 
@@ -111,6 +111,8 @@ Migrations run when the app starts. To roll back, set `APP_IMAGE` to an earlier 
 
 - **Tagihan** lists every invoice, newest first, with the total, paid and balance (**Sisa**) of what is shown; void ones never count. Tabs: **Belum lunas**, **Terlambat** (oldest due first), **Lunas**, **Draf**, **Batal**. Search by invoice number, name or phone.
 - **Tagihan baru:** find the family by one of its Members, add lines (a Member per line is optional; start an amount with a minus for a discount), optionally a due date, then **Simpan dan terbitkan** or **Simpan sebagai draf**. Issuing gives the next number (`INV-2026-0001`, restarting each year) and today's date; an empty due date means the club's `invoiceDueDays` (7 by default).
+- **Billing day** (owner setting `billingDay`, 1–28, default 1): at 00:30 that day every family gets one invoice for the month ahead, a line per monthly Membership, issued and due after `invoiceDueDays`. Further kids get `siblingDiscountPct` off (the dearest kid pays in full; adults never get it). If the server was down that night, it catches up on the next night. Running it again never makes a second invoice for the same family and month, even if the first was voided.
+- Assigning a monthly Membership that starts mid-month issues its own invoice at once, prorated by days; one back-dated to earlier months catches up to this month on that invoice. One that starts on the next billing day waits for the run. To undo a wrong charge, edit or void the invoice; changing a Membership's dates later does not re-bill.
 - On an invoice: **Terbitkan tagihan** for a draft; **Catat pembayaran** (amount, **Seluruh sisa** for the rest, date, how) for an unpaid one; it becomes **Lunas** when nothing is left. Payments cannot be undone; if one was wrong, void the invoice and make a new one. **Ubah tagihan** changes lines or the due date until it is paid. **Batalkan tagihan** voids it for good (not once paid).
 
 ## Accounts and invites

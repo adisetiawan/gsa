@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import {
   addDays,
   billingPeriod,
+  billingPeriodOf,
   daysBetween,
   fromUtc,
   isLocalDate,
@@ -120,6 +121,19 @@ describe('billingPeriod', () => {
     ['2026-12-31T05:00:00Z', 28, '2026-12-28', '2027-01-28', 31],
   ])('%s day %i → %s..%s', (instant, day, startDate, endDate, days) => {
     expect(billingPeriod(new Date(instant), day, JKT)).toMatchObject({ startDate, endDate, days })
+  })
+
+  test.each([
+    ['2026-03-01', 1, '2026-03-01', '2026-04-01', 31],
+    ['2026-03-14', 15, '2026-02-15', '2026-03-15', 28],
+    ['2026-12-28', 28, '2026-12-28', '2027-01-28', 31],
+    ['2026-01-27', 28, '2025-12-28', '2026-01-28', 31],
+  ])('of a local date: %s day %i → %s..%s', (date, day, startDate, endDate, days) => {
+    expect(billingPeriodOf(date, day)).toEqual({ startDate, endDate, days })
+  })
+
+  test.each([0, 29, 1.5])('billing day %p is refused', (day) => {
+    expect(() => billingPeriodOf('2026-03-01', day)).toThrow('billingDay')
   })
 
   test('start is billing-day midnight in the club timezone', () => {

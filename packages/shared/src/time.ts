@@ -177,16 +177,26 @@ export function weekRange(instant: Date, tz: string): DateRange {
  * every month has it.
  */
 export function billingPeriod(instant: Date, billingDay: number, tz: string): DateRange {
+  const { startDate, endDate } = billingPeriodOf(fromUtc(instant, tz).date, billingDay)
+  return range(startDate, endDate, tz)
+}
+
+/**
+ * The billing period containing the club-local `date`: `startDate` is the
+ * most recent billing day (inclusive), `endDate` the next one (exclusive).
+ */
+export function billingPeriodOf(
+  date: LocalDate,
+  billingDay: number,
+): { startDate: LocalDate; endDate: LocalDate; days: number } {
   if (!Number.isInteger(billingDay) || billingDay < 1 || billingDay > 28) {
     throw new RangeError(`billingDay must be an integer 1–28, got ${billingDay}`)
   }
-  const [y, m, d] = parseDate(fromUtc(instant, tz).date)
+  const [y, m, d] = parseDate(date)
   const startMonthIndex = d >= billingDay ? m - 1 : m - 2
   const start = new Date(Date.UTC(y, startMonthIndex, billingDay))
   const end = new Date(Date.UTC(y, startMonthIndex + 1, billingDay))
-  return range(
-    formatDate(start.getUTCFullYear(), start.getUTCMonth() + 1, start.getUTCDate()),
-    formatDate(end.getUTCFullYear(), end.getUTCMonth() + 1, end.getUTCDate()),
-    tz,
-  )
+  const startDate = formatDate(start.getUTCFullYear(), start.getUTCMonth() + 1, start.getUTCDate())
+  const endDate = formatDate(end.getUTCFullYear(), end.getUTCMonth() + 1, end.getUTCDate())
+  return { startDate, endDate, days: daysBetween(startDate, endDate) }
 }

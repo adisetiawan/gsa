@@ -49,12 +49,12 @@ async function setup() {
   const { membership: ayuMonthly } = built.memberships.assign(staff.id, {
     memberId: ayu.id,
     membershipTypeId: monthly.id,
-    startDate: '2026-03-01',
+    startDate: '2026-04-01', // a coming period: the billing run's, so assigning bills nothing
   })
   const { membership: bimaMonthly } = built.memberships.assign(staff.id, {
     memberId: bima.id,
     membershipTypeId: monthly.id,
-    startDate: '2026-03-01',
+    startDate: '2026-04-01', // a coming period: the billing run's, so assigning bills nothing
   })
   const call = async (method: string, path: string, body?: unknown, who = staff.id) => {
     const headers = new Headers({ cookie: `${SESSION_COOKIE}=${built.identity.signIn(who)}` })

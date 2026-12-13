@@ -497,7 +497,7 @@ Every task is done only when:
     - **Verified in the browser** at 375×812 against the real API: the list with sums, tabs, an overdue invoice in red with what is left; recorded the rest of a part-paid invoice with **Seluruh sisa** and it became **Lunas** without edit or void; created an invoice for Zahra's family with a discount line (total Rp 135.000), saved and issued it (INV-2026-0003, due in 7 days), voided it through the confirmation, and saw the sums leave it out; edited a draft's amount. Fixed on the way: the number and due date line was cut off on a phone, so it now wraps.
     - **Mutation checks:** 51 API and 42 web mutations. Survivors led to tests for a draft with a negative total not counting as paid, due today not being overdue, paid invoices not being overdue, payment order by paid date, fractions and huge amounts refused by the service itself (the REST schema already refuses them), lines alone keeping the due date, a field error clearing after success, the void confirmation closing after a failure, a blank description, the only Member preselected on a new line, and `errorPath` taking the first issue. Equivalent and simplified: the "Membership without a Member" check (the lookup already fails) and the minus sign when loading a discount (`toMajor` keeps it).
 
-- [ ] **T29: Billing-day run** (BIL-3, BIL-4, BIL-5)
+- [x] **T29: Billing-day run** (BIL-3, BIL-4, BIL-5)
   - Acceptance:
     - Daily job, active only on `billing_day`.
     - One invoice per Account per period (unique constraint).
@@ -507,13 +507,19 @@ Every task is done only when:
     - Invoices from T28 (`createInvoicesService` in `modules/billing/invoices.ts`): lines have `kind` `period` and `discount` here (the service's `saveLines` writes `manual` only, so add a way to pass the kind). "Once per Account per period" needs its own constraint, e.g. a `period` column on `invoices` with a unique `(account_id, period)`. Issue through the same numbering (`issueIn`) so `invoice.issued` fires.
   - Verify: table-driven unit tests for proration and the sibling discount (1, 2 and 3 kids; adult plus kids; kid with a pack); job run-twice test.
   - Files: `modules/billing/{billing-run,proration,sibling-discount}.ts`, tests
+  - Notes (done 2026-12-13):
+    - **Files:** `modules/billing/proration.ts` (`chargesOnAssign`, `chargeFor`), `sibling-discount.ts`, `billing-run.ts` (the run, the assignment hook, `periodToRun`, line wording); `invoices.ts` gains `generate` (an issued invoice from given lines in the caller's transaction) and keeps line kinds and periods on edit; schema: `invoices.period_start` with unique `(account_id, period_start)`, `invoices.created_by` nullable (the run), `invoice_lines.period_start` (migration 0017). Shared: `billingPeriodOf(date, billingDay)`. `app.ts` subscribes to `membership.assigned` (in transaction) and registers `billing.run` (daily 00:30). Platform: `runMigrations` turns foreign keys off around the migrator and checks them after (0017 rebuilds `invoices`; with them on, the drop would have deleted every invoice line).
+    - **API:** no new operations: the run is a job, and the assignment invoice comes with `memberships.assign`. Both show in `invoices.*` with lines of kind `period` and `discount`. No message type added.
+    - **Decisions within the spec:** see the SPEC notes under BIL-3…5. In short: dedupe per Membership and period through period lines (so assigning on the billing day before the run, or a back-dated assignment, never double-bills), plus the unique per Account and period for the run; a back-dated Membership catches up in one invoice; a late run catches up after downtime; the discount is per invoice, so assignment invoices are never discounted.
+    - **Verified in the browser** at 375×812 against the real API, with billing day 13: three Memberships back-dated to 13 November each got one invoice catching up November and December; a Membership starting 20 December got a prorated one (24/31 days); the January run issued one invoice per Account, with Ayu's 10% sibling discount on Ibu Sari's (Rp 1.170.000), adult not discounted, due in 7 days. Lines wrap cleanly on a phone.
+    - **Mutation checks:** 41 API mutations. Survivors led to tests for the run's start-date rule (hidden by dedupe until an assignment invoice is voided), who created an assignment invoice, a name tie decided against id order, editing a catch-up invoice keeping each period, and an edited discount line becoming manual. Earlier, both new migration tests failed without the foreign-key fix.
 
 - [ ] **T30: Packs and credit ledger** (BIL-6, BIL-7)
   - Acceptance:
     - On `membership.assigned` for a pack: issued invoice plus credit grant.
     - On `session.completed` / `attendance.changed`: consume a credit, or reverse one, from the soonest-expiring eligible pack.
     - `absent_consumes_credit` honoured.
-    - The pack invoice uses T28's invoices with a `pack` line (`membershipId` set) and is issued in the same transaction as the assignment.
+    - The pack invoice uses T28's invoices with a `pack` line (`membershipId` set) and is issued in the same transaction as the assignment: call `invoices.generate(tx, { accountId, createdBy, periodStart: null, lines })` (T29), as `billingRun.onAssigned` does for period kinds; that handler already ignores packs.
     - Flag `attended_without_membership`.
     - Subscribe to `membership.assigned` (T20) with `phase: 'inTransaction'`: the payload has `kind`, `startDate` and `endDate` (a pack's end is set at assignment and is when its credits expire). A pack's end date can later be moved by staff (`memberships.update`); decide whether that moves the grant's expiry.
     - Subscribe to `session.completed` and `attendance.changed` (T25) with `phase: 'inTransaction'`. `session.completed` carries only `sessionId`: read its marks from `attendance` (status per Member). `attendance.changed` lists `{ memberId, before, after }`; `before` is `null` for a Member marked for the first time, and equals `after` when only the remark changed (no credit change then).
@@ -525,7 +531,7 @@ Every task is done only when:
     - Holder sees invoices, lines, balance and pack credits remaining.
     - "Invoice issued" message.
     - Due-before, due-day and overdue-every-N reminder job.
-    - Subscribe to `invoice.issued` (T28, `{ invoiceId, accountId }`, emitted inside the issuing transaction) for the "invoice issued" message. Status is derived (`statusOf` in `invoices.ts`): remind only `issued` invoices with a balance, which already excludes paid and void ones.
+    - Subscribe to `invoice.issued` (T28, `{ invoiceId, accountId }`, emitted inside the issuing transaction) for the "invoice issued" message. The billing run (T29) issues many at 00:30 and assignment invoices come with `memberships.assign`; both emit it. Run-made invoices have `created_by` null. Status is derived (`statusOf` in `invoices.ts`): remind only `issued` invoices with a balance, which already excludes paid and void ones.
   - Verify: test that a holder sees only their own invoices; job run-twice test; paid invoices get no reminders.
   - Files: `modules/billing/jobs.ts`, `apps/web/src/routes/holder/invoices*`
 

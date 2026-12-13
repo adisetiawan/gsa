@@ -1,5 +1,6 @@
 import { fromUtc } from '@gsa/shared'
 import { Elysia, status } from 'elysia'
+import { createBillingRun, periodToRun } from './modules/billing/billing-run'
 import { createInvoicesService } from './modules/billing/invoices'
 import { billingRoutes } from './modules/billing/operations'
 import { createMembershipTypes } from './modules/catalog/membership-types'
@@ -162,6 +163,19 @@ export const buildApp = ({
     timezone: () => settings.getAll().timezone,
     dueDays: () => settings.getAll().invoiceDueDays,
   })
+  const billingRun = createBillingRun({
+    db,
+    events,
+    invoices,
+    today,
+    billingDay: () => settings.getAll().billingDay,
+    dueDays: () => settings.getAll().invoiceDueDays,
+    siblingPct: () => settings.getAll().siblingDiscountPct,
+  })
+  // BIL-4: a period Membership's own invoice commits with the assignment, or neither does.
+  events.on('membership.assigned', (e, { tx }) => void billingRun.onAssigned(tx, e.membershipId), {
+    phase: 'inTransaction',
+  })
   const notices = createSessionNotices({
     db,
     clock,
@@ -179,6 +193,17 @@ export const buildApp = ({
   jobs.registerJob('memberships.lapse', { daily: '00:15' }, ({ slot, timezone }) => {
     const lapsed = memberships.lapse(fromUtc(slot, timezone).date)
     if (lapsed.length > 0) console.info(`[memberships] ${lapsed.length} Member(s) now inactive`)
+  })
+  // BIL-3: after the lapse job, so a Membership that ended yesterday is not billed.
+  jobs.registerJob('billing.run', { daily: '00:30' }, ({ slot, lastSuccess, timezone }) => {
+    const period = periodToRun(
+      fromUtc(slot, timezone).date,
+      lastSuccess ? fromUtc(lastSuccess, timezone).date : null,
+      settings.getAll().billingDay,
+    )
+    if (period === null) return
+    const issued = billingRun.run(period)
+    console.info(`[billing] period ${period}: ${issued} invoice(s) issued`)
   })
   jobs.registerJob('identity.cleanup', { daily: '03:00' }, () => {
     identity.purgeExpiredSessions()
@@ -253,6 +278,7 @@ export const buildApp = ({
     notices,
     leave,
     invoices,
+    billingRun,
   }
 }
 

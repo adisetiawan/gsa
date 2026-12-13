@@ -25,6 +25,16 @@ export const INVOICE_LIMITS = {
   amount: 1_000_000_000_000,
 } as const
 
+/** A line as stored; the billing run and assignment set its kind and period. */
+export type SavedLine = {
+  description: string
+  amount: number
+  memberId: string | null
+  membershipId: string | null
+  kind?: LineKind
+  periodStart?: string | null
+}
+
 export type LineInput = {
   description: string
   /** Minor units; negative for a discount or credit. */
@@ -194,7 +204,7 @@ export function createInvoicesService({
     })
   }
 
-  function saveLines(tx: DbOrTx, invoiceId: string, lines: ReturnType<typeof checkLines>) {
+  function saveLines(tx: DbOrTx, invoiceId: string, lines: SavedLine[]) {
     tx.delete(invoiceLines).where(eq(invoiceLines.invoiceId, invoiceId)).run()
     tx.insert(invoiceLines)
       .values(
@@ -202,14 +212,40 @@ export function createInvoicesService({
           id: Bun.randomUUIDv7(),
           invoiceId,
           position,
-          kind: 'manual' as LineKind,
+          kind: l.kind ?? 'manual',
           description: l.description,
           memberId: l.memberId,
           membershipId: l.membershipId,
+          periodStart: l.periodStart ?? null,
           amountMinor: l.amount,
         })),
       )
       .run()
+  }
+
+  /**
+   * Edited lines keep what the billing run and assignment wrote on them: a
+   * line for the same Membership keeps its kind and period, in order, so a
+   * period stays billed (BIL-3) after staff change its amount or wording.
+   */
+  function keepKinds(tx: DbOrTx, invoiceId: string, lines: ReturnType<typeof checkLines>) {
+    const old = tx
+      .select({
+        kind: invoiceLines.kind,
+        membershipId: invoiceLines.membershipId,
+        periodStart: invoiceLines.periodStart,
+      })
+      .from(invoiceLines)
+      .where(eq(invoiceLines.invoiceId, invoiceId))
+      .orderBy(asc(invoiceLines.position))
+      .all()
+      .filter((l) => l.membershipId !== null)
+    return lines.map((l): SavedLine => {
+      const i = old.findIndex((o) => o.membershipId === l.membershipId)
+      if (i < 0) return l
+      const [match] = old.splice(i, 1)
+      return { ...l, kind: match?.kind, periodStart: match?.periodStart }
+    })
   }
 
   function checkDate(path: string, date: string) {
@@ -354,7 +390,7 @@ export function createInvoicesService({
           const total = lines.reduce((n, l) => n + l.amount, 0)
           if (row.invoice.state === 'issued' && total < row.paid)
             throw invalid('/lines', 'The total cannot be below what has been paid')
-          saveLines(tx, id, lines)
+          saveLines(tx, id, keepKinds(tx, id, lines))
         }
         tx.update(invoices)
           .set({
@@ -365,6 +401,40 @@ export function createInvoicesService({
           .run()
       })
       return { before, after: detail(id) }
+    },
+
+    /**
+     * BIL-3, BIL-4: an invoice the system makes (the billing run, or a period
+     * Membership's assignment), issued at once in the caller's transaction.
+     * Lines come from stored data, so they are not checked like typed ones.
+     */
+    generate(
+      tx: DbOrTx,
+      input: {
+        accountId: string
+        createdBy: string | null
+        /** The billing run's period; null for any other invoice. */
+        periodStart: string | null
+        dueDate?: string
+        lines: SavedLine[]
+      },
+    ) {
+      const id = Bun.randomUUIDv7()
+      const at = clock.now().toISOString()
+      tx.insert(invoices)
+        .values({
+          id,
+          accountId: input.accountId,
+          state: 'draft',
+          createdBy: input.createdBy,
+          periodStart: input.periodStart,
+          createdAt: at,
+          updatedAt: at,
+        })
+        .run()
+      saveLines(tx, id, input.lines)
+      issueIn(tx, id, input.dueDate)
+      return id
     },
 
     /** BIL-1: issue a draft. */
