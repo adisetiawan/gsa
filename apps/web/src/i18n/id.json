@@ -870,5 +870,27 @@
     "empty": "Belum ada tagihan.",
     "howToPay": "Bayar di klub atau sesuai petunjuk klub; staf akan mencatat pembayaran Anda di sini.",
     "voidNote": "Tagihan ini dibatalkan dan tidak perlu dibayar."
+  },
+  "rates": {
+    "intro": "Bayaran pelatih per jam untuk setiap sesi yang selesai. Tarif khusus pelatih untuk suatu jenis kelas menggantikan tarif bawaan. Perubahan berlaku untuk sesi yang selesai mulai sekarang.",
+    "ownerOnly": "Hanya pemilik yang dapat mengubah tarif.",
+    "loadFailed": "Tarif tidak dapat dimuat.",
+    "defaults": "Tarif bawaan per jenis kelas",
+    "perHour": "{type}: per jam ({currency})",
+    "hourly": "{amount} / jam",
+    "none": "Belum ada tarif: dibayar 0",
+    "clearDefault": "Hapus tarif",
+    "coaches": "Pelatih",
+    "coachesIntro": "Bayaran tiap pelatih. Atur tarif khusus bila berbeda dari tarif bawaan.",
+    "noCoaches": "Belum ada pelatih.",
+    "useDefault": "Pakai tarif bawaan",
+    "source": {
+      "coach": "tarif khusus",
+      "default": "bawaan"
+    },
+    "error": {
+      "rate": "Isi jumlah bulat mulai 0.",
+      "error": "Gagal menyimpan. Silakan coba lagi."
+    }
   }
 }

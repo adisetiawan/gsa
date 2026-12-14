@@ -870,5 +870,27 @@
     "empty": "No invoices yet.",
     "howToPay": "Pay at the club or as the club has told you; staff record your payment here.",
     "voidNote": "This invoice was cancelled and does not need paying."
+  },
+  "rates": {
+    "intro": "What coaches are paid per hour of each completed session. A coach's own rate for a class type overrides the default. Changes apply to sessions completed from now on.",
+    "ownerOnly": "Only the owner can change rates.",
+    "loadFailed": "Rates could not be loaded.",
+    "defaults": "Default rate per class type",
+    "perHour": "{type}: per hour ({currency})",
+    "hourly": "{amount} / hour",
+    "none": "No rate set: paid 0",
+    "clearDefault": "Remove rate",
+    "coaches": "Coaches",
+    "coachesIntro": "What each coach is paid. Set a coach's own rate where it differs from the default.",
+    "noCoaches": "No coaches yet.",
+    "useDefault": "Use the default",
+    "source": {
+      "coach": "own rate",
+      "default": "default"
+    },
+    "error": {
+      "rate": "Enter a whole amount from 0.",
+      "error": "Could not save. Please try again."
+    }
   }
 }

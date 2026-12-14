@@ -6,6 +6,7 @@
 
 export * from '../modules/billing/schema'
 export * from '../modules/catalog/schema'
+export * from '../modules/coach-pay/schema'
 export * from '../modules/identity/schema'
 export * from '../modules/members/schema'
 export * from '../modules/memberships/schema'

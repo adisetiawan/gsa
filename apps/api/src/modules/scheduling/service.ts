@@ -3,11 +3,19 @@ import { and, asc, count, eq, gte, inArray, lt } from 'drizzle-orm'
 import type { Clock } from '../../platform/clock'
 import type { Db } from '../../platform/db'
 import { AppError } from '../../platform/errors'
+import type { EventBus } from '../../platform/events'
 import { classes, classTypes } from '../catalog/schema'
 import { type CatalogService, DURATION } from '../catalog/service'
 import { accounts } from '../identity/schema'
 import { coachesOnLeave, leaveDuring } from './leave'
 import { classSessions, type SessionStatus, sessionCoaches, sessionMembers } from './schema'
+
+declare module '../../platform/events' {
+  interface EventMap {
+    /** A session was edited (SCH-2): coach pay recalculates a completed one (PAY-2). */
+    'session.updated': { sessionId: string }
+  }
+}
 
 export type SessionInput = {
   classId: string
@@ -32,11 +40,13 @@ const MINUTE = 60_000
 export function createSchedulingService({
   db,
   clock,
+  events,
   catalog,
   timezone,
 }: {
   db: Db
   clock: Clock
+  events: EventBus
   catalog: CatalogService
   timezone: () => string
 }) {
@@ -234,7 +244,7 @@ export function createSchedulingService({
             )
           : null
       const coachIds = patch.coachIds === undefined ? undefined : checkCoaches(patch.coachIds)
-      db.transaction((tx) => {
+      events.transaction((tx) => {
         tx.update(classSessions)
           .set({
             classId,
@@ -245,6 +255,7 @@ export function createSchedulingService({
           .where(eq(classSessions.id, id))
           .run()
         if (coachIds) saveCoaches(tx, id, coachIds)
+        events.emit('session.updated', { sessionId: id })
       })
       return { before, after: mustSession(id) }
     },

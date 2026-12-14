@@ -551,7 +551,7 @@ Every task is done only when:
       - The outbox held one "invoice issued" message per issued invoice, each to the right phone with its link; the draft sent none.
     - **Mutation checks:** 27 mutations. Survivors led to tests for the job's count, ordering by issue date, and a later failure in the issuing transaction removing the message. One check was dropped as redundant (`daysBefore > 0`). Three equivalent mutants are kept: `<` vs `<=` after the due-day return; the due-date filter in the query (an optimisation); and passing `tx` to `enqueue` (one SQLite connection, so it rolls back either way, as the test shows).
 
-- [ ] **T32: Coach rates and pay rows** (PAY-1, PAY-2)
+- [x] **T32: Coach rates and pay rows** (PAY-1, PAY-2)
   - Acceptance:
     - Owner-only default rate per class type, plus per-coach overrides.
     - On `session.completed`, write pay rows with a rate snapshot.
@@ -561,12 +561,19 @@ Every task is done only when:
     - The leave check is `LeaveService.onLeave(accountId, startsAt, endsAt)` (T27). Withdrawn leave is deleted, so it never counts; leave given after a session was completed still overlaps it, so decide whether a recalculation should then drop the coach's row.
   - Verify: tests that a rate change leaves past rows unchanged, the leave skip, recalculation, and that staff cannot set rates.
   - Files: `modules/coach-pay/{schema,rates,pay}.ts`, admin rates UI
+  - Notes (done 2026-12-14):
+    - **Files:** `modules/coach-pay/schema.ts` (`class_type_rates`, `coach_rates`, `coach_session_pay`; migration `0019_coach_pay`), `rates.ts` (`list`, `setDefault`, `setCoach`, `rateFor`), `pay.ts` (`payFor`, `recalculate`, `forSession`), `operations.ts`, `pay.test.ts`. `scheduling/service.ts` now takes `events`, runs `update` in `events.transaction` and emits the new `session.updated`. `app.ts` subscribes pay to `session.completed` and `session.updated` in the transaction. Web: `views/admin/coaches/RatesView.vue` (the Coaches tab, which was a placeholder) with `Rates.test.ts`; i18n `rates.*`.
+    - **API:** `rates.list` (`GET /admin/rates`, owner and staff), `rates.setDefault` (`PUT /admin/rates/default`) and `rates.setCoach` (`PUT /admin/rates/coach`), owner only, `rate: null` removes; `pay.session` (`GET /admin/pay/session?sessionId`). All MCP tools; writes audited with the rate before and after.
+    - **Decisions within the spec:** see the SPEC note under PAY-2. In short: no rate means 0 marked `none`; scheduled length, not attendance; half-up rounding (the shared `prorate` refuses more than one hour, so pay has its own `payFor`); snapshot kept on edits unless the class type or coach changes, or the row had no rate; leave rechecked on every rewrite; rows keep their first `created_at`. Rates live on the admin Coaches tab, read-only for staff.
+    - **Verified in the browser** at 375×812 against the real API: as owner, set Group to Rp 100.000 per hour and Coach Budi's Group rate to Rp 150.000; the coach cards showed "tarif khusus" and "bawaan". Submitting attendance for a 90-minute session wrote Budi Rp 225.000 and Citra Rp 150.000. As staff the page showed "Hanya pemilik yang dapat mengubah tarif." with no edit buttons, and a direct PUT answered 403.
+    - **Mutation checks:** 26 mutations, all caught. Survivors on the first run led to tests that an edit keeps that session's own snapshot (not another's), that rows carry the session's new start, and that archived class types are listed last and marked. Writing the runbook showed that a 0 row with no rate would have kept 0 after the rate was set, so a `none` row now looks the rate up again (tested).
 
 - [ ] **T33: Weekly report and coach summary** (PAY-3, PAY-4)
   - Acceptance:
     - Report for any week: per coach, per class type, hours and earnings.
     - CSV export.
     - Monday 08:00 WhatsApp summary job.
+    - Sum `coach_session_pay` (T32): one row per session and coach, with `starts_at` (UTC instant, indexed with `coach_id`), `class_type_id`, `minutes`, `rate_minor`, `rate_source` (`coach`, `default`, `none`) and `amount_minor`. Rows exist only for completed sessions and are rewritten on edits, so the report reads them as they stand. Show `none` rows so a missing rate is noticed. The admin Coaches tab (`views/admin/coaches/RatesView.vue`) holds the rates; the report gets its own page.
   - Verify: test that the report equals the sum of pay rows; CSV snapshot test; job run-twice test.
   - Files: `modules/coach-pay/{report,jobs}.ts`, `apps/web/src/routes/admin/reports/coach-hours.vue`
 

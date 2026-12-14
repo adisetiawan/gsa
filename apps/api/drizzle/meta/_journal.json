@@ -134,6 +134,13 @@
       "when": 1797164648724,
       "tag": "0018_credits",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797219257249,
+      "tag": "0019_coach_pay",
+      "breakpoints": true
     }
   ]
 }

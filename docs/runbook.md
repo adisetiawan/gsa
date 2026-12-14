@@ -119,6 +119,13 @@ Migrations run when the app starts, with foreign keys off while they run; the ap
 - **WhatsApp:** each issued invoice sends the family a message with the amount and a link to it. At 09:00 every day, unpaid invoices get a reminder `paymentReminderDaysBefore` days before the due date (3 by default; 0 turns it off) and on the due date, then the day after it and every `overdueReminderEveryDays` days (7 by default) until paid or voided. Changing an invoice's due date starts its reminders again. A draft, a paid invoice and a void one get none.
 - On an invoice: **Terbitkan tagihan** for a draft; **Catat pembayaran** (amount, **Seluruh sisa** for the rest, date, how) for an unpaid one; it becomes **Lunas** when nothing is left. Payments cannot be undone; if one was wrong, void the invoice and make a new one. **Ubah tagihan** changes lines or the due date until it is paid. **Batalkan tagihan** voids it for good (not once paid).
 
+## Coach pay
+
+- **Lainnya → Pelatih** shows the hourly rates. **Tarif bawaan per jenis kelas** is what every coach gets for that class type; under each coach, **Ubah** sets their own rate (**tarif khusus**), and **Pakai tarif bawaan** removes it. Only the owner changes rates; staff see them.
+- A class type with no rate shows **Belum ada tarif: dibayar 0**: its sessions are still recorded, at 0, so set the rate and then edit the session to pay it at the new rate.
+- Pay is written when attendance is submitted: the scheduled hours × the rate at that moment. Changing a rate later does not change sessions already completed. Editing a completed session (time, coaches, class) recalculates it: coaches who stay keep their old rate unless the class type changed or they had no rate.
+- A coach on leave during the session gets nothing for it. Leave given after the session takes effect when the session is next edited.
+
 ## Accounts and invites
 
 - Admins add people under **Akun**. The new Account gets a WhatsApp invite with a link to `APP_URL/invite` and a code valid for 72 hours, so `APP_URL` must be the address people actually open.

@@ -10,6 +10,9 @@ import { catalogRoutes } from './modules/catalog/operations'
 import { createCatalogService } from './modules/catalog/service'
 import { skillRoutes } from './modules/catalog/skill-operations'
 import { createSkillsService } from './modules/catalog/skills'
+import { coachPayRoutes } from './modules/coach-pay/operations'
+import { createPayService } from './modules/coach-pay/pay'
+import { createRatesService } from './modules/coach-pay/rates'
 import { createAccountAdmin } from './modules/identity/admin-service'
 import { accountRoutes } from './modules/identity/operations'
 import { createOtpService, createPinFlows } from './modules/identity/otp'
@@ -137,6 +140,7 @@ export const buildApp = ({
   const scheduling = createSchedulingService({
     db,
     clock,
+    events,
     catalog,
     timezone: () => settings.getAll().timezone,
   })
@@ -218,6 +222,15 @@ export const buildApp = ({
     const issued = billingRun.run(period)
     console.info(`[billing] period ${period}: ${issued} invoice(s) issued`)
   })
+  // PAY-1, PAY-2: pay rows commit with the attendance (or the edit) that completes them.
+  const rates = createRatesService({ db, clock })
+  const pay = createPayService({ db, clock, scheduling, rates, onLeave: leave.onLeave })
+  events.on('session.completed', (e, { tx }) => pay.recalculate(tx, e.sessionId), {
+    phase: 'inTransaction',
+  })
+  events.on('session.updated', (e, { tx }) => pay.recalculate(tx, e.sessionId), {
+    phase: 'inTransaction',
+  })
   // BIL-10: the "invoice issued" message commits with the invoice; reminders go out at 09:00.
   const invoiceMessages = createInvoiceMessages({
     db,
@@ -272,6 +285,7 @@ export const buildApp = ({
     .use(schedulingRoutes(scheduling, assignment, cloner, notices, operations))
     .use(attendanceRoutes(attendance, members, operations))
     .use(leaveRoutes(leave, operations))
+    .use(coachPayRoutes(rates, pay, operations))
     .use(
       billingRoutes(
         invoices,
@@ -318,6 +332,8 @@ export const buildApp = ({
     billingRun,
     credits,
     invoiceMessages,
+    rates,
+    pay,
   }
 }
 

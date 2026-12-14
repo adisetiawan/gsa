@@ -315,6 +315,7 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
 
 - PAY-1: The owner sets a default hourly rate per class type. The owner can also set a rate for one coach and one class type, which overrides the default.
 - PAY-2: On `session.completed`, one `coach_session_pay` row is written for each assigned coach: hours, rate used, and amount. No row is written for a coach whose leave overlaps the session. If the session is edited or reopened, its rows are recalculated.
+  - Note (T32): rates are whole minor units per hour (0 to 1 000 000 000); no rate at all means a row of 0 marked `none`, so a forgotten rate shows rather than hides the session. Staff can read rates; only the owner sets or removes them (audited). Hours are the scheduled length, not attendance; amount = rate × minutes ÷ 60, rounded half up. Rows are written in the attendance transaction (`session.completed`) and rewritten in the edit's transaction (`session.updated`, a new event from `scheduling.update`). A rewrite keeps a kept coach's rate snapshot while the class type is the same; a new coach, another class type, or a row that had no rate (`none`) takes today's rate. Leave is checked afresh each time, so leave given after the session drops that coach on the next edit. Attendance edits change nothing.
 - PAY-3: The weekly report (Monday–Sunday, club timezone) shows hours and earnings for each coach, broken down by class type. It is shown on screen and can be exported as CSV.
 - PAY-4: Every Monday at 08:00 club time, each coach receives a WhatsApp summary of the previous week.
 
