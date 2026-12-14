@@ -891,6 +891,17 @@
     "error": {
       "rate": "Enter a whole amount from 0.",
       "error": "Could not save. Please try again."
-    }
+    },
+    "tab": "Rates"
+  },
+  "payReport": {
+    "tab": "Weekly hours",
+    "note": "Completed sessions, Monday to Sunday ({tz}). Hours are as scheduled.",
+    "loadFailed": "The report could not be loaded.",
+    "summary": "{sessions} sessions · {hours} h",
+    "unrated": "One session was paid 0 because no rate is set. Set the rate, then edit the session to recalculate it. | {n} sessions were paid 0 because no rate is set. Set the rate, then edit those sessions to recalculate them.",
+    "empty": "No completed sessions this week.",
+    "noRate": "no rate",
+    "csv": "Download CSV"
   }
 }

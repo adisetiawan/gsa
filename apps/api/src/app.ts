@@ -13,6 +13,7 @@ import { createSkillsService } from './modules/catalog/skills'
 import { coachPayRoutes } from './modules/coach-pay/operations'
 import { createPayService } from './modules/coach-pay/pay'
 import { createRatesService } from './modules/coach-pay/rates'
+import { createCoachSummaries, createPayReport } from './modules/coach-pay/report'
 import { createAccountAdmin } from './modules/identity/admin-service'
 import { accountRoutes } from './modules/identity/operations'
 import { createOtpService, createPinFlows } from './modules/identity/otp'
@@ -248,6 +249,23 @@ export const buildApp = ({
     const queued = invoiceMessages.remind(fromUtc(slot, timezone).date)
     if (queued > 0) console.info(`[billing] ${queued} payment reminder(s) queued`)
   })
+  // PAY-3, PAY-4: the weekly report, and each coach's summary of last week on Monday morning.
+  const payReport = createPayReport({ db, clock, timezone: () => settings.getAll().timezone })
+  const coachSummaries = createCoachSummaries({
+    db,
+    report: payReport,
+    messaging,
+    clubName: () => settings.getAll().clubName,
+    money: () => settings.getAll(),
+  })
+  jobs.registerJob(
+    'coach-pay.summary',
+    { weekly: { weekday: 1, at: '08:00' } },
+    ({ slot, timezone }) => {
+      const queued = coachSummaries.send(fromUtc(slot, timezone).date)
+      if (queued > 0) console.info(`[coach-pay] ${queued} weekly summary(ies) queued`)
+    },
+  )
   jobs.registerJob('identity.cleanup', { daily: '03:00' }, () => {
     identity.purgeExpiredSessions()
     otp.purge()
@@ -285,7 +303,7 @@ export const buildApp = ({
     .use(schedulingRoutes(scheduling, assignment, cloner, notices, operations))
     .use(attendanceRoutes(attendance, members, operations))
     .use(leaveRoutes(leave, operations))
-    .use(coachPayRoutes(rates, pay, operations))
+    .use(coachPayRoutes(rates, pay, payReport, () => settings.getAll().currency, operations))
     .use(
       billingRoutes(
         invoices,
@@ -334,6 +352,8 @@ export const buildApp = ({
     invoiceMessages,
     rates,
     pay,
+    payReport,
+    coachSummaries,
   }
 }
 

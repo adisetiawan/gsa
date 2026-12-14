@@ -1,16 +1,81 @@
+import type { CurrencyCode } from '@gsa/shared'
 import { Elysia, t } from 'elysia'
 import { defineOperation, type Operations } from '../../platform/operations'
 import type { PayService } from './pay'
 import { RATE_MAX, type RatesService } from './rates'
+import { type PayReportService, reportCsv } from './report'
 
 const ADMINS = ['owner', 'staff'] as const
 const Id = t.String({ minLength: 1, maxLength: 64 })
 const Ref = t.Object({ id: t.String(), name: t.String() })
+const LocalDate = t.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' })
+const Totals = {
+  sessions: t.Number(),
+  minutes: t.Number(),
+  amount: t.Number(),
+  unrated: t.Number(),
+}
+const ReportSchema = t.Object({
+  startDate: t.String(),
+  endDate: t.String(),
+  timezone: t.String(),
+  coaches: t.Array(
+    t.Object({
+      coach: Ref,
+      ...Totals,
+      classTypes: t.Array(t.Object({ classType: Ref, ...Totals })),
+    }),
+  ),
+  totals: t.Object(Totals),
+})
 /** An hourly rate in minor units (whole rupiah for IDR); null removes it. */
 const Rate = t.Union([t.Integer({ minimum: 0, maximum: RATE_MAX }), t.Null()])
 
 /** PAY-1, PAY-2: rates (owner sets, admins read) and a session's pay rows. All MCP tools. */
-export const coachPayOperations = (rates: RatesService, pay: PayService) => ({
+export const coachPayOperations = (
+  rates: RatesService,
+  pay: PayService,
+  report: PayReportService,
+  currency: () => CurrencyCode,
+) => ({
+  report: defineOperation({
+    name: 'pay.report',
+    description:
+      'The weekly coach report (PAY-3): for the Monday–Sunday club week containing a date (default today), each coach’s completed sessions, minutes and earnings, in total and per class type. Amounts are minor units of the club currency. unrated counts sessions paid 0 because no rate was set.',
+    method: 'GET',
+    path: '/admin/pay/report',
+    roles: ADMINS,
+    destructive: false,
+    input: t.Object({ week: t.Optional(LocalDate) }),
+    response: ReportSchema,
+    handler: ({ input }) => report.week(input.week),
+  }),
+
+  reportCsv: defineOperation({
+    name: 'pay.reportCsv',
+    description: 'The weekly coach report as a CSV download (PAY-3).',
+    method: 'GET',
+    path: '/admin/pay/report.csv',
+    roles: ADMINS,
+    destructive: false,
+    mcp: false,
+    input: t.Object({
+      week: t.Optional(LocalDate),
+      lang: t.Optional(t.Union([t.Literal('id'), t.Literal('en')])),
+    }),
+    response: t.Any(),
+    handler: ({ input }) => {
+      const week = report.week(input.week)
+      return new Response(reportCsv(week, currency(), input.lang), {
+        headers: {
+          'content-type': 'text/csv; charset=utf-8',
+          'content-disposition': `attachment; filename="coach-hours-${week.startDate}.csv"`,
+          'cache-control': 'private, no-store',
+        },
+      })
+    },
+  }),
+
   list: defineOperation({
     name: 'rates.list',
     description:
@@ -111,9 +176,17 @@ export const coachPayOperations = (rates: RatesService, pay: PayService) => ({
   }),
 })
 
-export const coachPayRoutes = (rates: RatesService, pay: PayService, ops: Operations) => {
-  const op = coachPayOperations(rates, pay)
+export const coachPayRoutes = (
+  rates: RatesService,
+  pay: PayService,
+  report: PayReportService,
+  currency: () => CurrencyCode,
+  ops: Operations,
+) => {
+  const op = coachPayOperations(rates, pay, report, currency)
   return new Elysia()
+    .get(op.report.path, ...ops.route(op.report))
+    .get(op.reportCsv.path, ...ops.route(op.reportCsv))
     .get(op.list.path, ...ops.route(op.list))
     .put(op.setDefault.path, ...ops.route(op.setDefault))
     .put(op.setCoach.path, ...ops.route(op.setCoach))

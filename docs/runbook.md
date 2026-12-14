@@ -125,6 +125,8 @@ Migrations run when the app starts, with foreign keys off while they run; the ap
 - A class type with no rate shows **Belum ada tarif: dibayar 0**: its sessions are still recorded, at 0, so set the rate and then edit the session to pay it at the new rate.
 - Pay is written when attendance is submitted: the scheduled hours × the rate at that moment. Changing a rate later does not change sessions already completed. Editing a completed session (time, coaches, class) recalculates it: coaches who stay keep their old rate unless the class type changed or they had no rate.
 - A coach on leave during the session gets nothing for it. Leave given after the session takes effect when the session is next edited.
+- **Jam mingguan** (the first tab under **Pelatih**) shows each coach's completed sessions, hours and pay for a Monday–Sunday week, by class type. It opens on this week; use **‹** for last week, the one to pay. Sessions marked **tanpa tarif** were paid 0: set the rate under **Tarif**, then edit those sessions. **Unduh CSV** downloads the week shown, for a spreadsheet.
+- Every Monday at 08:00 each coach who taught last week gets a WhatsApp summary of their sessions, hours and pay. Each coach gets it once per week; if the server was down at 08:00, it goes out when the server is back. Changes made after Monday do not send it again, so tell the coach yourself.
 
 ## Accounts and invites
 

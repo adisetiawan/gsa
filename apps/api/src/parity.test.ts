@@ -32,9 +32,11 @@ describe('operation parity', () => {
     expect(operations.tools().map((tool) => tool.name)).toEqual(expected)
   })
 
-  test('only file uploads and image responses stay off MCP', () => {
+  test('only file uploads and file downloads stay off MCP', () => {
     // A new entry here is a decision: an admin action AI assistants cannot take.
+    // The CSV's data is on MCP as pay.report.
     expect(ops.filter((op) => isAdmin(op.roles) && op.mcp === false).map((op) => op.name)).toEqual([
+      'pay.reportCsv',
       'members.setAvatar',
       'members.avatar',
     ])

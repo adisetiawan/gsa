@@ -5,6 +5,7 @@ import { api } from '@/api/client'
 import { errorField } from '@/api/errors'
 import { useMoney } from '@/components/money'
 import { useSessionStore } from '@/stores/session'
+import CoachTabs from './CoachTabs.vue'
 
 type Rates = NonNullable<Awaited<ReturnType<typeof api.api.admin.rates.get>>['data']>
 
@@ -82,6 +83,7 @@ const field =
 <template>
   <section class="max-w-2xl">
     <h1 class="text-2xl font-semibold">{{ t('nav.coaches') }}</h1>
+    <CoachTabs />
     <p class="mt-1 text-sm text-slate-600">{{ t('rates.intro') }}</p>
     <p v-if="!isOwner" class="mt-2 rounded-lg bg-slate-100 px-3 py-2 text-sm" data-test="owner-only">{{ t('rates.ownerOnly') }}</p>
 

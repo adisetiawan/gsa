@@ -568,7 +568,7 @@ Every task is done only when:
     - **Verified in the browser** at 375×812 against the real API: as owner, set Group to Rp 100.000 per hour and Coach Budi's Group rate to Rp 150.000; the coach cards showed "tarif khusus" and "bawaan". Submitting attendance for a 90-minute session wrote Budi Rp 225.000 and Citra Rp 150.000. As staff the page showed "Hanya pemilik yang dapat mengubah tarif." with no edit buttons, and a direct PUT answered 403.
     - **Mutation checks:** 26 mutations, all caught. Survivors on the first run led to tests that an edit keeps that session's own snapshot (not another's), that rows carry the session's new start, and that archived class types are listed last and marked. Writing the runbook showed that a 0 row with no rate would have kept 0 after the rate was set, so a `none` row now looks the rate up again (tested).
 
-- [ ] **T33: Weekly report and coach summary** (PAY-3, PAY-4)
+- [x] **T33: Weekly report and coach summary** (PAY-3, PAY-4)
   - Acceptance:
     - Report for any week: per coach, per class type, hours and earnings.
     - CSV export.
@@ -576,6 +576,12 @@ Every task is done only when:
     - Sum `coach_session_pay` (T32): one row per session and coach, with `starts_at` (UTC instant, indexed with `coach_id`), `class_type_id`, `minutes`, `rate_minor`, `rate_source` (`coach`, `default`, `none`) and `amount_minor`. Rows exist only for completed sessions and are rewritten on edits, so the report reads them as they stand. Show `none` rows so a missing rate is noticed. The admin Coaches tab (`views/admin/coaches/RatesView.vue`) holds the rates; the report gets its own page.
   - Verify: test that the report equals the sum of pay rows; CSV snapshot test; job run-twice test.
   - Files: `modules/coach-pay/{report,jobs}.ts`, `apps/web/src/routes/admin/reports/coach-hours.vue`
+  - Notes (done 2026-12-14):
+    - **Files:** `modules/coach-pay/report.ts` (`createPayReport().week`, `reportCsv`, `createCoachSummaries().send`) and `report.test.ts`; the report and summaries live together, so there is no separate `jobs.ts`. `operations.ts` gains `pay.report` and `pay.reportCsv`; `app.ts` registers `coach-pay.summary` (weekly, Monday 08:00). `scheduling/service.ts` exports `weekOf(day, tz)`, now shared by the week grid and the report. `parity.test.ts` lists `pay.reportCsv` as kept off MCP (its data is on MCP as `pay.report`). Web: the Coaches tab now opens on `views/admin/coaches/ReportView.vue`, and the rates moved to `/admin/coaches/rates` (`admin.coaches.rates`), with `CoachTabs.vue` between them; `Report.test.ts`; i18n `payReport.*`, `rates.tab`.
+    - **API:** `pay.report` (`GET /admin/pay/report?week`) and `pay.reportCsv` (`GET /admin/pay/report.csv?week&lang`), owner and staff. No message type added.
+    - **Decisions within the spec:** see the SPEC note under PAY-4. In short: the CSV is a file served by the API and downloaded through a plain link, so no client-side CSV code; the screen defaults to this week, like the schedule, with last week one tap back; coaches with no sessions get no summary; hours are as scheduled.
+    - **Verified in the browser** at 375×812 against the real API as owner: this week was empty; one tap back showed 7–13 Dec with 6 sessions, 7,25 hours and Rp 750.000, Budi's private session at his own rate, and Citra's trial flagged "tanpa tarif" with the warning. The CSV link downloaded `coach-hours-2026-12-07.csv` with the same figures. The Tarif tab opened the rates. Staff could read the report and the CSV; a coach got 403 for both.
+    - **Mutation checks:** 30 mutations. Survivors led to tests for coach order by name (not creation), class type order by name, and a summary's session count across class types. One equivalent mutant is kept: running the summary job daily instead of weekly sends the same messages, because each run targets the previous week and the outbox drops repeats. Running the checks also showed that the formatter had turned the BOM escape into an invisible literal character, so it is now a named constant.
 
 **▶ Checkpoint E**
 
@@ -584,7 +590,8 @@ Every task is done only when:
 - [ ] **T34: Admin dashboard** (DSH-1)
   - Acceptance: every DSH-1 card, each with a count and a link to the filtered list.
   - "Unpaid and overdue invoices, with totals": `invoices.list({ status: 'issued' })` and `invoices.list({ overdue: true })` (T28) give the count and sums; link to `/admin/billing?status=issued` and `?status=overdue`.
-  - "Failed messages" includes invoice messages and reminders (T31: types `invoice.issued`, `payment.dueReminder`, `payment.overdue`).
+  - "Failed messages" includes invoice messages and reminders (T31: types `invoice.issued`, `payment.dueReminder`, `payment.overdue`) and the weekly coach summary (T33: `coach.weeklySummary`).
+  - "This week's coach hours": `payReport.week()` (T33) gives `totals` (`sessions`, `minutes`, `amount`, `unrated`) for the current club week; link to `/admin/coaches` (the report opens on this week). Consider showing `unrated` too, as sessions paid 0 for want of a rate.
   - "Attendances without a valid membership": `credits.uncovered(limit)` (T30) returns `{ items, total }`, newest session first; there is no list page yet, so link to one or add it here.
   - "Sessions that need cover" are scheduled sessions with a non-empty `onLeave` (T27); `coachesOnLeave(db, ids)` in `scheduling/leave.ts` answers it for many sessions at once, and the week grid (`/admin/schedule?week=`) is the list to link to.
   - Verify: integration test of the overview query; manual check against seed data.

@@ -891,6 +891,17 @@
     "error": {
       "rate": "Isi jumlah bulat mulai 0.",
       "error": "Gagal menyimpan. Silakan coba lagi."
-    }
+    },
+    "tab": "Tarif"
+  },
+  "payReport": {
+    "tab": "Jam mingguan",
+    "note": "Sesi yang selesai, Senin sampai Minggu ({tz}). Jam sesuai jadwal.",
+    "loadFailed": "Laporan tidak dapat dimuat.",
+    "summary": "{sessions} sesi · {hours} jam",
+    "unrated": "1 sesi dibayar 0 karena belum ada tarif. Atur tarifnya, lalu ubah sesi itu agar dihitung ulang. | {n} sesi dibayar 0 karena belum ada tarif. Atur tarifnya, lalu ubah sesi-sesi itu agar dihitung ulang.",
+    "empty": "Belum ada sesi yang selesai minggu ini.",
+    "noRate": "tanpa tarif",
+    "csv": "Unduh CSV"
   }
 }

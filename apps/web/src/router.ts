@@ -36,7 +36,7 @@ const views: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = 
   'coach.members': () => import('@/views/coach/MembersView.vue'),
   'admin.schedule': () => import('@/views/admin/schedule/ScheduleView.vue'),
   'admin.billing': () => import('@/views/admin/billing/InvoicesView.vue'),
-  'admin.coaches': () => import('@/views/admin/coaches/RatesView.vue'),
+  'admin.coaches': () => import('@/views/admin/coaches/ReportView.vue'),
   'coach.schedule': () => import('@/views/coach/ScheduleView.vue'),
   'coach.leave': () => import('@/views/coach/LeaveView.vue'),
   schedule: () => import('@/views/holder/ScheduleView.vue'),
@@ -153,6 +153,12 @@ export const routes: RouteRecordRaw[] = [
       name: 'admin.classes.memberships.detail',
       component: () => import('@/views/admin/classes/MembershipTypeFormView.vue'),
       meta: { title: 'membershipTypes.edit', roles: ['owner'] },
+    },
+    {
+      path: 'coaches/rates',
+      name: 'admin.coaches.rates',
+      component: () => import('@/views/admin/coaches/RatesView.vue'),
+      meta: { title: 'nav.coaches' },
     },
     {
       path: 'classes/types',

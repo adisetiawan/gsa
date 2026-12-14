@@ -10,6 +10,18 @@ import { accounts } from '../identity/schema'
 import { coachesOnLeave, leaveDuring } from './leave'
 import { classSessions, type SessionStatus, sessionCoaches, sessionMembers } from './schema'
 
+/** The Monday–Sunday club week containing `day`: its first date and its UTC bounds [from, to). */
+export function weekOf(day: string, tz: string) {
+  const { weekday } = fromUtc(toUtc(day, '12:00', tz), tz)
+  const startDate = addDays(day, 1 - weekday)
+  return {
+    startDate,
+    endDate: addDays(startDate, 6),
+    from: toUtc(startDate, '00:00', tz).toISOString(),
+    to: toUtc(addDays(startDate, 7), '00:00', tz).toISOString(),
+  }
+}
+
 declare module '../../platform/events' {
   interface EventMap {
     /** A session was edited (SCH-2): coach pay recalculates a completed one (PAY-2). */
@@ -177,11 +189,7 @@ export function createSchedulingService({
     week(date?: string) {
       const tz = timezone()
       if (date !== undefined && !isLocalDate(date)) throw invalid('/week', 'Not a valid date')
-      const day = date ?? fromUtc(clock.now(), tz).date
-      const { weekday } = fromUtc(toUtc(day, '12:00', tz), tz)
-      const startDate = addDays(day, 1 - weekday)
-      const from = toUtc(startDate, '00:00', tz).toISOString()
-      const to = toUtc(addDays(startDate, 7), '00:00', tz).toISOString()
+      const { startDate, from, to } = weekOf(date ?? fromUtc(clock.now(), tz).date, tz)
       const items = views(and(gte(classSessions.startsAt, from), lt(classSessions.startsAt, to)))
       // SCH-8: the coaches' leave notices during the week, with their reasons.
       const leave = leaveDuring(db, from, to)
