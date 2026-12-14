@@ -903,5 +903,32 @@
     "empty": "No completed sessions this week.",
     "noRate": "no rate",
     "csv": "Download CSV"
+  },
+  "dashboard": {
+    "loadFailed": "This could not be loaded.",
+    "gatewayDown": "WhatsApp is not connected ({state}): messages wait in the queue.",
+    "openWhatsapp": "Open WhatsApp",
+    "tellOwner": "Tell the owner.",
+    "pending": "New registrations",
+    "cover": "Sessions needing cover",
+    "thisWeek": "this week",
+    "nextWeek": "next week",
+    "unpaid": "One unpaid invoice | {n} unpaid invoices",
+    "overdue": "One overdue invoice | {n} overdue invoices",
+    "uncovered": "Attended without a membership",
+    "uncoveredIntro": "Members marked present with no Membership or pack session covering the class. Assign one that covers that day, or correct the attendance.",
+    "uncoveredEmpty": "Nobody attended without a membership.",
+    "failedMessages": "Failed messages",
+    "failedIntro": "WhatsApp messages that could not be sent in the last {days} days, newest first. They are not retried; tell the person another way if it matters.",
+    "failedEmpty": "No failed messages.",
+    "coachHours": "Coach hours this week",
+    "hours": "{n} h",
+    "unrated": "One session has no rate | {n} sessions have no rate",
+    "byType": "Active Members by membership type",
+    "byTypeNote": "A Member with two types counts in both.",
+    "noTypes": "No membership types yet.",
+    "archived": "archived",
+    "back": "‹ Dashboard",
+    "showing": "Showing {shown} of {total}."
   }
 }

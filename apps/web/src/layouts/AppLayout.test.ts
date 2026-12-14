@@ -77,8 +77,11 @@ describe('AppLayout', () => {
 
     await more.trigger('click')
     await wrapper.get('[data-test=more-sheet] a[href="/admin/settings"]').trigger('click')
-    await flushPromises()
-    expect(isOpen()).toBe(false)
+    // The page is loaded lazily: wait for the navigation, however long the import takes.
+    await vi.waitFor(async () => {
+      await flushPromises()
+      expect(isOpen()).toBe(false)
+    })
   })
 
   test('a page inside "More" marks the button, and the item in the sheet, as current', async () => {

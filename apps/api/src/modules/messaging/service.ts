@@ -1,5 +1,5 @@
 import { normalizePhone } from '@gsa/shared'
-import { eq } from 'drizzle-orm'
+import { and, count, desc, eq, gte } from 'drizzle-orm'
 import type { Clock } from '../../platform/clock'
 import type { Db } from '../../platform/db'
 import type { DbOrTx } from '../../platform/events'
@@ -122,7 +122,37 @@ export function createMessagingService({
     }
   }
 
-  return { enqueue, sendNow }
+  /**
+   * DSH-1, ADR 0008: messages that failed for good in the last FAILED_WINDOW_DAYS
+   * days, newest first. "Failed" is final, so a window keeps the count meaningful.
+   * Bodies with secrets are already masked in the outbox.
+   */
+  function recentFailures(limit = 100) {
+    const since = new Date(clock.now().getTime() - FAILED_WINDOW_DAYS * 86_400_000).toISOString()
+    const where = and(eq(outboundMessages.status, 'failed'), gte(outboundMessages.createdAt, since))
+    const items = db
+      .select({
+        id: outboundMessages.id,
+        type: outboundMessages.type,
+        to: outboundMessages.toPhone,
+        body: outboundMessages.body,
+        attempts: outboundMessages.attempts,
+        lastError: outboundMessages.lastError,
+        createdAt: outboundMessages.createdAt,
+      })
+      .from(outboundMessages)
+      .where(where)
+      .orderBy(desc(outboundMessages.createdAt), desc(outboundMessages.id))
+      .limit(limit)
+      .all()
+    const [n] = db.select({ n: count() }).from(outboundMessages).where(where).all()
+    return { since, days: FAILED_WINDOW_DAYS, items, total: n?.n ?? 0 }
+  }
+
+  return { enqueue, sendNow, recentFailures }
 }
+
+/** How far back the dashboard and the failed-messages list look. */
+export const FAILED_WINDOW_DAYS = 7
 
 export type MessagingService = ReturnType<typeof createMessagingService>

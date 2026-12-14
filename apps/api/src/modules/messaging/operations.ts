@@ -2,6 +2,7 @@ import { Elysia, t } from 'elysia'
 import { AppError } from '../../platform/errors'
 import { defineOperation, type Operations } from '../../platform/operations'
 import { GatewayError, type GatewayState, type WhatsAppGateway } from './gateway'
+import type { MessagingService } from './service'
 
 export const WhatsAppStatusSchema = t.Object({
   /**
@@ -127,6 +128,66 @@ export const whatsappOperations = (gateway: WhatsAppGateway | undefined) => {
       },
     }),
   }
+}
+
+/**
+ * DSH-1: the gateway's state for the dashboard, giving up after `timeoutMs`
+ * (`unreachable`) so a slow gateway never holds the page up.
+ */
+export function gatewayState(gateway: WhatsAppGateway | undefined, timeoutMs = 1000) {
+  return async (): Promise<WhatsAppStatus['state']> => {
+    if (!gateway) return 'not_configured'
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<'unreachable'>((resolve) => {
+      timer = setTimeout(() => resolve('unreachable'), timeoutMs)
+    })
+    try {
+      return await Promise.race([gateway.status().then((s) => s.state), timeout])
+    } catch {
+      return 'unreachable'
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+}
+
+/** DSH-1, ADR 0008: failed messages of the last days, for owner and staff (linked from the dashboard). */
+export const messageOperations = (messaging: Pick<MessagingService, 'recentFailures'>) => ({
+  failed: defineOperation({
+    name: 'messages.failed',
+    description:
+      'WhatsApp messages that failed for good in the last 7 days, newest first: type, recipient phone, text (secrets masked), attempts and the last error. Up to 100; total counts them all.',
+    method: 'GET',
+    path: '/admin/messages/failed',
+    roles: ['owner', 'staff'],
+    destructive: false,
+    input: t.Object({}),
+    response: t.Object({
+      since: t.String(),
+      days: t.Number(),
+      total: t.Number(),
+      items: t.Array(
+        t.Object({
+          id: t.Number(),
+          type: t.String(),
+          to: t.String(),
+          body: t.String(),
+          attempts: t.Number(),
+          lastError: t.Union([t.String(), t.Null()]),
+          createdAt: t.String(),
+        }),
+      ),
+    }),
+    handler: () => messaging.recentFailures(),
+  }),
+})
+
+export const messageRoutes = (
+  messaging: Pick<MessagingService, 'recentFailures'>,
+  ops: Operations,
+) => {
+  const op = messageOperations(messaging)
+  return new Elysia().get(op.failed.path, ...ops.route(op.failed))
 }
 
 export const whatsappRoutes = (gateway: WhatsAppGateway | undefined, ops: Operations) => {

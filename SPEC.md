@@ -343,6 +343,7 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
   - WhatsApp gateway status
   - this week's coach hours
   - active Members by type
+  - Note (T34): one call, `dashboard.overview` (`GET /admin/dashboard`, owner and staff, an MCP tool). Each count comes from the same service call, with the same filter, as the list it links to, and a test checks every pair. Unpaid is every issued invoice with a balance (overdue ones included) and shows what is left to pay; overdue is the subset past its due date. Sessions needing cover are those the week grid flags, this club week and next. Attendance without a valid membership links to a new list (`/admin/attendance/uncovered`, newest session first, each row opening the Member). Failed messages are those that failed in the last 7 days (`messages.failed`, `GET /admin/messages/failed`, a new list at `/admin/messages` with recipient, text, time and error): a failed message is final and cannot be dismissed, so an all-time count would never go down. The gateway state is shown to staff too; only the owner gets the link to the WhatsApp page, and the page warns whenever the state is not `working`. The dashboard waits at most 1 second for the gateway, then shows it as not responding. Active Members are counted per membership type, archived types only while someone holds them; a Member with two types counts in both. Coach hours are this club week's report totals, with sessions paid 0 for want of a rate called out.
 
 ### mcp
 

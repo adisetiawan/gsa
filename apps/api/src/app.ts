@@ -14,6 +14,8 @@ import { coachPayRoutes } from './modules/coach-pay/operations'
 import { createPayService } from './modules/coach-pay/pay'
 import { createRatesService } from './modules/coach-pay/rates'
 import { createCoachSummaries, createPayReport } from './modules/coach-pay/report'
+import { dashboardRoutes } from './modules/dashboard/operations'
+import { createDashboard } from './modules/dashboard/service'
 import { createAccountAdmin } from './modules/identity/admin-service'
 import { accountRoutes } from './modules/identity/operations'
 import { createOtpService, createPinFlows } from './modules/identity/otp'
@@ -27,7 +29,7 @@ import { createMembersService } from './modules/members/service'
 import { membershipRoutes } from './modules/memberships/operations'
 import { createMembershipsService } from './modules/memberships/service'
 import type { WhatsAppGateway } from './modules/messaging/gateway'
-import { whatsappRoutes } from './modules/messaging/operations'
+import { gatewayState, messageRoutes, whatsappRoutes } from './modules/messaging/operations'
 import type { WhatsAppSender } from './modules/messaging/sender'
 import { createMessagingService } from './modules/messaging/service'
 import { createOutboxWorker } from './modules/messaging/worker'
@@ -266,6 +268,20 @@ export const buildApp = ({
       if (queued > 0) console.info(`[coach-pay] ${queued} weekly summary(ies) queued`)
     },
   )
+  // DSH-1: the admin home page, reading each list's own service.
+  const dashboard = createDashboard({
+    clock,
+    timezone: () => settings.getAll().timezone,
+    members,
+    holdersOf: (typeId) => memberships.holdersOf(typeId),
+    membershipTypes,
+    scheduling,
+    invoices,
+    credits,
+    messaging,
+    payReport,
+    gatewayState: gatewayState(gateway),
+  })
   jobs.registerJob('identity.cleanup', { daily: '03:00' }, () => {
     identity.purgeExpiredSessions()
     otp.purge()
@@ -295,6 +311,8 @@ export const buildApp = ({
     .use(identityRoutes(identity, pins, registration, { trustProxy }))
     .use(settingsRoutes(settings, operations))
     .use(whatsappRoutes(gateway, operations))
+    .use(messageRoutes(messaging, operations))
+    .use(dashboardRoutes(dashboard, operations))
     .use(accountRoutes(accountAdmin, operations))
     .use(catalogRoutes(catalog, membershipTypes, operations))
     .use(skillRoutes(skills, operations))
@@ -354,6 +372,7 @@ export const buildApp = ({
     pay,
     payReport,
     coachSummaries,
+    dashboard,
   }
 }
 

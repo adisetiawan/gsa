@@ -128,6 +128,13 @@ Migrations run when the app starts, with foreign keys off while they run; the ap
 - **Jam mingguan** (the first tab under **Pelatih**) shows each coach's completed sessions, hours and pay for a Monday–Sunday week, by class type. It opens on this week; use **‹** for last week, the one to pay. Sessions marked **tanpa tarif** were paid 0: set the rate under **Tarif**, then edit those sessions. **Unduh CSV** downloads the week shown, for a spreadsheet.
 - Every Monday at 08:00 each coach who taught last week gets a WhatsApp summary of their sessions, hours and pay. Each coach gets it once per week; if the server was down at 08:00, it goes out when the server is back. Changes made after Monday do not send it again, so tell the coach yourself.
 
+## Dashboard
+
+- **Dasbor** is where the owner and staff land. Each number opens the list it counts: **Pendaftaran baru**, **Sesi perlu pengganti** (this week and next, on the schedule), **tagihan belum lunas** and **tagihan terlambat** (with what is left to pay), **Hadir tanpa membership**, **Pesan gagal**, **Jam pelatih minggu ini**, and active Members per membership type (a Member with two types counts in both).
+- A red box at the top means WhatsApp is not connected: messages wait in the queue. The owner fixes it from **Buka WhatsApp**; staff should tell the owner.
+- **Hadir tanpa membership** lists Members marked present with nothing covering the class. Assign a Membership or pack that covers that day, or correct the attendance; either clears it.
+- **Pesan gagal** lists WhatsApp messages from the last 7 days that could not be sent, with the reason (for example, a number not on WhatsApp). They are not sent again: correct the phone number, and reach the person another way if it matters.
+
 ## Accounts and invites
 
 - Admins add people under **Akun**. The new Account gets a WhatsApp invite with a link to `APP_URL/invite` and a code valid for 72 hours, so `APP_URL` must be the address people actually open.

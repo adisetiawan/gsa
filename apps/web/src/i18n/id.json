@@ -903,5 +903,32 @@
     "empty": "Belum ada sesi yang selesai minggu ini.",
     "noRate": "tanpa tarif",
     "csv": "Unduh CSV"
+  },
+  "dashboard": {
+    "loadFailed": "Tidak dapat dimuat.",
+    "gatewayDown": "WhatsApp tidak terhubung ({state}): pesan menunggu di antrean.",
+    "openWhatsapp": "Buka WhatsApp",
+    "tellOwner": "Beri tahu pemilik.",
+    "pending": "Pendaftaran baru",
+    "cover": "Sesi perlu pengganti",
+    "thisWeek": "minggu ini",
+    "nextWeek": "minggu depan",
+    "unpaid": "1 tagihan belum lunas | {n} tagihan belum lunas",
+    "overdue": "1 tagihan terlambat | {n} tagihan terlambat",
+    "uncovered": "Hadir tanpa membership",
+    "uncoveredIntro": "Member yang ditandai hadir tanpa Membership atau sesi paket yang menanggung kelasnya. Berikan yang menanggung hari itu, atau perbaiki absensinya.",
+    "uncoveredEmpty": "Tidak ada yang hadir tanpa membership.",
+    "failedMessages": "Pesan gagal",
+    "failedIntro": "Pesan WhatsApp yang gagal terkirim dalam {days} hari terakhir, terbaru dulu. Pesan ini tidak dikirim ulang; hubungi orangnya dengan cara lain bila perlu.",
+    "failedEmpty": "Tidak ada pesan gagal.",
+    "coachHours": "Jam pelatih minggu ini",
+    "hours": "{n} jam",
+    "unrated": "1 sesi belum ada tarif | {n} sesi belum ada tarif",
+    "byType": "Member aktif per jenis membership",
+    "byTypeNote": "Member dengan dua jenis dihitung di keduanya.",
+    "noTypes": "Belum ada jenis membership.",
+    "archived": "diarsipkan",
+    "back": "‹ Dasbor",
+    "showing": "Menampilkan {shown} dari {total}."
   }
 }

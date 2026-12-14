@@ -28,6 +28,7 @@ const MemberProgress = () => import('@/views/progress/MemberProgressView.vue')
 
 /** Built pages by route name; every other nav item shows the placeholder until its task lands. */
 const views: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = {
+  'admin.dashboard': () => import('@/views/admin/DashboardView.vue'),
   'admin.whatsapp': () => import('@/views/admin/WhatsAppView.vue'),
   'admin.accounts': () => import('@/views/admin/AccountsView.vue'),
   'admin.members': () => import('@/views/admin/MembersView.vue'),
@@ -153,6 +154,18 @@ export const routes: RouteRecordRaw[] = [
       name: 'admin.classes.memberships.detail',
       component: () => import('@/views/admin/classes/MembershipTypeFormView.vue'),
       meta: { title: 'membershipTypes.edit', roles: ['owner'] },
+    },
+    {
+      path: 'attendance/uncovered',
+      name: 'admin.uncovered',
+      component: () => import('@/views/admin/UncoveredView.vue'),
+      meta: { title: 'dashboard.uncovered' },
+    },
+    {
+      path: 'messages',
+      name: 'admin.messages',
+      component: () => import('@/views/admin/FailedMessagesView.vue'),
+      meta: { title: 'dashboard.failedMessages' },
     },
     {
       path: 'coaches/rates',

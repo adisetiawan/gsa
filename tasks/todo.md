@@ -587,7 +587,7 @@ Every task is done only when:
 
 ## Phase 6 — Dashboard, MCP and hardening
 
-- [ ] **T34: Admin dashboard** (DSH-1)
+- [x] **T34: Admin dashboard** (DSH-1)
   - Acceptance: every DSH-1 card, each with a count and a link to the filtered list.
   - "Unpaid and overdue invoices, with totals": `invoices.list({ status: 'issued' })` and `invoices.list({ overdue: true })` (T28) give the count and sums; link to `/admin/billing?status=issued` and `?status=overdue`.
   - "Failed messages" includes invoice messages and reminders (T31: types `invoice.issued`, `payment.dueReminder`, `payment.overdue`) and the weekly coach summary (T33: `coach.weeklySummary`).
@@ -596,6 +596,12 @@ Every task is done only when:
   - "Sessions that need cover" are scheduled sessions with a non-empty `onLeave` (T27); `coachesOnLeave(db, ids)` in `scheduling/leave.ts` answers it for many sessions at once, and the week grid (`/admin/schedule?week=`) is the list to link to.
   - Verify: integration test of the overview query; manual check against seed data.
   - Files: `modules/dashboard/*`, `apps/web/src/routes/admin/index.vue`
+  - Notes (done 2026-12-14):
+    - **Files:** `modules/dashboard/{service,operations}.ts` and `dashboard.test.ts`; `messaging/service.ts` gains `recentFailures(limit)` (window `FAILED_WINDOW_DAYS` = 7); `messaging/operations.ts` gains `gatewayState(gateway, timeoutMs)` (the only gateway call, still inside messaging) and `messages.failed`; `app.ts` wires both. Web: `views/admin/DashboardView.vue` (the Dashboard tab, which was a placeholder), `UncoveredView.vue` (`admin.uncovered`, `/admin/attendance/uncovered`), `FailedMessagesView.vue` (`admin.messages`, `/admin/messages`), `Dashboard.test.ts`; i18n `dashboard.*`. `layouts/AppLayout.test.ts`: the "more" sheet test now waits for the lazily loaded page with `vi.waitFor` (same assertion); it failed on the last commit too, under machine load.
+    - **API:** `dashboard.overview` (`GET /admin/dashboard`) and `messages.failed` (`GET /admin/messages/failed`), owner and staff, both MCP tools. No message type added; no schema change.
+    - **Decisions within the spec:** see the SPEC note under DSH-1. In short: every count is its list's own total, tested pair by pair; failed messages over a 7-day window; the gateway state is visible to staff, the link owner-only; a 1-second gateway wait; archived membership types only while held; zero counts shown in grey, waiting ones in amber, overdue and failed in red.
+    - **Verified in the browser** at 375×812 against the real API as owner, with a stopped gateway: the warning with "Buka WhatsApp"; 2 new registrations; 1 session needing cover this week and 1 next; 2 unpaid invoices (Rp 450.000) and 1 overdue (Rp 150.000); 1 attendance without a membership; 1 failed message; 1,5 coach hours; Bulanan 1 and Gratis 1. Each link opened a list with the same items: the two pending Members, the overdue invoice, Ayu's 07.00 session, and the failed invoice message with its error. As staff the warning said "Beri tahu pemilik." and the WhatsApp card was not a link.
+    - **Mutation checks:** 22 mutations. Survivors led to test data that tells the variants apart: a session this week with no leave, a part-paid invoice, an active type nobody holds and an archived type someone does, two uncovered attendances, a failure whose time order differs from its id order, a paging test, and a club-week case where UTC is still on Sunday. The dashboard's own "scheduled" check was removed as redundant: the grid only sets `onLeave` on scheduled sessions. Two equivalent mutants are kept: dropping `status: 'active'` from the per-type count (holding an unexpired Membership keeps a Member active), and the id tie-break between messages queued at the same instant (SQLite's order for ties cannot be pinned in a test; the tie-break keeps it stable).
 
 - [ ] **T35: MCP transport and API tokens** (MCP-1, MCP-2, MCP-4, MCP-5)
   - Acceptance:
@@ -604,6 +610,7 @@ Every task is done only when:
     - `confirm` guard on destructive tools.
     - Audit entries with `source = mcp`.
     - Paginated list tools.
+    - T34 added `dashboard.overview` and `messages.failed` as MCP tools (owner and staff); a staff token should see both.
   - Verify:
     - Tested with the MCP Inspector: a staff token can list invoices and record a payment, but is denied rate changes.
     - Integration tests confirm the parity test still passes.
@@ -611,6 +618,7 @@ Every task is done only when:
 
 - [ ] **T36: E2E smoke suite**
   - Acceptance: Playwright flows from the SPEC Testing strategy, run against `compose.test.yml` with the fake sender enabled.
+  - Admins now land on the dashboard (T34), which waits up to 1 second for the WhatsApp gateway; a stopped or missing gateway shows a warning at the top.
   - Verify: `bun run e2e` passes locally and in CI.
   - Files: `e2e/*`, `deploy/compose.test.yml`
 
