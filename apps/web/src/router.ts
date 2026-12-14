@@ -40,6 +40,7 @@ const views: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = 
   'coach.leave': () => import('@/views/coach/LeaveView.vue'),
   schedule: () => import('@/views/holder/ScheduleView.vue'),
   home: () => import('@/views/holder/HomeView.vue'),
+  invoices: () => import('@/views/holder/InvoicesView.vue'),
 }
 
 /** An area: one page per nav item, plus pages reached from them (`extra`). */
@@ -248,6 +249,12 @@ export const routes: RouteRecordRaw[] = [
       name: 'holder.progress',
       component: () => import('@/views/holder/ProgressView.vue'),
       meta: { title: 'progress.title' },
+    },
+    {
+      path: 'invoices/:id',
+      name: 'holder.invoice',
+      component: () => import('@/views/holder/InvoiceView.vue'),
+      meta: { title: 'nav.invoices' },
     },
     {
       path: 'members/:id',

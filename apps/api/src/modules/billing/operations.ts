@@ -29,24 +29,24 @@ export const InvoiceSummarySchema = t.Object({
   overdue: t.Boolean(),
   createdAt: t.String(),
 })
+const LineSchema = t.Object({
+  id: t.String(),
+  kind: t.Union([
+    t.Literal(LINE_KINDS[0]),
+    t.Literal(LINE_KINDS[1]),
+    t.Literal(LINE_KINDS[2]),
+    t.Literal(LINE_KINDS[3]),
+  ]),
+  description: t.String(),
+  member: t.Union([Ref, t.Null()]),
+  membershipId: t.Union([t.String(), t.Null()]),
+  amount: t.Number(),
+})
+
 export const InvoiceDetailSchema = t.Composite([
   InvoiceSummarySchema,
   t.Object({
-    lines: t.Array(
-      t.Object({
-        id: t.String(),
-        kind: t.Union([
-          t.Literal(LINE_KINDS[0]),
-          t.Literal(LINE_KINDS[1]),
-          t.Literal(LINE_KINDS[2]),
-          t.Literal(LINE_KINDS[3]),
-        ]),
-        description: t.String(),
-        member: t.Union([Ref, t.Null()]),
-        membershipId: t.Union([t.String(), t.Null()]),
-        amount: t.Number(),
-      }),
-    ),
+    lines: t.Array(LineSchema),
     payments: t.Array(
       t.Object({
         id: t.String(),
@@ -284,14 +284,82 @@ export const creditOperations = (credits: CreditsService) => ({
   }),
 })
 
+/** BIL-9: a holder's own invoices and packs. Not MCP tools: holders are not admins. */
+export const holderBillingOperations = (
+  service: InvoicesService,
+  credits: CreditsService,
+  today: () => string,
+) => ({
+  mine: defineOperation({
+    name: 'invoices.mine',
+    description:
+      'The signed-in Account’s invoices (not drafts), newest first, with the balance left to pay.',
+    method: 'GET',
+    path: '/invoices',
+    roles: ['holder'],
+    destructive: false,
+    input: t.Object({}),
+    response: t.Object({ items: t.Array(InvoiceSummarySchema), balance: t.Number() }),
+    handler: ({ actor }) => service.mine(actor.accountId),
+  }),
+
+  getMine: defineOperation({
+    name: 'invoices.getMine',
+    description: 'One of the signed-in Account’s invoices, with its lines and payments.',
+    method: 'GET',
+    path: '/invoices/one',
+    roles: ['holder'],
+    destructive: false,
+    input: t.Object({ id: Id }),
+    response: t.Composite([
+      InvoiceSummarySchema,
+      t.Object({
+        lines: t.Array(LineSchema),
+        payments: t.Array(
+          t.Object({ id: t.String(), amount: t.Number(), paidOn: t.String(), method: t.String() }),
+        ),
+      }),
+    ]),
+    handler: ({ actor, input }) => service.getMine(actor.accountId, input.id),
+  }),
+
+  credits: defineOperation({
+    name: 'credits.mine',
+    description: 'The signed-in Account’s packs still to use, with each Member and credits left.',
+    method: 'GET',
+    path: '/invoices/credits',
+    roles: ['holder'],
+    destructive: false,
+    input: t.Object({}),
+    response: t.Object({
+      items: t.Array(
+        t.Object({
+          membershipId: t.String(),
+          member: Ref,
+          name: t.String(),
+          startDate: t.String(),
+          endDate: t.String(),
+          left: t.Number(),
+        }),
+      ),
+    }),
+    handler: ({ actor }) => ({ items: credits.forAccount(actor.accountId, today()) }),
+  }),
+})
+
 export const billingRoutes = (
   service: InvoicesService,
   credits: CreditsService,
   ops: Operations,
+  today: () => string,
 ) => {
   const op = billingOperations(service)
   const cr = creditOperations(credits)
+  const own = holderBillingOperations(service, credits, today)
   return new Elysia()
+    .get(own.mine.path, ...ops.route(own.mine))
+    .get(own.getMine.path, ...ops.route(own.getMine))
+    .get(own.credits.path, ...ops.route(own.credits))
     .get(cr.list.path, ...ops.route(cr.list))
     .get(cr.uncovered.path, ...ops.route(cr.uncovered))
     .get(op.list.path, ...ops.route(op.list))

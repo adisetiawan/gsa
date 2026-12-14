@@ -532,7 +532,7 @@ Every task is done only when:
     - **Verified in the browser** at 375×812 against the real API: Ayu had an 8-session pack and a stricter 4-session pack ending sooner. Present on 11 December and absent on 12 December both came from the 4-session pack: the member page showed "Sisa 8 dari 8 sesi" and "Sisa 2 dari 4 sesi". Both pack invoices showed under Tagihan (Rp 400.000 and Rp 220.000, due 20 Dec). Zahra, with no cover for Group, was flagged for both sessions in `credits.uncovered`.
     - **Mutation checks:** 40 mutations on `credits.ts`. Survivors led to two tests with two Members (each Member's credit and flag are their own; completing a session settles only its own marks; assigning one Member a pack leaves another's flag) and to dropping the redundant status filter in `onChanged`. One equivalent mutant is kept: the `pack` kind filter in `pickPack`, because a covering period Membership has already returned.
 
-- [ ] **T31: Holder billing view and invoice reminders** (BIL-9, BIL-10)
+- [x] **T31: Holder billing view and invoice reminders** (BIL-9, BIL-10)
   - Acceptance:
     - Holder sees invoices, lines, balance and pack credits remaining.
     - "Invoice issued" message.
@@ -541,6 +541,15 @@ Every task is done only when:
     - Subscribe to `invoice.issued` (T28, `{ invoiceId, accountId }`, emitted inside the issuing transaction) for the "invoice issued" message. The billing run (T29) issues many at 00:30 and assignment invoices come with `memberships.assign`; both emit it. Run-made invoices have `created_by` null. Status is derived (`statusOf` in `invoices.ts`): remind only `issued` invoices with a balance, which already excludes paid and void ones.
   - Verify: test that a holder sees only their own invoices; job run-twice test; paid invoices get no reminders.
   - Files: `modules/billing/jobs.ts`, `apps/web/src/routes/holder/invoices*`
+  - Notes (done 2026-12-14):
+    - **Files:** `modules/billing/jobs.ts` (`reminderFor`, the rule; `createInvoiceMessages` with `onIssued` and `remind`) and `jobs.test.ts`; `invoices.ts` gains `mine` and `getMine`; `credits.ts` gains `forAccount`; `operations.ts` gains `holderBillingOperations` (`GET /invoices`, `/invoices/one`, `/invoices/credits`); `app.ts` subscribes to `invoice.issued` in the transaction and registers `billing.remind` (daily 09:00). Web: `views/holder/InvoicesView.vue` (the Invoices tab, which was a placeholder) and `InvoiceView.vue` (`/invoices/:id`), with `HolderBilling.test.ts`. The notice tests' outbox now reads only session messages.
+    - **API:** three holder operations, not MCP tools. No message type added: the three templates were already in `messaging/templates.ts`.
+    - **Decisions within the spec:** see the SPEC notes under BIL-9 and BIL-10. In short: holders see issued, paid and void invoices but never drafts; payments show without who recorded them; reminders at 09:00 club time; "before" only for an invoice issued before its window; a due date moved by staff restarts the reminders; downtime is caught up once per occasion; amounts in messages are what is left to pay.
+    - **Verified in the browser** at 375×812 against the real API as holder Ibu Sari:
+      - The Invoices tab showed Rp 819.355 left to pay: an overdue uniform invoice in red, a prorated monthly invoice, and a pack invoice with Rp 250.000 left. Zahra's pack showed 8 sessions until 8 Jan 2027. Neither the draft nor Pak Tono's invoice appeared.
+      - The pack invoice page showed its line, totals and the BCA transfer. Pak Tono's invoice link answered "Tagihan ini tidak ditemukan".
+      - The outbox held one "invoice issued" message per issued invoice, each to the right phone with its link; the draft sent none.
+    - **Mutation checks:** 27 mutations. Survivors led to tests for the job's count, ordering by issue date, and a later failure in the issuing transaction removing the message. One check was dropped as redundant (`daysBefore > 0`). Three equivalent mutants are kept: `<` vs `<=` after the due-day return; the due-date filter in the query (an optimisation); and passing `tx` to `enqueue` (one SQLite connection, so it rolls back either way, as the test shows).
 
 - [ ] **T32: Coach rates and pay rows** (PAY-1, PAY-2)
   - Acceptance:
@@ -567,6 +576,8 @@ Every task is done only when:
 
 - [ ] **T34: Admin dashboard** (DSH-1)
   - Acceptance: every DSH-1 card, each with a count and a link to the filtered list.
+  - "Unpaid and overdue invoices, with totals": `invoices.list({ status: 'issued' })` and `invoices.list({ overdue: true })` (T28) give the count and sums; link to `/admin/billing?status=issued` and `?status=overdue`.
+  - "Failed messages" includes invoice messages and reminders (T31: types `invoice.issued`, `payment.dueReminder`, `payment.overdue`).
   - "Attendances without a valid membership": `credits.uncovered(limit)` (T30) returns `{ items, total }`, newest session first; there is no list page yet, so link to one or add it here.
   - "Sessions that need cover" are scheduled sessions with a non-empty `onLeave` (T27); `coachesOnLeave(db, ids)` in `scheduling/leave.ts` answers it for many sessions at once, and the week grid (`/admin/schedule?week=`) is the list to link to.
   - Verify: integration test of the overview query; manual check against seed data.

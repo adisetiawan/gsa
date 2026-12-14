@@ -3,6 +3,7 @@ import { Elysia, status } from 'elysia'
 import { createBillingRun, periodToRun } from './modules/billing/billing-run'
 import { createCreditsService } from './modules/billing/credits'
 import { createInvoicesService } from './modules/billing/invoices'
+import { createInvoiceMessages } from './modules/billing/jobs'
 import { billingRoutes } from './modules/billing/operations'
 import { createMembershipTypes } from './modules/catalog/membership-types'
 import { catalogRoutes } from './modules/catalog/operations'
@@ -217,6 +218,23 @@ export const buildApp = ({
     const issued = billingRun.run(period)
     console.info(`[billing] period ${period}: ${issued} invoice(s) issued`)
   })
+  // BIL-10: the "invoice issued" message commits with the invoice; reminders go out at 09:00.
+  const invoiceMessages = createInvoiceMessages({
+    db,
+    messaging,
+    clubName: () => settings.getAll().clubName,
+    appUrl,
+    money: () => settings.getAll(),
+    daysBefore: () => settings.getAll().paymentReminderDaysBefore,
+    everyDays: () => settings.getAll().overdueReminderEveryDays,
+  })
+  events.on('invoice.issued', (e, { tx }) => invoiceMessages.onIssued(tx, e.invoiceId), {
+    phase: 'inTransaction',
+  })
+  jobs.registerJob('billing.remind', { daily: '09:00' }, ({ slot, timezone }) => {
+    const queued = invoiceMessages.remind(fromUtc(slot, timezone).date)
+    if (queued > 0) console.info(`[billing] ${queued} payment reminder(s) queued`)
+  })
   jobs.registerJob('identity.cleanup', { daily: '03:00' }, () => {
     identity.purgeExpiredSessions()
     otp.purge()
@@ -254,7 +272,14 @@ export const buildApp = ({
     .use(schedulingRoutes(scheduling, assignment, cloner, notices, operations))
     .use(attendanceRoutes(attendance, members, operations))
     .use(leaveRoutes(leave, operations))
-    .use(billingRoutes(invoices, credits, operations))
+    .use(
+      billingRoutes(
+        invoices,
+        credits,
+        operations,
+        () => fromUtc(clock.now(), settings.getAll().timezone).date,
+      ),
+    )
     .use(
       memberRoutes(
         members,
@@ -292,6 +317,7 @@ export const buildApp = ({
     invoices,
     billingRun,
     credits,
+    invoiceMessages,
   }
 }
 

@@ -1,5 +1,5 @@
 import { addDays, fromUtc, isLocalDate } from '@gsa/shared'
-import { and, asc, desc, eq, inArray, like, or, type SQL, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, like, ne, or, type SQL, sql } from 'drizzle-orm'
 import type { Clock } from '../../platform/clock'
 import type { Db } from '../../platform/db'
 import { AppError } from '../../platform/errors'
@@ -293,6 +293,38 @@ export function createInvoicesService({
 
   return {
     get: detail,
+
+    /**
+     * BIL-9: an Account's own invoices for its holder: issued, paid and void
+     * (drafts are staff work), newest first, with what is left to pay.
+     */
+    mine(accountId: string) {
+      const on = today()
+      const items = rows(and(eq(invoices.accountId, accountId), ne(invoices.state, 'draft')))
+        .orderBy(desc(invoices.issueDate), desc(invoices.createdAt), desc(invoices.id))
+        .all()
+        .map((r) => view(r, on))
+      const balance = items
+        .filter((i) => i.status === 'issued')
+        .reduce((sum, i) => sum + i.balance, 0)
+      return { items, balance }
+    },
+
+    /** BIL-9: one of them, with lines and payments; another Account's, or a draft, is not found. */
+    getMine(accountId: string, id: string) {
+      const row = one(id)
+      if (row.account.id !== accountId || row.status === 'draft') throw noInvoice()
+      const { members: _family, payments: paid, ...invoice } = detail(id)
+      return {
+        ...invoice,
+        payments: paid.map(({ id: paymentId, amount, paidOn, method }) => ({
+          id: paymentId,
+          amount,
+          paidOn,
+          method,
+        })),
+      }
+    },
 
     /** BIL-1: a page of invoices, newest first (overdue: oldest due first), and the page's sums without void ones. */
     list(filter: InvoiceFilter = {}) {

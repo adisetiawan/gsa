@@ -94,7 +94,7 @@ async function setup() {
   const outbox = () =>
     h.sqlite
       .query(
-        'select type, to_phone as "to", body, target, occurrence from outbound_messages order by id',
+        `select type, to_phone as "to", body, target, occurrence from outbound_messages where type like 'session.%' order by id`,
       )
       .all() as { type: string; to: string; body: string; target: string; occurrence: string }[]
   return {

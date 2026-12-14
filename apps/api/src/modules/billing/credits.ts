@@ -282,6 +282,35 @@ export function createCreditsService({
     },
 
     /**
+     * BIL-9: an Account's packs still to use (not ended by `today`), with
+     * their Member and credits left; soonest end first.
+     */
+    forAccount(accountId: string, today: string) {
+      return db
+        .select({
+          membershipId: memberships.id,
+          member: { id: members.id, name: members.name },
+          name: membershipTypes.name,
+          startDate: memberships.startDate,
+          endDate: memberships.endDate,
+          left: leftOf,
+        })
+        .from(memberships)
+        .innerJoin(membershipTypes, eq(membershipTypes.id, memberships.membershipTypeId))
+        .innerJoin(members, eq(members.id, memberships.memberId))
+        .where(
+          and(
+            eq(members.accountId, accountId),
+            eq(membershipTypes.kind, 'pack'),
+            gte(memberships.endDate, today),
+          ),
+        )
+        .orderBy(asc(memberships.endDate), asc(members.name), asc(memberships.id))
+        .all()
+        .map((p) => ({ ...p, endDate: p.endDate ?? p.startDate }))
+    },
+
+    /**
      * BIL-7: flagged attendance (`attended_without_membership`), newest
      * session first, with how many there are (the dashboard's count, T34).
      */

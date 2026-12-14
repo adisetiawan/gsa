@@ -302,10 +302,14 @@ Each requirement has an ID (`MOD-n`) that tasks refer to.
 
   An invoice has 1–50 lines, each with a description (1–200 characters, trimmed). Editing replaces the lines and/or changes the due date; an issued invoice's new total cannot fall below what has been paid. Paid and void invoices cannot change (409 `invoice_paid`, `invoice_void`). Voiding is final; a paid invoice cannot be voided, a partly paid one can. Operations (owner and staff, all MCP tools): `invoices.list` (status, overdue, Account, search by number, name or phone; newest first, overdue oldest due first; paged, with the count and sums of every match), `invoices.get`, `invoices.create` (draft, or `issue: true`), `invoices.update`, `invoices.issue`, `invoices.void` (destructive) and `invoices.pay`. Issuing emits `invoice.issued` (`invoiceId`, `accountId`) for the message (BIL-10).
 - BIL-9: Holders see their Account's invoices, lines and balances, and their pack credits remaining.
+
+  The Invoices tab (`/invoices`) shows what is left to pay (unpaid issued invoices), each pack still usable (not past its end date) with its Member and sessions left, soonest end first, and the invoices: issued, paid and void, newest issue date first. Drafts are staff work and never shown. An invoice's page (`/invoices/:id`, the link in the messages) shows its lines, total, paid, balance and payments (date, method, amount; not who recorded them). Another Account's invoice, or a draft, is not found (404). Operations, for the `holder` role and not MCP tools: `invoices.mine`, `invoices.getMine`, `credits.mine`.
 - BIL-10: Invoice messages:
   - An "invoice issued" WhatsApp message is sent when an invoice is issued.
   - A due reminder is sent `payment_reminder_days_before` days before the due date, and on the due date.
   - An overdue reminder is sent every `overdue_reminder_every_days` days while the invoice is unpaid.
+
+  Messages go to the Account's phone, with the amount left to pay and a link to the invoice's page. The "invoice issued" message is queued in the issuing transaction (manual, billing run, assignment), so a failed issue sends nothing; a total of 0 is paid on issue and sends none. Reminders come from a daily job at 09:00 club time for issued invoices with a balance (never drafts, paid or void ones). "Before" is sent once, from `payment_reminder_days_before` days ahead up to the day before; only for an invoice issued before that window opened, since a later one has just had its "issued" message, and never when the setting is 0. "Due" is sent on the due date. "Overdue" is sent the day after the due date, then every `overdue_reminder_every_days` days. Each is deduped in the outbox per invoice, due date and occasion, so running the job twice sends nothing twice, a day missed through downtime is caught up once, and a due date moved by staff starts its reminders afresh.
 
 ### coach-pay
 

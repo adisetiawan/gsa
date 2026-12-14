@@ -859,5 +859,16 @@
         "memberId": "Rincian {n}: Anggota itu bukan dari keluarga ini."
       }
     }
+  },
+  "holderBilling": {
+    "toPay": "Sisa yang perlu dibayar",
+    "allPaid": "Semua tagihan lunas. Terima kasih!",
+    "packs": "Sisa sesi paket",
+    "validUntil": "Berlaku sampai {date}",
+    "sessionsLeft": "sesi",
+    "list": "Daftar tagihan",
+    "empty": "Belum ada tagihan.",
+    "howToPay": "Bayar di klub atau sesuai petunjuk klub; staf akan mencatat pembayaran Anda di sini.",
+    "voidNote": "Tagihan ini dibatalkan dan tidak perlu dibayar."
   }
 }

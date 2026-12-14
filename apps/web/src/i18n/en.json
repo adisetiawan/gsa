@@ -859,5 +859,16 @@
         "memberId": "Line {n}: that Member is not in this family."
       }
     }
+  },
+  "holderBilling": {
+    "toPay": "Left to pay",
+    "allPaid": "Everything is paid. Thank you!",
+    "packs": "Pack sessions",
+    "validUntil": "Valid until {date}",
+    "sessionsLeft": "left",
+    "list": "Invoices",
+    "empty": "No invoices yet.",
+    "howToPay": "Pay at the club or as the club has told you; staff record your payment here.",
+    "voidNote": "This invoice was cancelled and does not need paying."
   }
 }
