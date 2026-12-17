@@ -45,6 +45,7 @@ vi.mock('@/api/client', () => ({
         },
       },
       admin: {
+        dashboard: Object.assign(() => {}, { get: async () => ({ data: null, error: null }) }),
         'class-types': Object.assign(() => {}, { get: fake.types }),
         'membership-types': Object.assign(() => {}, {
           get: fake.list,

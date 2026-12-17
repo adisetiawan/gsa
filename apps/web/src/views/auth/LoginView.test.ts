@@ -24,6 +24,9 @@ vi.mock('@/api/client', () => ({
           get: async () => ({ data: { state: 'not_configured', account: null }, error: null }),
         }),
         // The admin page a signed-in owner may land on.
+        dashboard: Object.assign(() => {}, {
+          get: async () => ({ data: null, error: null }),
+        }),
         members: Object.assign(() => {}, {
           get: async () => ({
             data: { items: [], total: 0, counts: { pending: 0, active: 0, inactive: 0 } },

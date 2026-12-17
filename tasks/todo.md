@@ -641,7 +641,7 @@ Every task is done only when:
     - **Verified:** `bun run e2e` passes end-to-end (7/7) against a built image with the fake sender — including reading a real OTP code back through `/e2e/messages` and driving the actual Vue UI in Chromium. The seed was also verified directly (`seeded … GSA-0001 (Ayu)`, idempotent on re-run). `typecheck` and `lint` pass.
     - **Not verified:** the GitHub Actions `e2e` job itself (no remote/CI run here); the compose stack, Playwright and the seed were all exercised locally.
 
-- [ ] **T37: Security and performance pass**
+- [x] **T37: Security and performance pass**
   - Acceptance:
     - Every operation has an authorization test (checked by a script).
     - No secrets or PINs appear in logs.
@@ -649,6 +649,13 @@ Every task is done only when:
     - Load test at target volume: p95 under 200 ms; week grid under 1 s.
   - Verify: script output and load-test report saved to `docs/perf.md`.
   - Files: `scripts/check-authz-coverage.ts`, `docs/perf.md`
+  - Notes (done 2026-12-17):
+    - **Authorization coverage script:** `scripts/check-authz-coverage.ts` (`bun run check:authz`) builds the app, lists all 102 operations, and checks each is referenced by a test (by route path, Eden client call `admin.accounts.one.get(`, action name, or MCP tool name) in a file that also asserts a denial (403/401/forbidden/denied). It reports the gaps and exits non-zero; it is wired into CI after `bun run test`. It is a guardrail, not a proof — it catches operations with no test at all.
+    - **No secrets in logs:** audited every `console.*` in the API — only job counts, paths and error messages, never a PIN/OTP/token. The audit log redacts `pin|otp|token|secret|password|^code$|medical` (`platform/audit.ts`); the outbox masks secret placeholders; `create-owner` reads the PIN at a hidden prompt and never logs it.
+    - **Flaky test fixed (security-adjacent):** `identity/admin.test.ts` "phone change (IDN-8)" asserted `not.toContain(code)` on the audit JSON, which failed whenever the random 6-digit OTP collided with the phone number's digits. It now asserts the code key is redacted (`"[redacted]"`), the actual property, and is deterministic.
+    - **Dependency audit:** `bun audit` → 5 moderate advisories, all in build/test tooling (`minimatch` + `glob` via `@vue/test-utils`, `esbuild` via `drizzle-kit`/`vite`/`vue-router`), none in the deployed API or built SPA. Recorded in `docs/perf.md`.
+    - **Load test:** `scripts/load-test.ts` (400 × 20 concurrent) against the test container: `/api/health` p95 **7.2 ms**, week grid `/api/admin/sessions?week=` p95 **155.9 ms** — both under the 200 ms target, and the grid's API is well inside the 1 s page-load budget. Measured on the dev machine, not the target VPS; noted as indicative in the report.
+    - **Verified:** `lint`, `typecheck`, `bun run check:authz` (102/102) all pass; the flaky test passes on re-run; `docs/perf.md` holds the load-test and security findings.
 
 - [ ] **T38: Restore drill and runbook**
   - Acceptance: on a fresh host, the runbook steps restore the database from Litestream and re-pair WhatsApp; everything except avatars is intact.

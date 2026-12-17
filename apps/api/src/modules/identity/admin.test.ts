@@ -326,7 +326,11 @@ describe('phone change (IDN-8)', () => {
       before: { phone: '+6281200000003' },
       after: { phone: '+6285700001111' },
     })
-    expect(JSON.stringify(entry)).not.toContain(code)
+    // The audit redacts the code itself; the phone number legitimately shares
+    // digits with a 6-digit code, so assert the placeholder, not substring absence.
+    const audited = JSON.stringify(entry)
+    expect(audited).toContain('[redacted]')
+    expect(audited).not.toContain(`"code":"${code}"`)
   })
 
   test('a wrong code changes nothing', async () => {
