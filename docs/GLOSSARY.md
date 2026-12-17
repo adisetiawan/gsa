@@ -5,6 +5,7 @@
 - **Account holder** — the Account that owns Members: a parent (owns kid Members) and/or an adult (owns their own Member profile). One Account can own both.
 - **Siblings** — two or more _kid_ Members owned by the same Account.
 - **Role** — `owner`, `staff` (both "admin"), `coach`, `holder`. An Account can hold several.
+- **AI assistant** — a non-human actor that operates an admin Account (owner or staff) on that Account's behalf, with exactly that Account's roles and limits. It is not a Role and not a person.
 - **Class type** — admin-managed category of class (e.g. Group, Private 1-on-1, Trial, Free).
 - **Class** — a named offering of a class type (e.g. "Beginner Kids Group").
 - **Session** — one dated occurrence of a Class: date, start/end time, coaches, members. Every session is a concrete row.
