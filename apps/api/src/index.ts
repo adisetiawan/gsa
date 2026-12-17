@@ -13,6 +13,7 @@ const { app, jobs, outbox } = bootstrap({
   trustProxy: process.env.TRUST_PROXY === 'true',
   appUrl: process.env.APP_URL,
   uploadsDir: process.env.UPLOADS_DIR,
+  fakeSender: process.env.FAKE_SENDER === '1',
   waha:
     wahaUrl && wahaKey
       ? { url: wahaUrl, apiKey: wahaKey, session: process.env.WAHA_SESSION || undefined }

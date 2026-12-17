@@ -1,6 +1,8 @@
 import { join } from 'node:path'
 import { Elysia } from 'elysia'
 import { buildApp } from './app'
+import { e2eRoutes } from './modules/messaging/e2e'
+import { FakeSender } from './modules/messaging/sender'
 import { createWahaClient, type WahaConfig } from './modules/messaging/waha'
 import { type Clock, systemClock } from './platform/clock'
 import { openDatabase, runMigrations } from './platform/db'
@@ -19,6 +21,12 @@ export type ServerConfig = {
   appUrl?: string
   /** Avatars and other uploads (`UPLOADS_DIR`). */
   uploadsDir?: string
+  /**
+   * T36: run with a recording sender instead of WhatsApp, and expose the
+   * "sent" messages at `GET /e2e/messages` so the E2E suite can read OTP
+   * codes. For the test stack only; never set in production.
+   */
+  fakeSender?: boolean
 }
 
 /** Opens the database, applies migrations, then builds the app. */
@@ -27,6 +35,8 @@ export function bootstrap(config: ServerConfig) {
   runMigrations(handle.db)
   const clock = config.clock ?? systemClock
   const waha = config.waha ? createWahaClient(config.waha) : undefined
+  // T36: the fake sender records what would go out; /e2e/messages reads it back.
+  const fakeSender = config.fakeSender ? new FakeSender() : undefined
   const {
     app: api,
     mcp,
@@ -39,7 +49,7 @@ export function bootstrap(config: ServerConfig) {
     db: handle.db,
     clock,
     gateway: waha,
-    sender: waha,
+    sender: fakeSender ?? waha,
     trustProxy: config.trustProxy,
     appUrl: config.appUrl,
     uploadsDir: config.uploadsDir,
@@ -47,6 +57,7 @@ export function bootstrap(config: ServerConfig) {
   const app = new Elysia()
     .use(api)
     .use(mcp)
+    .use(fakeSender ? e2eRoutes(fakeSender) : new Elysia())
     .use(
       spaRoutes({
         publicDir: config.publicDir ?? join(import.meta.dir, '../public'),

@@ -626,11 +626,20 @@ Every task is done only when:
     - **Verified:** `mcp.test.ts` covers MCP-1…5 — initialize names the server; only Bearer tokens sign in (GET is 405); revoked/expired tokens stop at once; a token follows its Account's roles; the SPEC story (a staff token lists unpaid invoices and records a payment, and is denied `rates_setDefault`, with every call audited to the right token); confirm-required; and paging (default 50, cursor walks to the end, bad cursor/limit refused at that argument). The parity test still passes. The MCP-Inspector step from the acceptance criteria is exercised by the equivalent integration tests rather than the Inspector itself.
     - **Not verified in a browser:** the token UI at `/admin/ai` is covered by `ApiTokens.test.ts` but not checked against the dev server (no seeded admin to sign in here).
 
-- [ ] **T36: E2E smoke suite**
+- [x] **T36: E2E smoke suite**
   - Acceptance: Playwright flows from the SPEC Testing strategy, run against `compose.test.yml` with the fake sender enabled.
   - Admins now land on the dashboard (T34), which waits up to 1 second for the WhatsApp gateway; a stopped or missing gateway shows a warning at the top.
   - Verify: `bun run e2e` passes locally and in CI.
   - Files: `e2e/*`, `deploy/compose.test.yml`
+  - Notes (done 2026-12-17):
+    - **Fake sender (the enabler):** `server.ts` gains `fakeSender?: boolean` (from `FAKE_SENDER=1` in `index.ts`). When on, the app uses a `FakeSender` instead of WAHA and mounts `GET /e2e/messages?phone=` (`modules/messaging/e2e.ts`) before the SPA catch-all, so the suite reads the OTP codes, invites and reminders the app would have sent. It is never mounted in production.
+    - **Seed:** `apps/api/src/scripts/seed.ts` now builds a deterministic demo club (owner `+6281200000001`, staff `…02`, coach `…03`, holder `…04`, all PIN `1234`; the kid Member Ayu; period + pack membership types; a class; a level/category/skill; four sessions — one completed, one started-but-unmarked for the attendance flow, two upcoming; a period Membership that activates Ayu and issues her invoice). Idempotent: a second run finds the owner and stops.
+    - **Stack:** `deploy/compose.test.yml` runs just the app (no WAHA/Litestream/Caddy), with `FAKE_SENDER=1`, seeds on first boot (`command: … seed.ts && … index.ts`), and exposes `:3000`.
+    - **Suite:** `playwright.config.ts` (single worker, `testIdAttribute: 'data-test'`), `e2e/helpers.ts` (`login`, `otpFor` polling `/e2e/messages` for the newest 6-digit code, `freshPhone`) and `e2e/flows.spec.ts` — seven serial tests: the dashboard warning, then the six SPEC flows (register+approve, login+forgot PIN, build+clone a week, coach attendance, billing+mark paid, holder progress).
+    - **Runner + CI:** `bun run e2e` runs `e2e/run.sh` (compose up --build --wait, playwright, `down -v` on exit). CI adds an `e2e` job (`playwright install --with-deps chromium`, then `bun run e2e`), after `check`.
+    - **Decisions within the spec:** the fake sender records messages in memory and exposes them over a test-only route rather than writing secrets anywhere; `otpFor` takes the newest code because a fresh request supersedes an earlier one (IDN-4). The seed's `APP_URL` default (`localhost:5173`) appears in the one seeded invoice message; cosmetic only, since no flow clicks message links. The coach's "today" page is a placeholder, so the attendance flow goes to `/coach/schedule`.
+    - **Verified:** `bun run e2e` passes end-to-end (7/7) against a built image with the fake sender — including reading a real OTP code back through `/e2e/messages` and driving the actual Vue UI in Chromium. The seed was also verified directly (`seeded … GSA-0001 (Ayu)`, idempotent on re-run). `typecheck` and `lint` pass.
+    - **Not verified:** the GitHub Actions `e2e` job itself (no remote/CI run here); the compose stack, Playwright and the seed were all exercised locally.
 
 - [ ] **T37: Security and performance pass**
   - Acceptance:

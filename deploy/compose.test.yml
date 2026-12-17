@@ -1,0 +1,39 @@
+# E2E stack (T36): just the app, no WhatsApp, Litestream or Caddy. The fake
+# sender records messages (read back at /e2e/messages), and the database is
+# seeded with a demo club before the server starts.
+#   docker compose -f compose.test.yml up -d --build
+#   bun run e2e
+name: gsa-e2e
+
+services:
+  app:
+    image: gsa-app:test
+    build:
+      context: ..
+    environment:
+      FAKE_SENDER: "1"
+      DATABASE_PATH: /data/gsa.sqlite
+      PORT: "3000"
+      APP_URL: http://localhost:3000
+    # Seed a demo club on first boot, then serve.
+    command: ["sh", "-c", "bun apps/api/src/scripts/seed.ts && bun apps/api/src/index.ts"]
+    ports:
+      - "3000:3000"
+    volumes:
+      - data:/data
+      - uploads:/uploads
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "const r = await fetch('http://localhost:3000/api/health'); process.exit(r.ok ? 0 : 1)",
+        ]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+volumes:
+  data:
+  uploads:
