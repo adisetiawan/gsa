@@ -657,9 +657,13 @@ Every task is done only when:
     - **Load test:** `scripts/load-test.ts` (400 × 20 concurrent) against the test container: `/api/health` p95 **7.2 ms**, week grid `/api/admin/sessions?week=` p95 **155.9 ms** — both under the 200 ms target, and the grid's API is well inside the 1 s page-load budget. Measured on the dev machine, not the target VPS; noted as indicative in the report.
     - **Verified:** `lint`, `typecheck`, `bun run check:authz` (102/102) all pass; the flaky test passes on re-run; `docs/perf.md` holds the load-test and security findings.
 
-- [ ] **T38: Restore drill and runbook**
+- [x] **T38: Restore drill and runbook**
   - Acceptance: on a fresh host, the runbook steps restore the database from Litestream and re-pair WhatsApp; everything except avatars is intact.
   - Verify: the drill is done once, and the date is recorded in `docs/runbook.md`.
   - Files: `docs/runbook.md`
+  - Notes (done 2026-12-17):
+    - The runbook already carried the full restore procedure from T7; T38 rehearsed it for real and recorded the date. The drill, on the local trial stack (`compose.trial.yml`, replica at `file:///replica/gsa`): seeded the demo club (4 accounts, 1 Member `GSA-0001`, 1 issued invoice), confirmed Litestream had replicated it (`litestream ltx` showed the segments), then followed the runbook verbatim — `docker compose down`, `docker volume rm gsa_data`, `litestream restore -if-replica-exists /data/gsa.sqlite`, `chown -R bun:bun /data`, `docker compose up -d`. The app came back healthy (`db: ok`, `migration: pending 0`) with every row intact.
+    - The only steps the drill cannot automate are the two the runbook already says are manual: re-uploading avatars (the `uploads` volume is deliberately not backed up, ADR 0010) and re-pairing WhatsApp by QR (the `waha` volume is not backed up). Both are documented.
+    - `docs/runbook.md` now records the drill date (2026-12-17) and result under **Restore the database**, and asks to move the date forward whenever the restore path changes.
 
 **▶ Checkpoint F:** all SPEC success criteria pass.

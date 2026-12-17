@@ -203,7 +203,7 @@ Use this after losing the server or the `data` volume, or to roll back a bad cha
    ```
 5. Pair WhatsApp again if the `waha` volume was lost too (see [WhatsApp](#whatsapp)).
 
-This procedure was rehearsed on the local trial stack (see below): the `data` volume was deleted, restored from the replica, and the app came back with its data.
+**Restore drill** — last rehearsed **2026-12-17** on the local trial stack: the seeded club (4 accounts, 1 Member, 1 issued invoice) was written, `gsa_data` was deleted, the steps above restored it from the local `replica`, and the app came back healthy (`db: ok`, `migration: pending 0`) with every row intact. Only avatars (the `uploads` volume, deliberately not backed up) and the WhatsApp pairing are recreated by hand. Re-run this drill whenever the restore path changes, and move the date forward here.
 
 ## WhatsApp
 
