@@ -45,6 +45,7 @@ describe('AppLayout', () => {
       'WhatsApp',
       'Akun',
       'Pengaturan',
+      'Asisten AI',
     ]
 
     expect(labels(wrapper, 'aside nav')).toEqual(items)
@@ -123,6 +124,7 @@ describe('AppLayout', () => {
       'Keterampilan',
       'Akun',
       'Pengaturan',
+      'Asisten AI', // each admin's own tokens: staff too
     ])
   })
 

@@ -28,6 +28,7 @@ const icon = {
   star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
   chat: 'M4 5h16v11H8l-4 4zM8 10h.01M12 10h.01M16 10h.01',
   key: 'M15 7a4 4 0 1 1-3.9 4.9L4 19v2h3v-2h2v-2h2l1.1-1.1A4 4 0 0 1 15 7zm1 2h.01',
+  spark: 'M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M6 18l2.5-2.5m7-7L18 6',
   cog: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8-3 2-1-2-4-2 1-2-2V4h-4v2l-2 2-2-1-2 4 2 1v2l-2 1 2 4 2-1 2 2v2h4v-2l2-2 2 1 2-4-2-1z',
 }
 
@@ -63,6 +64,7 @@ export const adminNav: NavItem[] = [
   },
   { name: 'admin.accounts', to: '/admin/accounts', label: 'nav.accounts', icon: icon.key },
   { name: 'admin.settings', to: '/admin/settings', label: 'nav.settings', icon: icon.cog },
+  { name: 'admin.ai', to: '/admin/ai', label: 'nav.ai', icon: icon.spark },
 ]
 
 /** The items of an area that these roles may open. */

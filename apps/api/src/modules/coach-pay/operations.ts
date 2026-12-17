@@ -106,7 +106,8 @@ export const coachPayOperations = (
     method: 'PUT',
     path: '/admin/rates/default',
     roles: ['owner'],
-    destructive: false,
+    // MCP-4: changing a rate needs confirm: true over MCP.
+    destructive: true,
     input: t.Object({ classTypeId: Id, rate: Rate }),
     response: t.Object({ classTypeId: t.String(), rate: t.Union([t.Number(), t.Null()]) }),
     handler: ({ actor, input, audit }) => {
@@ -128,7 +129,8 @@ export const coachPayOperations = (
     method: 'PUT',
     path: '/admin/rates/coach',
     roles: ['owner'],
-    destructive: false,
+    // MCP-4: changing a rate needs confirm: true over MCP.
+    destructive: true,
     input: t.Object({ coachId: Id, classTypeId: Id, rate: Rate }),
     response: t.Object({
       coachId: t.String(),

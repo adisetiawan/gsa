@@ -8,6 +8,8 @@ export const auditLog = sqliteTable(
     at: text('at').notNull(),
     actorAccountId: text('actor_account_id'),
     source: text('source', { enum: ['rest', 'mcp', 'system'] }).notNull(),
+    /** For `mcp`: the API token used (`api_tokens.id`; no foreign key, the log outlives rows). */
+    apiTokenId: integer('api_token_id'),
     action: text('action').notNull(),
     entityType: text('entity_type'),
     entityId: text('entity_id'),

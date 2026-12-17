@@ -314,7 +314,7 @@ export function createCreditsService({
      * BIL-7: flagged attendance (`attended_without_membership`), newest
      * session first, with how many there are (the dashboard's count, T34).
      */
-    uncovered(limit = 100) {
+    uncovered(limit = 100, offset = 0) {
       const items = db
         .select({
           sessionId: uncoveredAttendance.sessionId,
@@ -329,6 +329,7 @@ export function createCreditsService({
         .innerJoin(classes, eq(classes.id, classSessions.classId))
         .orderBy(desc(classSessions.startsAt), asc(members.name))
         .limit(limit)
+        .offset(offset)
         .all()
       const [n] = db.select({ n: sql<number>`count(*)` }).from(uncoveredAttendance).all()
       return { items, total: n?.n ?? 0 }

@@ -32,14 +32,37 @@ describe('operation parity', () => {
     expect(operations.tools().map((tool) => tool.name)).toEqual(expected)
   })
 
-  test('only file uploads and file downloads stay off MCP', () => {
+  test('only API tokens, file uploads and file downloads stay off MCP', () => {
     // A new entry here is a decision: an admin action AI assistants cannot take.
-    // The CSV's data is on MCP as pay.report.
+    // A token must not mint or revoke tokens. The CSV's data is on MCP as pay.report.
     expect(ops.filter((op) => isAdmin(op.roles) && op.mcp === false).map((op) => op.name)).toEqual([
+      'apiTokens.list',
+      'apiTokens.create',
+      'apiTokens.revoke',
       'pay.reportCsv',
       'members.setAvatar',
       'members.avatar',
     ])
+  })
+
+  test('the MCP-4 list is destructive, among others', () => {
+    // MCP-4: void an invoice, delete a session, unassign a Member, change a
+    // rate, end a Membership (change its dates), delete reference data.
+    const destructive = operations
+      .tools()
+      .filter((x) => x.destructive)
+      .map((x) => x.operation)
+    expect(destructive).toEqual(
+      expect.arrayContaining([
+        'invoices.void',
+        'sessions.delete',
+        'sessions.unassignMember',
+        'rates.setDefault',
+        'rates.setCoach',
+        'memberships.update',
+        'membershipTypes.delete',
+      ]),
+    )
   })
 
   test('every destructive tool requires confirm', () => {

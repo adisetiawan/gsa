@@ -94,8 +94,13 @@ export type McpTool = {
   operation: string
   description: string
   destructive: boolean
+  /** A GET: reads, changes nothing. */
+  readOnly: boolean
   inputSchema: TObject
 }
+
+/** Who made an MCP call, for the audit row (ADR 0009): the token, never its value. */
+export type McpCaller = { tokenId: number }
 
 /**
  * Who is calling a REST operation. The identity module's resolver reads the
@@ -117,6 +122,31 @@ export const toolName = (operation: string) => operation.replaceAll('.', '_')
 
 /** Admin operations are MCP tools unless they opt out. */
 const onMcp = (op: AnyOperation) => isAdmin(op.roles) && op.mcp !== false
+
+/** MCP-5: list tools return this many items unless asked for another `limit` (up to 200). */
+export const DEFAULT_PAGE = 50
+export const MAX_PAGE = 200
+/** Has an `items` array but is one bounded view, not a list: a week of sessions. */
+const NOT_LISTS = new Set(['sessions.week'])
+
+/** A list tool: a GET answering `items`. MCP pages it with `cursor` and `limit` (MCP-5). */
+export const isListOperation = (op: AnyOperation) =>
+  op.method === 'GET' &&
+  !NOT_LISTS.has(op.name) &&
+  (op.response as TObject).properties?.items?.type === 'array'
+
+/** The operation pages itself (`limit` and `offset`), so the count covers every match. */
+const pagesItself = (op: AnyOperation) =>
+  'limit' in op.input.properties && 'offset' in op.input.properties
+
+/** Opaque to callers; it only carries where the next page starts. */
+const encodeCursor = (offset: number) => Buffer.from(`o:${offset}`).toString('base64url')
+function decodeCursor(cursor: unknown): number | null {
+  if (cursor === undefined) return 0
+  if (typeof cursor !== 'string') return null
+  const match = /^o:(\d{1,9})$/.exec(Buffer.from(cursor, 'base64url').toString())
+  return match ? Number(match[1]) : null
+}
 
 const fail = (error: AppError): Outcome<never> => ({
   ok: false,
@@ -147,6 +177,7 @@ export function createOperations({ authz, audit, resolveActor }: OperationsDeps)
     input: Static<I>,
     source: AuditSource,
     guard?: () => AppError | undefined,
+    caller?: McpCaller,
   ): Promise<Outcome<Static<R>>> {
     if (!actor) return fail(new AppError(401, 'unauthorized', 'Sign in to continue'))
 
@@ -158,6 +189,7 @@ export function createOperations({ authz, audit, resolveActor }: OperationsDeps)
       audit.record({
         actorAccountId: actor.accountId,
         source,
+        apiTokenId: caller?.tokenId,
         action: op.name,
         entityType: detail.entityType,
         entityId: detail.entityId,
@@ -230,50 +262,122 @@ export function createOperations({ authz, audit, resolveActor }: OperationsDeps)
     return [handler, hook] as const
   }
 
-  function tools(): McpTool[] {
-    return [...operations.values()].filter(onMcp).map((op) => ({
-      name: toolName(op.name),
-      operation: op.name,
-      description: op.destructive
-        ? `${op.description} Destructive: pass confirm: true.`
-        : op.description,
-      destructive: op.destructive,
-      inputSchema: op.destructive
-        ? t.Object({ ...op.input.properties, confirm: t.Literal(true) })
-        : op.input,
-    }))
+  /** The MCP tools; given an actor, only those it may call. */
+  function tools(actor?: Actor): McpTool[] {
+    return [...operations.values()]
+      .filter((op) => onMcp(op) && (!actor || authz.can(actor, op.name)))
+      .map((op) => {
+        const list = isListOperation(op)
+        const { limit: _limit, offset: _offset, ...own } = op.input.properties
+        const properties = {
+          ...(list ? own : op.input.properties),
+          ...(list
+            ? {
+                cursor: t.Optional(t.String({ description: 'nextCursor from the previous page' })),
+                limit: t.Optional(
+                  t.Integer({ minimum: 1, maximum: MAX_PAGE, default: DEFAULT_PAGE }),
+                ),
+              }
+            : {}),
+          ...(op.destructive ? { confirm: t.Literal(true) } : {}),
+        }
+        let description = op.description
+        if (list)
+          description += ` Paged: up to limit items (default ${DEFAULT_PAGE}), with total and nextCursor; pass nextCursor as cursor for the next page.`
+        if (op.destructive) description += ' Destructive: pass confirm: true.'
+        return {
+          name: toolName(op.name),
+          operation: op.name,
+          description,
+          destructive: op.destructive,
+          readOnly: op.method === 'GET',
+          inputSchema: list || op.destructive ? t.Object(properties) : op.input,
+        }
+      })
   }
 
   /**
-   * MCP entry point (transport arrives in T35). Checks access, then `confirm`
-   * for destructive tools, then validates arguments; every outcome is audited.
+   * The MCP entry point (`/mcp`). Checks access, then `confirm` for
+   * destructive tools, then the arguments; every outcome is audited with the
+   * token that made the call. List tools are paged here (MCP-5).
    */
   async function callTool(
     name: string,
     actor: Actor | null,
     args: Record<string, unknown>,
+    caller?: McpCaller,
   ): Promise<Outcome<unknown>> {
     const op = [...operations.values()].find((o) => toolName(o.name) === name && onMcp(o))
     if (!op) return fail(new AppError(404, 'unknown_tool', `Unknown tool: ${name}`))
 
-    const { confirm, ...input } = args
-    return execute(op, actor, input, 'mcp', () => {
-      if (op.destructive && confirm !== true) {
-        return new AppError(
-          400,
-          'confirm_required',
-          `${op.name} is destructive; call it again with confirm: true`,
-        )
+    const list = isListOperation(op)
+    const { confirm, ...rest } = args
+    const { cursor, limit, ...own } = rest
+    const offset = list ? decodeCursor(cursor) : 0
+    const size = limit === undefined ? DEFAULT_PAGE : limit
+    const sizeOk =
+      typeof size === 'number' && Number.isInteger(size) && size >= 1 && size <= MAX_PAGE
+    const native = list && pagesItself(op)
+    // A bad cursor or limit is reported once, at that argument, not again as the operation's own.
+    const input = !list
+      ? rest
+      : native
+        ? { ...own, offset: offset ?? 0, limit: sizeOk ? size : DEFAULT_PAGE }
+        : own
+
+    const outcome = await execute(
+      op,
+      actor,
+      input,
+      'mcp',
+      () => {
+        if (op.destructive && confirm !== true) {
+          return new AppError(
+            400,
+            'confirm_required',
+            `${op.name} is destructive; call it again with confirm: true`,
+          )
+        }
+        const issues = [...Value.Errors(op.input, input)].map((e) => ({
+          path: e.path || '/',
+          message: e.message,
+        }))
+        if (list && offset === null) issues.push({ path: '/cursor', message: 'Not a valid cursor' })
+        if (list && !sizeOk)
+          issues.push({ path: '/limit', message: `An integer from 1 to ${MAX_PAGE}` })
+        if (issues.length > 0) {
+          return new AppError(422, 'validation_failed', 'Invalid arguments', issues)
+        }
+        return undefined
+      },
+      caller,
+    )
+    if (!outcome.ok || !list || offset === null) return outcome
+
+    const value = outcome.value as { items: unknown[]; total?: number }
+    const from = offset
+    const count = size as number
+    if (native) {
+      const total = value.total ?? value.items.length
+      const next = from + value.items.length
+      return {
+        ok: true,
+        value: {
+          ...value,
+          nextCursor: next < total && value.items.length > 0 ? encodeCursor(next) : null,
+        },
       }
-      const issues = [...Value.Errors(op.input, input)].map((e) => ({
-        path: e.path || '/',
-        message: e.message,
-      }))
-      if (issues.length > 0) {
-        return new AppError(422, 'validation_failed', 'Invalid arguments', issues)
-      }
-      return undefined
-    })
+    }
+    const items = value.items.slice(from, from + count)
+    return {
+      ok: true,
+      value: {
+        ...value,
+        items,
+        total: value.items.length,
+        nextCursor: from + count < value.items.length ? encodeCursor(from + count) : null,
+      },
+    }
   }
 
   return {

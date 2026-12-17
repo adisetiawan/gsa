@@ -31,6 +31,7 @@ const views: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = 
   'admin.dashboard': () => import('@/views/admin/DashboardView.vue'),
   'admin.whatsapp': () => import('@/views/admin/WhatsAppView.vue'),
   'admin.accounts': () => import('@/views/admin/AccountsView.vue'),
+  'admin.ai': () => import('@/views/admin/ApiTokensView.vue'),
   'admin.members': () => import('@/views/admin/MembersView.vue'),
   'admin.classes': () => import('@/views/admin/classes/ClassesView.vue'),
   'admin.skills': () => import('@/views/admin/skills/SkillsView.vue'),

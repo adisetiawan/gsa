@@ -120,7 +120,8 @@
     "more": "More",
     "label": "Main",
     "classes": "Classes",
-    "skills": "Skills"
+    "skills": "Skills",
+    "ai": "AI assistant"
   },
   "locale": {
     "label": "Language",
@@ -930,5 +931,36 @@
     "archived": "archived",
     "back": "‹ Dashboard",
     "showing": "Showing {shown} of {total}."
+  },
+  "apiTokens": {
+    "intro": "Let an AI assistant such as Claude work with the club for you over MCP. It acts as you, with your role, and everything it does is in the audit log. Changes that cannot be undone ask for confirmation.",
+    "endpoint": "Server address:",
+    "new": "New token",
+    "name": "Name",
+    "namePlaceholder": "e.g. Claude on my laptop",
+    "expiry": "Expires after",
+    "days": "{n} days",
+    "never": "Never",
+    "create": "Create token",
+    "copyNow": "Copy the token for “{name}” now: it will not be shown again.",
+    "token": "API token",
+    "copy": "Copy",
+    "copied": "Copied.",
+    "done": "Done",
+    "yours": "Your tokens",
+    "none": "No tokens yet.",
+    "created": "created {date}",
+    "expires": "Expires {date}",
+    "expired": "Expired",
+    "noExpiry": "No expiry",
+    "lastUsed": "last used {date}",
+    "unused": "never used",
+    "revoke": "Revoke",
+    "revokeConfirm": "Revoke this token? Assistants using it stop working at once.",
+    "revokeYes": "Yes, revoke",
+    "cancel": "Cancel",
+    "nameNeeded": "Give the token a name of up to 60 characters.",
+    "failed": "That did not work. Try again.",
+    "loadFailed": "Your tokens could not be loaded."
   }
 }

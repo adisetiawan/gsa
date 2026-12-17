@@ -120,7 +120,8 @@
     "more": "Lainnya",
     "label": "Utama",
     "classes": "Kelas",
-    "skills": "Keterampilan"
+    "skills": "Keterampilan",
+    "ai": "Asisten AI"
   },
   "locale": {
     "label": "Bahasa",
@@ -930,5 +931,36 @@
     "archived": "diarsipkan",
     "back": "‹ Dasbor",
     "showing": "Menampilkan {shown} dari {total}."
+  },
+  "apiTokens": {
+    "intro": "Izinkan asisten AI seperti Claude bekerja untuk klub atas nama Anda lewat MCP. Asisten bertindak sebagai Anda, dengan peran Anda, dan semua tindakannya tercatat di log audit. Perubahan yang tidak bisa dibatalkan meminta konfirmasi.",
+    "endpoint": "Alamat server:",
+    "new": "Token baru",
+    "name": "Nama",
+    "namePlaceholder": "mis. Claude di laptop saya",
+    "expiry": "Berlaku selama",
+    "days": "{n} hari",
+    "never": "Tanpa batas",
+    "create": "Buat token",
+    "copyNow": "Salin token untuk “{name}” sekarang: token tidak akan ditampilkan lagi.",
+    "token": "Token API",
+    "copy": "Salin",
+    "copied": "Tersalin.",
+    "done": "Selesai",
+    "yours": "Token Anda",
+    "none": "Belum ada token.",
+    "created": "dibuat {date}",
+    "expires": "Berlaku sampai {date}",
+    "expired": "Kedaluwarsa",
+    "noExpiry": "Tanpa batas waktu",
+    "lastUsed": "terakhir dipakai {date}",
+    "unused": "belum pernah dipakai",
+    "revoke": "Cabut",
+    "revokeConfirm": "Cabut token ini? Asisten yang memakainya langsung berhenti bekerja.",
+    "revokeYes": "Ya, cabut",
+    "cancel": "Batal",
+    "nameNeeded": "Beri token nama, paling banyak 60 karakter.",
+    "failed": "Gagal. Coba lagi.",
+    "loadFailed": "Token Anda tidak dapat dimuat."
   }
 }

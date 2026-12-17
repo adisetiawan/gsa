@@ -127,7 +127,7 @@ export function createMessagingService({
    * days, newest first. "Failed" is final, so a window keeps the count meaningful.
    * Bodies with secrets are already masked in the outbox.
    */
-  function recentFailures(limit = 100) {
+  function recentFailures(limit = 100, offset = 0) {
     const since = new Date(clock.now().getTime() - FAILED_WINDOW_DAYS * 86_400_000).toISOString()
     const where = and(eq(outboundMessages.status, 'failed'), gte(outboundMessages.createdAt, since))
     const items = db
@@ -144,6 +144,7 @@ export function createMessagingService({
       .where(where)
       .orderBy(desc(outboundMessages.createdAt), desc(outboundMessages.id))
       .limit(limit)
+      .offset(offset)
       .all()
     const [n] = db.select({ n: count() }).from(outboundMessages).where(where).all()
     return { since, days: FAILED_WINDOW_DAYS, items, total: n?.n ?? 0 }

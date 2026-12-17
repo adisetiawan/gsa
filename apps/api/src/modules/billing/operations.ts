@@ -267,7 +267,10 @@ export const creditOperations = (credits: CreditsService) => ({
     path: '/admin/credits/uncovered',
     roles: ADMINS,
     destructive: false,
-    input: t.Object({ limit: t.Optional(t.Integer({ minimum: 1, maximum: 200 })) }),
+    input: t.Object({
+      limit: t.Optional(t.Integer({ minimum: 1, maximum: 200 })),
+      offset: t.Optional(t.Integer({ minimum: 0 })),
+    }),
     response: t.Object({
       items: t.Array(
         t.Object({
@@ -280,7 +283,7 @@ export const creditOperations = (credits: CreditsService) => ({
       ),
       total: t.Number(),
     }),
-    handler: ({ input }) => credits.uncovered(input.limit),
+    handler: ({ input }) => credits.uncovered(input.limit, input.offset),
   }),
 })
 

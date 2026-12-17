@@ -50,6 +50,31 @@ export const sessions = sqliteTable(
   ],
 )
 
+/**
+ * MCP-2: an admin's personal API token for AI assistants (ADR 0009). Only the
+ * SHA-256 of the token is stored; `prefix` (its first characters) lets the
+ * owner tell tokens apart. A revoked token stays, so the audit log can still
+ * name it.
+ */
+export const apiTokens = sqliteTable(
+  'api_tokens',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    accountId: text('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    prefix: text('prefix').notNull(),
+    createdAt: text('created_at').notNull(),
+    lastUsedAt: text('last_used_at'),
+    /** Null: never expires. */
+    expiresAt: text('expires_at'),
+    revokedAt: text('revoked_at'),
+  },
+  (table) => [index('api_tokens_account_idx').on(table.accountId)],
+)
+
 export const OTP_PURPOSES = ['register', 'reset_pin', 'set_pin', 'change_phone'] as const
 export type OtpPurpose = (typeof OTP_PURPOSES)[number]
 

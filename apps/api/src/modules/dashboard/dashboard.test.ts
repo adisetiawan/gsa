@@ -323,11 +323,22 @@ describe('the club week, not the UTC one', () => {
   })
 })
 
-describe('recent failures, paged', () => {
-  test('a page of the newest, with the count of all', async () => {
+describe('the lists behind the cards, paged (MCP-5 pages them too)', () => {
+  test('failed messages: a page of the newest, the next page after it, and the count of all', async () => {
     const { messaging } = await busyClub()
-    const page = messaging.recentFailures(1)
-    expect([page.items.length, page.total]).toEqual([1, 2])
+    const first = messaging.recentFailures(1)
+    const second = messaging.recentFailures(1, 1)
+    expect([first.items.length, first.total, second.total]).toEqual([1, 2, 2])
+    expect([first.items[0]?.type, second.items[0]?.type]).toEqual([
+      'invoice.issued',
+      'leave.notice',
+    ])
+  })
+
+  test('attendance without a membership: the next page starts after the first', async () => {
+    const { credits } = await busyClub()
+    const names = (offset: number) => credits.uncovered(1, offset).items.map((i) => i.member.name)
+    expect([names(0), names(1), names(2)]).toEqual([['Ayu'], ['Bima'], []])
   })
 })
 

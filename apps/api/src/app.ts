@@ -1,5 +1,6 @@
 import { fromUtc } from '@gsa/shared'
 import { Elysia, status } from 'elysia'
+import { createMcpHandler, mcpRoutes } from './mcp/server'
 import { createBillingRun, periodToRun } from './modules/billing/billing-run'
 import { createCreditsService } from './modules/billing/credits'
 import { createInvoicesService } from './modules/billing/invoices'
@@ -17,6 +18,8 @@ import { createCoachSummaries, createPayReport } from './modules/coach-pay/repor
 import { dashboardRoutes } from './modules/dashboard/operations'
 import { createDashboard } from './modules/dashboard/service'
 import { createAccountAdmin } from './modules/identity/admin-service'
+import { apiTokenRoutes } from './modules/identity/api-token-operations'
+import { createApiTokens } from './modules/identity/api-tokens'
 import { accountRoutes } from './modules/identity/operations'
 import { createOtpService, createPinFlows } from './modules/identity/otp'
 import { createRegistration } from './modules/identity/registration'
@@ -80,9 +83,10 @@ export type AppDeps = {
 
 /**
  * Builds the HTTP app and its operation registry. The registry also feeds the
- * MCP server (T35). The exported `App` type is the contract the web client
- * consumes through Eden Treaty, so every route must declare its input and
- * response schemas, and routes must stay statically chained.
+ * MCP server at `/mcp` (returned as `mcp`). The exported `App` type is the
+ * contract the web client consumes through Eden Treaty, so every route must
+ * declare its input and response schemas, and routes must stay statically
+ * chained.
  */
 export const buildApp = ({
   db,
@@ -287,6 +291,9 @@ export const buildApp = ({
     otp.purge()
   })
 
+  const apiTokens = createApiTokens({ db, clock, rolesOf: identity.rolesOf })
+  const mcp = mcpRoutes(createMcpHandler({ operations, tokens: apiTokens }))
+
   const app = new Elysia({ prefix: '/api' })
     .onError(({ code, error, set }) => {
       // Elysia's own request validation: answer in the same shape as AppError.
@@ -314,6 +321,7 @@ export const buildApp = ({
     .use(messageRoutes(messaging, operations))
     .use(dashboardRoutes(dashboard, operations))
     .use(accountRoutes(accountAdmin, operations))
+    .use(apiTokenRoutes(apiTokens, operations))
     .use(catalogRoutes(catalog, membershipTypes, operations))
     .use(skillRoutes(skills, operations))
     .use(membershipRoutes(memberships, operations))
@@ -343,6 +351,9 @@ export const buildApp = ({
 
   return {
     app,
+    /** `/mcp`, mounted next to `app` by the server entry (MCP-1). */
+    mcp,
+    apiTokens,
     operations,
     authz,
     audit,

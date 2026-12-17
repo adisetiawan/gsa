@@ -156,12 +156,15 @@ export const messageOperations = (messaging: Pick<MessagingService, 'recentFailu
   failed: defineOperation({
     name: 'messages.failed',
     description:
-      'WhatsApp messages that failed for good in the last 7 days, newest first: type, recipient phone, text (secrets masked), attempts and the last error. Up to 100; total counts them all.',
+      'WhatsApp messages that failed for good in the last 7 days, newest first: type, recipient phone, text (secrets masked), attempts and the last error. Up to 100 (or limit); total counts them all.',
     method: 'GET',
     path: '/admin/messages/failed',
     roles: ['owner', 'staff'],
     destructive: false,
-    input: t.Object({}),
+    input: t.Object({
+      limit: t.Optional(t.Integer({ minimum: 1, maximum: 200 })),
+      offset: t.Optional(t.Integer({ minimum: 0 })),
+    }),
     response: t.Object({
       since: t.String(),
       days: t.Number(),
@@ -178,7 +181,7 @@ export const messageOperations = (messaging: Pick<MessagingService, 'recentFailu
         }),
       ),
     }),
-    handler: () => messaging.recentFailures(),
+    handler: ({ input }) => messaging.recentFailures(input.limit, input.offset),
   }),
 })
 

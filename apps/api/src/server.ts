@@ -29,6 +29,7 @@ export function bootstrap(config: ServerConfig) {
   const waha = config.waha ? createWahaClient(config.waha) : undefined
   const {
     app: api,
+    mcp,
     jobs,
     events,
     settings,
@@ -43,11 +44,14 @@ export function bootstrap(config: ServerConfig) {
     appUrl: config.appUrl,
     uploadsDir: config.uploadsDir,
   })
-  const app = new Elysia().use(api).use(
-    spaRoutes({
-      publicDir: config.publicDir ?? join(import.meta.dir, '../public'),
-      publicSettings: () => settings.getPublic(),
-    }),
-  )
+  const app = new Elysia()
+    .use(api)
+    .use(mcp)
+    .use(
+      spaRoutes({
+        publicDir: config.publicDir ?? join(import.meta.dir, '../public'),
+        publicSettings: () => settings.getPublic(),
+      }),
+    )
   return { app, jobs, events, messaging, outbox, ...handle, clock }
 }

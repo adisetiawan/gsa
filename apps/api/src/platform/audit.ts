@@ -9,6 +9,8 @@ export type AuditStatus = 'ok' | 'denied' | 'error'
 export type AuditEntry = {
   actorAccountId: string | null
   source: AuditSource
+  /** The API token behind an MCP call (ADR 0009), never the token itself. */
+  apiTokenId?: number
   action: string
   entityType?: string
   entityId?: string
@@ -42,6 +44,7 @@ export function createAuditLog(db: Db, clock: Clock) {
           at: clock.now().toISOString(),
           actorAccountId: entry.actorAccountId,
           source: entry.source,
+          apiTokenId: entry.apiTokenId ?? null,
           action: entry.action,
           entityType: entry.entityType ?? null,
           entityId: entry.entityId ?? null,

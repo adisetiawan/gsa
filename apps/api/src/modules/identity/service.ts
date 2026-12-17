@@ -28,9 +28,9 @@ export type IdentityOptions = {
   argon2?: { memoryCost?: number; timeCost?: number }
 }
 
-const sha256 = (value: string) => new Bun.CryptoHasher('sha256').update(value).digest('hex')
+export const sha256 = (value: string) => new Bun.CryptoHasher('sha256').update(value).digest('hex')
 
-function newToken() {
+export function newToken() {
   return Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')
 }
 
@@ -158,6 +158,8 @@ export function createIdentityService({ db, clock, argon2 = {} }: IdentityOption
   return {
     me,
     assertPin,
+    /** An Account's roles as they are now (API tokens act with these, MCP-2). */
+    rolesOf,
 
     /** Opens a session for an Account whose identity was proven another way (an OTP). */
     signIn: startSession,

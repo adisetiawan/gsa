@@ -65,6 +65,7 @@ describe('audit log', () => {
         at: '2026-03-01T10:00:00.000Z',
         actorAccountId: 'acc-1',
         source: 'mcp',
+        apiTokenId: null, // the operation registry sets it for MCP calls
         action: 'identity.resetPin',
         entityType: 'account',
         entityId: 'acc-2',
